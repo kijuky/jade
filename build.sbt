@@ -7,6 +7,9 @@ val glassfishCorbaVersion = "4.2.4"
 inThisBuild(
   List(
     organization := "io.github.kijuky",
+    organizationName := "kijuky",
+    // ビルドに使った取得先を、公開する POM に載せません
+    pomIncludeRepository := { _ => false },
     homepage := Some(uri("https://github.com/kijuky/jade")),
     licenses := Seq(License("LGPL-2.1", uri("https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt"))),
     developers := List(
@@ -40,7 +43,7 @@ lazy val root = (project in file("."))
     Compile / doc / javacOptions := Seq("--release", "25", "-encoding", "ISO-8859-1", "-Xdoclint:none", "-quiet", "-notimestamp"),
     // 画像などの資源は、ソースと同じフォルダにあります
     Compile / unmanagedResourceDirectories += (Compile / javaSource).value,
-    Compile / unmanagedResources / excludeFilter := "*.java",
+    Compile / unmanagedResources := (Compile / unmanagedResources).value.filterNot(_.getName.endsWith(".java")),
     Compile / resourceGenerators += Def.task {
       val out = (Compile / resourceManaged).value / "META-INF" / "LICENSE"
       IO.copyFile(baseDirectory.value / "LICENSE", out)
