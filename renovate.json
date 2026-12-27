@@ -25,6 +25,11 @@
   ],
   "packageRules": [
     {
+      "description": "実行時の ORB と、生成に使う idlj の版をそろえて更新する",
+      "matchPackageNames": ["org.glassfish.corba:**"],
+      "groupName": "glassfish-corba"
+    },
+    {
       "description": "sbt の版は上の customManagers で読むので、ほかの manager では読みません",
       "matchManagers": ["sbt"],
       "matchFileNames": ["**/project/build.properties"],

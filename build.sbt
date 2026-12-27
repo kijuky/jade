@@ -38,9 +38,7 @@ lazy val root = (project in file("."))
       // ORB が使う gmbal の実装です。IIOP の起動に要ります
       "org.glassfish.gmbal" % "gmbal" % "4.1.2",
       "commons-codec" % "commons-codec" % "1.23.0",
-      "com.toedter" % "jcalendar" % "1.4",
-      "net.java.dev.javacc" % "javacc" % "7.0.13" % Javacc,
-      "org.glassfish.corba" % "idlj" % glassfishCorbaVersion % Idlj
+      "com.toedter" % "jcalendar" % "1.4"
     ),
     Compile / javacOptions := Seq("--release", "25", "-encoding", "UTF-8", "-nowarn"),
     // 元の Javadoc コメントは直さないので、lint は切ります

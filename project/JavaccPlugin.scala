@@ -3,9 +3,11 @@ import sbt.Keys.*
 
 /** src/main/resources の .jj から、JavaCC で Java を生成します。
   *
-  * JavaCC の版は、使う側が `% Javacc` を付けた依存として指定します。
+  * JavaCC はこのプラグインが依存に加えます。公開する POM には載りません。
   */
 object JavaccPlugin extends AutoPlugin {
+  private val javaccVersion = "7.0.13"
+
   override def requires: Plugins = sbt.plugins.JvmPlugin
 
   object autoImport {
@@ -18,6 +20,7 @@ object JavaccPlugin extends AutoPlugin {
   override def projectConfigurations: Seq[Configuration] = Seq(Javacc)
 
   override def projectSettings: Seq[Setting[?]] = Seq(
+    libraryDependencies += "net.java.dev.javacc" % "javacc" % javaccVersion % Javacc,
     javaccGenerate := Def.uncached {
       val classpath = update.value.select(configurationFilter(Javacc.name))
       val resources = (Compile / resourceDirectory).value

@@ -3,9 +3,12 @@ import sbt.Keys.*
 
 /** src/main/resources の .idl から、idlj で Java を生成します。
   *
-  * idlj の版は、使う側が `% Idlj` を付けた依存として指定します。
+  * idlj はこのプラグインが依存に加えます。公開する POM には載りません。
+  * 版は、build.sbt の実行時の glassfish-corba にそろえます。
   */
 object IdljPlugin extends AutoPlugin {
+  private val idljVersion = "5.0.3"
+
   override def requires: Plugins = sbt.plugins.JvmPlugin
 
   object autoImport {
@@ -18,6 +21,7 @@ object IdljPlugin extends AutoPlugin {
   override def projectConfigurations: Seq[Configuration] = Seq(Idlj)
 
   override def projectSettings: Seq[Setting[?]] = Seq(
+    libraryDependencies += "org.glassfish.corba" % "idlj" % idljVersion % Idlj,
     idljOptions := Seq("-fclient"),
     idljGenerate := Def.uncached {
       val classpath = update.value.select(configurationFilter(Idlj.name))
