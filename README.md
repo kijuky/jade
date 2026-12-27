@@ -72,4 +72,9 @@ sbt package
 
 ## ライセンス
 
-[GNU Lesser General Public License 2.1](LICENSE)
+| 対象 | ライセンス |
+|---|---|
+| `jade` | [GNU Lesser General Public License 2.1](LICENSE) |
+| `jade-for-scala` | [Apache License 2.0](jade-for-scala/LICENSE) |
+
+`jade-for-scala` は JADE を依存として使います。組み合わせて配るときは、JADE の LGPL の条件も満たしてください。
