@@ -6,10 +6,10 @@ import jade.util.leap.List as LeapList
 
 // JADE のコレクションは java.util のものではないので、CollectionConverters が使えません
 extension (iterator: LeapIterator) {
-  def toSeq[A]: Seq[A] =
-    Iterator.continually(iterator).takeWhile(_.hasNext).map(
-      _.next().asInstanceOf[A]
-    ).toVector
+  def toSeq[A]: Seq[A] = {
+    val cursor = Iterator.continually(iterator).takeWhile(_.hasNext)
+    cursor.map(_.next().asInstanceOf[A]).toVector
+  }
 }
 
 extension (list: LeapList) {

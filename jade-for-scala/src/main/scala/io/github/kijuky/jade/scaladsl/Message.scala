@@ -18,12 +18,14 @@ object Message {
     val message = ACLMessage(performative.code)
     receivers.foreach(message.addReceiver)
     protocol.foreach(p => message.setProtocol(p.fipaName))
-    Option.when(content.nonEmpty)(content).foreach(message.setContent)
-    Option.when(ontology.nonEmpty)(ontology).foreach(message.setOntology)
-    Option.when(language.nonEmpty)(language).foreach(message.setLanguage)
-    Option.when(conversationId.nonEmpty)(conversationId).foreach(
-      message.setConversationId
-    )
+    set(content, message.setContent)
+    set(ontology, message.setOntology)
+    set(language, message.setLanguage)
+    set(conversationId, message.setConversationId)
     message
+  }
+
+  private def set(value: String, setter: String => Unit): Unit = {
+    if (value.nonEmpty) setter(value)
   }
 }

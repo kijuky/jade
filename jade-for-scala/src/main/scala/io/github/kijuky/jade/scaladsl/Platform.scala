@@ -12,15 +12,12 @@ import scala.reflect.ClassTag
 
 /** この JVM の中で動かすプラットフォームです。`close` で止めます。 */
 final class Platform private (container: AgentContainer) extends AutoCloseable {
-  def start[A <: Agent](name: String, arguments: AnyRef*)(using
-      agentClass: ClassTag[A]
+  def start[A <: Agent: ClassTag](
+      name: String,
+      arguments: AnyRef*
   ): AgentController = {
-    val agent =
-      container.createNewAgent(
-        name,
-        agentClass.runtimeClass.getName,
-        arguments.toArray
-      )
+    val className = summon[ClassTag[A]].runtimeClass.getName
+    val agent = container.createNewAgent(name, className, arguments.toArray)
     agent.start()
     agent
   }

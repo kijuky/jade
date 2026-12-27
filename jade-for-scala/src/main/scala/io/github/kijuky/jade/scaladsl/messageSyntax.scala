@@ -35,10 +35,10 @@ extension (message: ACLMessage) {
   def replyBy: Option[Instant] =
     Option(message.getReplyByDate).map(_.toInstant)
 
-  def userParameters: Map[String, String] =
-    message.getAllUserDefinedParameters.asScala.map((k, v) => {
-      k.toString -> v.toString
-    }).toMap
+  def userParameters: Map[String, String] = {
+    val parameters = message.getAllUserDefinedParameters.asScala
+    parameters.map((k, v) => k.toString -> v.toString).toMap
+  }
 
   /** このメッセージへの返信を作ります。宛先と会話の ID などは JADE が引き継ぎます。 */
   def reply(performative: Performative, content: String = ""): ACLMessage = {

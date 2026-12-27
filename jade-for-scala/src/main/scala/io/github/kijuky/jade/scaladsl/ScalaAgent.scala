@@ -80,19 +80,13 @@ abstract class ScalaAgent extends Agent {
     message.setReplyWith(replyWith)
     send(message)
     val deadline = System.currentTimeMillis() + timeout.toMillis
-    added(
-      new MsgReceiver(
-        this,
-        Template.inReplyTo(replyWith),
-        deadline,
-        DataStore(),
-        replyWith
-      ) {
-        override protected def handleMessage(reply: ACLMessage): Unit = {
-          onReply(Option(reply))
-        }
+    val replyTemplate = Template.inReplyTo(replyWith)
+    val store = DataStore()
+    added(new MsgReceiver(this, replyTemplate, deadline, store, replyWith) {
+      override protected def handleMessage(reply: ACLMessage): Unit = {
+        onReply(Option(reply))
       }
-    )
+    })
   }
 
   def after(delay: FiniteDuration)(body: => Unit): Behaviour =
