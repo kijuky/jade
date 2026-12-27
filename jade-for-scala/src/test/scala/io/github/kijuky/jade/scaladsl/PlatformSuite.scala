@@ -4,46 +4,53 @@ import java.net.ServerSocket
 import java.nio.file.Files
 import java.util.logging.Level
 import java.util.logging.Logger
+import scala.collection.mutable
 import scala.concurrent.Await
 import scala.concurrent.Promise
 import scala.concurrent.duration.DurationInt
 import scala.util.Using
 
-class EchoAgent
-    extends ScalaAgent({
-      register(Service("echo", self.getLocalName))
-      answer { case message @ Performative.Request(content) =>
-        val prefix = argument("prefix").getOrElse("")
-        message.reply(Performative.Inform, s"$prefix$content")
-      }
-    })
+val echoAgent =
+  ScalaAgent {
+    register(Service("echo", self.getLocalName))
+    answer { case message @ Performative.Request(content) =>
+      val prefix = argument("prefix").getOrElse("")
+      message.reply(Performative.Inform, s"$prefix$content")
+    }
+  }
 
-/** DF で echo を探して 1 回尋ね、結果を引数の Promise に入れます。 */
-class AskingAgent
-    extends ScalaAgent({
-      val result = arguments.head.asInstanceOf[Promise[Option[String]]]
-      after(10.millis) {
-        val request = Message(Performative.Request, search("echo"), "hello")
+/** クラス名で起動するときの形です。 */
+class EchoJadeAgent extends JadeAgent(echoAgent)
+
+/** DF で echo を探して、見つけた順によらず全部に 1 回ずつ尋ねます。 */
+def askingAgent(result: Promise[Set[String]]): ScalaAgent =
+  ScalaAgent {
+    val replies = mutable.Set.empty[String]
+    after(10.millis) {
+      val receivers = search("echo")
+      receivers.foreach(receiver => {
+        val request = Message(Performative.Request, Seq(receiver), "hello")
         ask(request, 10.seconds)(reply => {
-          result.success(reply.collect { case Performative.Inform(c) => c })
+          replies ++= reply.flatMap(_.content)
+          if (replies.size == receivers.size) result.success(replies.toSet)
         })
-      }
-    })
+      })
+    }
+  }
 
-/** 返事をしない相手に尋ねます。 */
-class UnansweredAgent
-    extends ScalaAgent({
-      val result = arguments.head.asInstanceOf[Promise[Option[String]]]
-      // 自分宛てに送って受け取るだけで、返信はしません
-      onMessage { case Performative.Inform(_) => () }
-      oneShot {
-        val request =
-          Message(Performative.Inform, Seq(self.getAID), "no one answers")
-        ask(request, 100.millis)(reply => {
-          result.success(reply.flatMap(_.content))
-        })
-      }
-    })
+/** 返事をしない相手（自分）に尋ねます。 */
+def unansweredAgent(result: Promise[Option[String]]): ScalaAgent =
+  ScalaAgent {
+    // 自分宛てに送って受け取るだけで、返信はしません
+    onMessage { case Performative.Inform(_) => () }
+    oneShot {
+      val request =
+        Message(Performative.Inform, Seq(self.getAID), "no one answers")
+      ask(request, 100.millis)(reply => {
+        result.success(reply.flatMap(_.content))
+      })
+    }
+  }
 
 class PlatformSuite extends munit.FunSuite {
 
@@ -55,16 +62,19 @@ class PlatformSuite extends munit.FunSuite {
     Logger.getLogger("").setLevel(Level.OFF)
     Using.resource(Platform.start(freePort, Files.createTempDirectory("jade")))(
       platform => {
-        platform.start[EchoAgent]("echo", "prefix=re:")
-        val answered = Promise[Option[String]]()
-        platform.start[AskingAgent]("asking", answered)
+        // 同じ定義から 2 つ起動し、クラス名でも起動します
+        platform.start("echo1", echoAgent, "prefix=1:")
+        platform.start("echo2", echoAgent, "prefix=2:")
+        platform.startClass[EchoJadeAgent]("echo3", "prefix=3:")
+        val answered = Promise[Set[String]]()
+        platform.start("asking", askingAgent(answered))
         assertEquals(
           Await.result(answered.future, 30.seconds),
-          Some("re:hello")
+          Set("1:hello", "2:hello", "3:hello")
         )
 
         val unanswered = Promise[Option[String]]()
-        platform.start[UnansweredAgent]("unanswered", unanswered)
+        platform.start("unanswered", unansweredAgent(unanswered))
         assertEquals(Await.result(unanswered.future, 30.seconds), None)
       }
     )

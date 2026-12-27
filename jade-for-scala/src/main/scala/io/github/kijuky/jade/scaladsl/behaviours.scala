@@ -15,17 +15,17 @@ import scala.concurrent.duration.FiniteDuration
 // ScalaAgent の中で使う関数です。足した Behaviour は戻り値で受け取れるので、removeBehaviour に渡せます
 
 /** 実行中のエージェントです。 */
-def self(using agent: ScalaAgent): ScalaAgent =
+def self(using agent: JadeAgent): JadeAgent =
   agent
 
-def send(message: ACLMessage)(using agent: ScalaAgent): Unit = {
+def send(message: ACLMessage)(using agent: JadeAgent): Unit = {
   agent.send(message)
 }
 
 /** `handler` が受け付けるメッセージが届くたびに呼びます。受け付けないメッセージは、キューに残します。 */
 def onMessage(
     handler: PartialFunction[ACLMessage, Unit]
-)(using agent: ScalaAgent): Behaviour = {
+)(using agent: JadeAgent): Behaviour = {
   val template = Template.matching(handler.isDefinedAt)
   cyclic(behaviour => {
     Option(agent.receive(template)) match {
@@ -40,13 +40,13 @@ def onMessage(
 /** `handler` が受け付けるメッセージに、返したメッセージを送り返します。 */
 def answer(
     handler: PartialFunction[ACLMessage, ACLMessage]
-)(using ScalaAgent): Behaviour =
+)(using JadeAgent): Behaviour =
   onMessage(handler.andThen(send(_)))
 
 /** メッセージを送り、その返信を待ちます。時間内に返信が無ければ `None` を渡します。 */
 def ask(message: ACLMessage, timeout: FiniteDuration)(
     onReply: Option[ACLMessage] => Unit
-)(using agent: ScalaAgent): Behaviour = {
+)(using agent: JadeAgent): Behaviour = {
   val replyWith =
     Option(message.getReplyWith).getOrElse(UUID.randomUUID().toString)
   message.setReplyWith(replyWith)
@@ -61,14 +61,14 @@ def ask(message: ACLMessage, timeout: FiniteDuration)(
   })
 }
 
-def oneShot(body: => Unit)(using agent: ScalaAgent): Behaviour =
+def oneShot(body: => Unit)(using agent: JadeAgent): Behaviour =
   added(new OneShotBehaviour(agent) {
     override def action(): Unit = {
       body
     }
   })
 
-def cyclic(body: Behaviour => Unit)(using agent: ScalaAgent): Behaviour =
+def cyclic(body: Behaviour => Unit)(using agent: JadeAgent): Behaviour =
   added(new CyclicBehaviour(agent) {
     override def action(): Unit = {
       body(this)
@@ -76,7 +76,7 @@ def cyclic(body: Behaviour => Unit)(using agent: ScalaAgent): Behaviour =
   })
 
 def after(delay: FiniteDuration)(body: => Unit)(using
-    agent: ScalaAgent
+    agent: JadeAgent
 ): Behaviour =
   added(new WakerBehaviour(agent, delay.toMillis) {
     override protected def onWake(): Unit = {
@@ -85,7 +85,7 @@ def after(delay: FiniteDuration)(body: => Unit)(using
   })
 
 def every(interval: FiniteDuration)(body: => Unit)(using
-    agent: ScalaAgent
+    agent: JadeAgent
 ): Behaviour =
   added(new TickerBehaviour(agent, interval.toMillis) {
     override protected def onTick(): Unit = {
@@ -93,7 +93,7 @@ def every(interval: FiniteDuration)(body: => Unit)(using
     }
   })
 
-private def added[B <: Behaviour](behaviour: B)(using agent: ScalaAgent): B = {
+private def added[B <: Behaviour](behaviour: B)(using agent: JadeAgent): B = {
   agent.addBehaviour(behaviour)
   behaviour
 }

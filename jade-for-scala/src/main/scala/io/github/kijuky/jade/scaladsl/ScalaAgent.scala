@@ -1,26 +1,17 @@
 package io.github.kijuky.jade.scaladsl
 
-import jade.core.Agent
-import jade.domain.DFService
-
-import scala.collection.mutable
-
-/** 振る舞いをコンストラクタで渡すエージェントです。
+/** エージェントの定義です。`val echo = ScalaAgent { ... }` のように作り、`Platform.start` で起動します。
   *
-  * `behaviour` は `setup` で実行します。中では `register` や `onMessage` などの関数が使えます。
-  * JADE はクラス名からエージェントを作るので、引数なしのクラスで継承します。
+  * `behaviour` は起動したエージェントの `setup` で実行します。中では `register` や `onMessage` などの関数が使えます。
+  * 1 つの定義から、何度でも起動できます。
   */
-abstract class ScalaAgent(behaviour: ScalaAgent ?=> Unit) extends Agent {
-
-  /** DF に登録しているサービスです。 */
-  private[scaladsl] val registered = mutable.Buffer.empty[Service]
-
-  final override protected def setup(): Unit = {
-    behaviour(using this)
+final class ScalaAgent private (behaviour: JadeAgent ?=> Unit) {
+  private[scaladsl] def setup(agent: JadeAgent): Unit = {
+    behaviour(using agent)
   }
+}
 
-  // override するときは super.takeDown() を呼びます
-  override protected def takeDown(): Unit = {
-    if (registered.nonEmpty) DFService.deregister(this)
-  }
+object ScalaAgent {
+  def apply(behaviour: JadeAgent ?=> Unit): ScalaAgent =
+    new ScalaAgent(behaviour)
 }

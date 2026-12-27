@@ -24,13 +24,18 @@ libraryDependencies += "io.github.kijuky" %% "jade-for-scala" % "<version>"
 ```scala
 import io.github.kijuky.jade.scaladsl.*
 
-class EchoAgent
-    extends ScalaAgent({
-      register(Service("echo", self.getLocalName))
-      answer { case message @ Performative.Request(content) =>
-        message.reply(Performative.Inform, content)
-      }
-    })
+import java.nio.file.Files
+
+val echoAgent = ScalaAgent {
+  register(Service("echo", self.getLocalName))
+  answer { case message @ Performative.Request(content) =>
+    message.reply(Performative.Inform, content)
+  }
+}
+
+val directory = Files.createTempDirectory("jade")
+val platform = Platform.start(port = 1099, directory = directory)
+platform.start("echo", echoAgent)
 ```
 
 ## 由来

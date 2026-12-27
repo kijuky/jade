@@ -6,7 +6,7 @@ import jade.domain.FIPAAgentManagement.DFAgentDescription
 import jade.domain.FIPAAgentManagement.ServiceDescription
 
 /** サービスを DF（黄色いページ）に登録します。登録した分は、エージェントの終了時に取り消します。 */
-def register(services: Service*)(using agent: ScalaAgent): Unit = {
+def register(services: Service*)(using agent: JadeAgent): Unit = {
   val isFirst = agent.registered.isEmpty
   agent.registered ++= services
   val description = DFAgentDescription()
@@ -21,7 +21,7 @@ def register(services: Service*)(using agent: ScalaAgent): Unit = {
 }
 
 /** 指定した種類のサービスを持つエージェントを DF で探します。 */
-def search(serviceType: String)(using agent: ScalaAgent): Seq[AID] = {
+def search(serviceType: String)(using agent: JadeAgent): Seq[AID] = {
   val query = DFAgentDescription()
   query.addServices(serviceDescription(serviceType))
   DFService.search(agent, query).toSeq.map(_.getName)

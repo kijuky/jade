@@ -12,12 +12,30 @@ import scala.reflect.ClassTag
 
 /** この JVM の中で動かすプラットフォームです。`close` で止めます。 */
 final class Platform private (container: AgentContainer) extends AutoCloseable {
-  def start[A <: Agent: ClassTag](
+
+  /** 定義からエージェントを起動します。`arguments` は `argument` などで読めます。 */
+  def start(
+      name: String,
+      definition: ScalaAgent,
+      arguments: AnyRef*
+  ): AgentController = {
+    val instance = JadeAgent(definition)
+    instance.setArguments(arguments.toArray)
+    started(container.acceptNewAgent(name, instance))
+  }
+
+  /** クラス名でエージェントを起動します。Java で書いた JADE のエージェントにも使えます。 */
+  def startClass[A <: Agent: ClassTag](
       name: String,
       arguments: AnyRef*
   ): AgentController = {
     val className = summon[ClassTag[A]].runtimeClass.getName
-    val agent = container.createNewAgent(name, className, arguments.toArray)
+    started(
+      container.createNewAgent(name, className, arguments.toArray)
+    )
+  }
+
+  private def started(agent: AgentController): AgentController = {
     agent.start()
     agent
   }
