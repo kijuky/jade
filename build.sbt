@@ -22,7 +22,21 @@ inThisBuild(
   )
 )
 
+// JavaCC と idlj はビルドのときだけ使います。hide した構成なので POM に載りません
+lazy val Codegen = config("codegen").hide
+
+// src/main/resources の .jj と fipa.idl から Java を生成します
+lazy val generateParsers = taskKey[Seq[File]]("Generate Java sources with JavaCC")
+lazy val generateFipa = taskKey[Seq[File]]("Generate the FIPA package from fipa.idl")
+
+def runTool(classpath: Seq[File], args: Seq[String]): Unit = {
+  val options = Seq("-Duser.language=en", "-cp", classpath.map(_.getAbsolutePath).mkString(java.io.File.pathSeparator))
+  val code = Fork.java(ForkOptions(), options ++ args)
+  if (code != 0) sys.error(s"code generation failed: ${args.mkString(" ")}")
+}
+
 lazy val root = (project in file("."))
+  .configs(Codegen)
   .settings(
     name := s"jade-$jadeVersion",
     moduleName := s"jade-$jadeVersion",
@@ -35,11 +49,46 @@ lazy val root = (project in file("."))
       "org.glassfish.corba" % "glassfish-corba-omgapi" % glassfishCorbaVersion,
       "org.glassfish.corba" % "glassfish-corba-orb" % glassfishCorbaVersion,
       "commons-codec" % "commons-codec" % "1.23.0",
-      "com.toedter" % "jcalendar" % "1.4"
+      "com.toedter" % "jcalendar" % "1.4",
+      "net.java.dev.javacc" % "javacc" % "7.0.13" % Codegen,
+      "org.glassfish.corba" % "idlj" % "4.2.4" % Codegen
     ),
     Compile / javacOptions := Seq("--release", "25", "-encoding", "UTF-8", "-nowarn"),
     // 元の Javadoc コメントは直さないので、lint は切ります
     Compile / doc / javacOptions := Seq("--release", "25", "-encoding", "UTF-8", "-Xdoclint:none", "-quiet", "-notimestamp"),
+    generateParsers := Def.uncached {
+      val classpath = update.value.select(configurationFilter(Codegen.name))
+      val resources = (Compile / resourceDirectory).value
+      val out = (Compile / sourceManaged).value / "javacc"
+      IO.delete(out)
+      Seq("jade/lang/acl/ACLParser", "jade/content/lang/sl/SLParser", "jade/content/lang/sl/ExtendedSLParser").foreach { grammar =>
+        val dir = out / grammar.substring(0, grammar.lastIndexOf('/'))
+        IO.createDirectory(dir)
+        runTool(classpath, Seq("javacc", s"-OUTPUT_DIRECTORY=$dir", (resources / s"$grammar.jj").getAbsolutePath))
+      }
+      (out ** "*.java").get()
+    },
+    generateFipa := Def.uncached {
+      val classpath = update.value.select(configurationFilter(Codegen.name))
+      val idl = (Compile / resourceDirectory).value / "fipa.idl"
+      val out = (Compile / sourceManaged).value / "idl"
+      IO.delete(out)
+      IO.createDirectory(out)
+      // -oldImplBase は、jade.mtp.iiop が継承する _MTSImplBase を生成します
+      runTool(classpath, Seq("com.sun.tools.corba.ee.idl.toJavaPortable.Compile", "-fall", "-oldImplBase", "-td", out.getAbsolutePath, idl.getAbsolutePath))
+      (out ** "*.java").get()
+    },
+    Compile / sourceGenerators += generateParsers.taskValue,
+    Compile / sourceGenerators += generateFipa.taskValue,
+    // sources.jar にも生成した .java を入れます
+    Compile / packageSrc / mappings ++= {
+      val root = (Compile / sourceManaged).value
+      val converter = fileConverter.value
+      (generateParsers.value ++ generateFipa.value).map { file =>
+        val path = root.toPath.relativize(file.toPath).toString
+        converter.toVirtualFile(file.toPath) -> path.substring(path.indexOf('/') + 1)
+      }
+    },
     // jade.core.VersionManager がこの節を読みます
     Compile / packageBin / packageOptions += {
       val manifest = Manifest()

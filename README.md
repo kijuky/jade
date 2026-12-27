@@ -18,7 +18,9 @@ artifactId は元の JADE の版、version はこの配布の版です。
 - ソースは [dpsframework/jade-platform](https://github.com/dpsframework/jade-platform) の [`3f503ae`](https://github.com/dpsframework/jade-platform/commit/3f503ae) から、`src/main/java/jade`、`src/main/java/FIPA`、`src/main/java/fipa.idl`、`LICENSE` を取り込んだものです。
 - 同梱されていた `org/omg` は取り込まず、[GlassFish CORBA](https://github.com/eclipse-ee4j/orb) への依存にしています。
 - 画像、ヘルプの HTML、`dfproxy.inf`、文法ファイル(`.jj`)、`fipa.idl` は、`src/main/java` から `src/main/resources` に移しています。内容は変えていません。
-- Java のソースは取得元から変更していません。このリポジトリでの変更は Git の履歴で確認できます。
+- アプレット関係のクラス(`jade.AppletBoot`、`jade.tools.applet`)は削除しています。
+- JavaCC と IDL コンパイラの生成物はリポジトリに置かず、ビルドのときに `.jj` と `fipa.idl` から生成します。
+- それ以外の Java のソースは、`DFGUI.java` の使っていない `import` を消したほかは、取得元から変更していません。
 
 ## ビルド
 
