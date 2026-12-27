@@ -22,9 +22,8 @@ inThisBuild(
   )
 )
 
-// 出来上がる jar が動く Java の版と、ソースの文字コードです。javac と javadoc で同じにします。
-// ビルドに使う JDK (.tool-versions) とは別の指定です
-val javaOptions = Seq("--release", "25", "-encoding", "UTF-8")
+// 出来上がる jar が動く Java の版です。ビルドに使う JDK (.tool-versions) とは別の指定です
+val javaRelease = "25"
 
 lazy val root = (project in file("."))
   .enablePlugins(JavaccPlugin, IdljPlugin)
@@ -44,9 +43,9 @@ lazy val root = (project in file("."))
       "commons-codec" % "commons-codec" % "1.23.0",
       "com.toedter" % "jcalendar" % "1.4"
     ),
-    Compile / javacOptions := javaOptions :+ "-nowarn",
+    Compile / javacOptions := Seq("--release", javaRelease, "-encoding", "UTF-8", "-nowarn"),
     // 元の Javadoc コメントは直さないので、lint は切ります
-    Compile / doc / javacOptions := javaOptions ++ Seq("-Xdoclint:none", "-quiet", "-notimestamp"),
+    Compile / doc / javacOptions := Seq("--release", javaRelease, "-encoding", "UTF-8", "-Xdoclint:none", "-quiet", "-notimestamp"),
     // -oldImplBase は、jade.mtp.iiop が継承する _MTSImplBase を生成します
     idljOptions := Seq("-fall", "-oldImplBase"),
     // jade.core.VersionManager がこの節を読みます
