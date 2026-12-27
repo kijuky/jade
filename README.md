@@ -24,14 +24,13 @@ libraryDependencies += "io.github.kijuky" %% "jade-for-scala" % "<version>"
 ```scala
 import io.github.kijuky.jade.scaladsl.*
 
-class EchoAgent extends ScalaAgent {
-  override def setup(): Unit = {
-    register(Service("echo", getLocalName))
-    answer(Template.performative(Performative.Request))(message => {
-      message.reply(Performative.Inform, message.content.getOrElse(""))
+class EchoAgent
+    extends ScalaAgent({
+      register(Service("echo", self.getLocalName))
+      answer { case message @ Performative.Request(content) =>
+        message.reply(Performative.Inform, content)
+      }
     })
-  }
-}
 ```
 
 ## 由来

@@ -9,45 +9,41 @@ import scala.concurrent.Promise
 import scala.concurrent.duration.DurationInt
 import scala.util.Using
 
-class EchoAgent extends ScalaAgent {
-  override def setup(): Unit = {
-    register(Service("echo", getLocalName))
-    answer(Template.performative(Performative.Request))(message => {
-      message.reply(
-        Performative.Inform,
-        s"${argument("prefix").getOrElse("")}${message.content.getOrElse("")}"
-      )
+class EchoAgent
+    extends ScalaAgent({
+      register(Service("echo", self.getLocalName))
+      answer { case message @ Performative.Request(content) =>
+        val prefix = argument("prefix").getOrElse("")
+        message.reply(Performative.Inform, s"$prefix$content")
+      }
     })
-  }
-}
 
 /** DF で echo を探して 1 回尋ね、結果を引数の Promise に入れます。 */
-class AskingAgent extends ScalaAgent {
-  override def setup(): Unit = {
-    val result = arguments.head.asInstanceOf[Promise[Option[String]]]
-    after(10.millis) {
-      val request = Message(Performative.Request, search("echo"), "hello")
-      ask(request, 10.seconds)(reply => {
-        result.success(reply.flatMap(_.content))
-      })
-    }
-  }
-}
+class AskingAgent
+    extends ScalaAgent({
+      val result = arguments.head.asInstanceOf[Promise[Option[String]]]
+      after(10.millis) {
+        val request = Message(Performative.Request, search("echo"), "hello")
+        ask(request, 10.seconds)(reply => {
+          result.success(reply.collect { case Performative.Inform(c) => c })
+        })
+      }
+    })
 
 /** 返事をしない相手に尋ねます。 */
-class UnansweredAgent extends ScalaAgent {
-  override def setup(): Unit = {
-    val result = arguments.head.asInstanceOf[Promise[Option[String]]]
-    // 自分宛てに送って受け取るだけで、返信はしません
-    onMessage(Template.performative(Performative.Inform))(_ => ())
-    oneShot {
-      val request = Message(Performative.Inform, Seq(getAID), "no one answers")
-      ask(request, 100.millis)(reply => {
-        result.success(reply.flatMap(_.content))
-      })
-    }
-  }
-}
+class UnansweredAgent
+    extends ScalaAgent({
+      val result = arguments.head.asInstanceOf[Promise[Option[String]]]
+      // 自分宛てに送って受け取るだけで、返信はしません
+      onMessage { case Performative.Inform(_) => () }
+      oneShot {
+        val request =
+          Message(Performative.Inform, Seq(self.getAID), "no one answers")
+        ask(request, 100.millis)(reply => {
+          result.success(reply.flatMap(_.content))
+        })
+      }
+    })
 
 class PlatformSuite extends munit.FunSuite {
 

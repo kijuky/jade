@@ -39,6 +39,29 @@ class MessageSuite extends munit.FunSuite {
     assertEquals(reply.content, Some("ok"))
   }
 
+  test("パフォーマティブと内容でパターンマッチする") {
+    val received =
+      Seq(
+        Message(Performative.Request, content = "a"),
+        Message(Performative.Inform)
+      )
+
+    val matched =
+      received.collect {
+        case Performative.Request(content) => s"request:$content"
+        case Performative.Inform(content)  => s"inform:$content"
+      }
+
+    assertEquals(matched, Seq("request:a", "inform:"))
+  }
+
+  test("利用者定義の項目を読む") {
+    val message = Message(Performative.Inform)
+    message.addUserDefinedParameter("key", "value")
+
+    assertEquals(message.userParameters, Map("key" -> "value"))
+  }
+
   test("すべてのパフォーマティブは番号から引ける") {
     Performative.values.foreach(p => {
       assertEquals(Performative.of(p.code), Some(p))
@@ -51,6 +74,7 @@ class MessageSuite extends munit.FunSuite {
     assertEquals(Protocol.of("unknown"), None)
   }
 
+  // match は Scala の予約語ですが、JADE のメソッド名なのでバッククォートで呼びます
   test("条件を組み合わせる") {
     val message =
       Message(

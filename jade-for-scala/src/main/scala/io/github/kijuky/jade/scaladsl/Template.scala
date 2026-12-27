@@ -28,11 +28,7 @@ object Template {
     MessageTemplate.MatchSender(sender)
 
   def matching(predicate: ACLMessage => Boolean): MessageTemplate =
-    MessageTemplate(new MessageTemplate.MatchExpression {
-      // match は Scala の予約語ですが、Java のメソッド名なのでバッククォートが要ります
-      override def `match`(message: ACLMessage): Boolean =
-        predicate(message)
-    })
+    MessageTemplate(predicate(_))
 }
 
 extension (template: MessageTemplate) {

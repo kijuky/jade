@@ -20,9 +20,8 @@ object CodeGenerator {
       val root = ((Compile / sourceManaged).value / directory).toPath
       val converter = fileConverter.value
       generate.value.map { file =>
-        converter.toVirtualFile(file.toPath) -> root.relativize(
-          file.toPath
-        ).toString
+        val path = file.toPath
+        converter.toVirtualFile(path) -> root.relativize(path).toString
       }
     }
 }

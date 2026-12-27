@@ -26,6 +26,12 @@ enum Performative(val code: Int) {
   case RequestWhen extends Performative(ACLMessage.REQUEST_WHEN)
   case RequestWhenever extends Performative(ACLMessage.REQUEST_WHENEVER)
   case Subscribe extends Performative(ACLMessage.SUBSCRIBE)
+
+  /** `case Performative.Request(content) =>` のように、メッセージをパターンマッチします。内容が無ければ空文字列です。 */
+  def unapply(message: ACLMessage): Option[String] =
+    Option.when(message.getPerformative == code) {
+      message.content.getOrElse("")
+    }
 }
 
 object Performative {
