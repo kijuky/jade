@@ -193,6 +193,12 @@ public class MessageTransportProtocol implements MTP {
   private static PrintWriter logFile;
   
   public MessageTransportProtocol() {
+    // The ORB fails to start on recent JDKs ("Multiple upper bounds not supported")
+    // unless gmbal is told to ignore it. An explicit -D setting takes precedence.
+    String gmbalProperty = "org.glassfish.gmbal.no.multipleUpperBoundsException";
+    if (System.getProperty(gmbalProperty) == null) {
+      System.setProperty(gmbalProperty, "true");
+    }
     myORB = ORB.init(new String[0], null);
     
   }

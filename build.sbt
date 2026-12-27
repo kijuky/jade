@@ -1,7 +1,7 @@
 import java.util.jar.{Attributes, Manifest}
 
 val jadeVersion = "4.6.0"
-val glassfishCorbaVersion = "4.2.4"
+val glassfishCorbaVersion = "5.0.3"
 
 // 版は Git のタグから決まります (sbt-ci-release)。タグ v2.0.0 なら 2.0.0 です。
 inThisBuild(
@@ -48,10 +48,12 @@ lazy val root = (project in file("."))
     libraryDependencies ++= Seq(
       "org.glassfish.corba" % "glassfish-corba-omgapi" % glassfishCorbaVersion,
       "org.glassfish.corba" % "glassfish-corba-orb" % glassfishCorbaVersion,
+      // ORB が使う gmbal の実装です。IIOP の起動に要ります
+      "org.glassfish.gmbal" % "gmbal" % "4.1.2",
       "commons-codec" % "commons-codec" % "1.23.0",
       "com.toedter" % "jcalendar" % "1.4",
       "net.java.dev.javacc" % "javacc" % "7.0.13" % Codegen,
-      "org.glassfish.corba" % "idlj" % "4.2.4" % Codegen
+      "org.glassfish.corba" % "idlj" % glassfishCorbaVersion % Codegen
     ),
     Compile / javacOptions := Seq("--release", "25", "-encoding", "UTF-8", "-nowarn"),
     // 元の Javadoc コメントは直さないので、lint は切ります
