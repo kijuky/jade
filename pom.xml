@@ -48,7 +48,10 @@
   <properties>
     <!-- JADE の版は artifactId に、この配布の版はここに書きます。リリース時はタグ (v1.0.0 なら 1.0.0) から渡します -->
     <revision>1.0.0-SNAPSHOT</revision>
-    <maven.compiler.release>8</maven.compiler.release>
+    <!-- 公式の jar に合わせて、JDK 8 で Java 5 向けに、デバッグ情報付き (-g) でビルドします -->
+    <maven.compiler.source>1.5</maven.compiler.source>
+    <maven.compiler.target>1.5</maven.compiler.target>
+    <maven.compiler.debug>true</maven.compiler.debug>
     <!-- 元のソースは ISO-8859-1 です -->
     <project.build.sourceEncoding>ISO-8859-1</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>

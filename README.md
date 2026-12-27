@@ -14,6 +14,17 @@ artifactId は元の JADE の版、version はこの配布の版です。
 - 同梱されていた `org/omg` は取り込まず、[GlassFish CORBA](https://github.com/eclipse-ee4j/orb) への依存にしています。
 - Java のソースは変更していません。このリポジトリでの変更は Git の履歴で確認できます。
 
+## ビルド
+
+JDK 8 (CI は Zulu) でビルドします (`mvn verify`)。公式の jar に合わせて、Java 5 向けのクラスを作るためです。実行は Java 8 以降で確認しています。
+
+## 公式の jar との比較
+
+公式の 4.6.0 の jar と、命令列を比べた結果です。定数プールの番号、ローカル変数の番号、分岐の飛び先は比較していません。
+
+- Zulu の JDK 8 でビルドすると、共通する 1855 クラスのすべてで一致します。
+- 公式の jar にだけある RMI の Stub と Skel の 4 クラスは、含めていません。
+
 ## リリース
 
 `v1.0.0` の形式のタグを push すると、GitHub Actions が署名して Central に公開します。公開した版は取り消せません。
