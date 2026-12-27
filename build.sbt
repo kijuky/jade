@@ -37,10 +37,9 @@ lazy val root = (project in file("."))
       "commons-codec" % "commons-codec" % "1.23.0",
       "com.toedter" % "jcalendar" % "1.4"
     ),
-    // 元のソースは ISO-8859-1 です
-    Compile / javacOptions := Seq("--release", "25", "-encoding", "ISO-8859-1", "-nowarn"),
+    Compile / javacOptions := Seq("--release", "25", "-encoding", "UTF-8", "-nowarn"),
     // 元の Javadoc コメントは直さないので、lint は切ります
-    Compile / doc / javacOptions := Seq("--release", "25", "-encoding", "ISO-8859-1", "-Xdoclint:none", "-quiet", "-notimestamp"),
+    Compile / doc / javacOptions := Seq("--release", "25", "-encoding", "UTF-8", "-Xdoclint:none", "-quiet", "-notimestamp"),
     // 画像などの資源はソースと同じフォルダにあるので、.java 以外をコピーして jar に入れます。
     // ソースのフォルダを資源のフォルダに指定すると、.java まで jar に入ります
     Compile / resourceGenerators += Def.task {
@@ -53,9 +52,9 @@ lazy val root = (project in file("."))
     }.taskValue,
     // jade.core.VersionManager がこの節を読みます
     Compile / packageBin / packageOptions += {
-      val manifest = new Manifest()
+      val manifest = Manifest()
       manifest.getMainAttributes.put(Attributes.Name.MANIFEST_VERSION, "1.0")
-      val section = new Attributes()
+      val section = Attributes()
       section.putValue("Specification-Version", jadeVersion)
       section.putValue("Implementation-Version", version.value)
       section.putValue("SVN-Revision", "6869")
