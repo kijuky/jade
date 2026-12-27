@@ -32,7 +32,6 @@ import jade.core.behaviours.*;
 import jade.domain.FIPAAgentManagement.*;
 import jade.domain.FIPAAgentManagement.InternalError;
 import jade.domain.JADEAgentManagement.*;
-import jade.domain.DFGUIManagement.*;
 
 import jade.lang.acl.ACLMessage;
 import jade.lang.acl.MessageTemplate;
