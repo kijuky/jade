@@ -43,7 +43,8 @@ lazy val root = (project in file("."))
     Compile / doc / javacOptions := Seq("--release", "25", "-encoding", "ISO-8859-1", "-Xdoclint:none", "-quiet", "-notimestamp"),
     // 画像などの資源は、ソースと同じフォルダにあります
     Compile / unmanagedResourceDirectories += (Compile / javaSource).value,
-    Compile / unmanagedResources := (Compile / unmanagedResources).value.filterNot(_.getName.endsWith(".java")),
+    // 上の指定だと .java も資源として jar に入るので、除きます
+    Compile / packageBin / mappings := (Compile / packageBin / mappings).value.filterNot(_._2.endsWith(".java")),
     Compile / resourceGenerators += Def.task {
       val out = (Compile / resourceManaged).value / "META-INF" / "LICENSE"
       IO.copyFile(baseDirectory.value / "LICENSE", out)
