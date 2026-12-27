@@ -46,7 +46,7 @@ lazy val root = (project in file("."))
     Compile / resourceGenerators += Def.task {
       val source = (Compile / javaSource).value
       val out = (Compile / resourceManaged).value
-      val files = (source ** (-DirectoryFilter && -"*.java")).get()
+      val files = (source ** (-DirectoryFilter && -"*.java" && -"package.html")).get()
       val pairs = files.pair(Path.rebase(source, out)) :+
         (baseDirectory.value / "LICENSE" -> out / "META-INF" / "LICENSE")
       IO.copy(pairs).toSeq
