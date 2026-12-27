@@ -210,9 +210,9 @@
             <extensions>true</extensions>
             <configuration>
               <publishingServerId>central</publishingServerId>
-              <!-- アップロードと検証までにして、公開は Central Portal で手動で行います -->
-              <autoPublish>false</autoPublish>
-              <waitUntil>validated</waitUntil>
+              <!-- 検証が通ると、そのまま公開します -->
+              <autoPublish>true</autoPublish>
+              <waitUntil>published</waitUntil>
             </configuration>
           </plugin>
         </plugins>
