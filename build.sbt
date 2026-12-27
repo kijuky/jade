@@ -40,16 +40,6 @@ lazy val root = (project in file("."))
     Compile / javacOptions := Seq("--release", "25", "-encoding", "UTF-8", "-nowarn"),
     // 元の Javadoc コメントは直さないので、lint は切ります
     Compile / doc / javacOptions := Seq("--release", "25", "-encoding", "UTF-8", "-Xdoclint:none", "-quiet", "-notimestamp"),
-    // 画像などの資源はソースと同じフォルダにあるので、.java 以外をコピーして jar に入れます。
-    // ソースのフォルダを資源のフォルダに指定すると、.java まで jar に入ります
-    Compile / resourceGenerators += Def.task {
-      val source = (Compile / javaSource).value
-      val out = (Compile / resourceManaged).value
-      val files = (source ** (-DirectoryFilter && -"*.java" && -"package.html")).get()
-      val pairs = files.pair(Path.rebase(source, out)) :+
-        (baseDirectory.value / "LICENSE" -> out / "META-INF" / "LICENSE")
-      IO.copy(pairs).toSeq
-    }.taskValue,
     // jade.core.VersionManager がこの節を読みます
     Compile / packageBin / packageOptions += {
       val manifest = Manifest()
