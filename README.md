@@ -22,6 +22,8 @@ libraryDependencies += "io.github.kijuky" %% "jade-for-scala" % "<version>"
 ```
 
 ```scala
+import io.github.kijuky.jade.scaladsl.*
+
 class EchoAgent extends ScalaAgent {
   override def setup(): Unit = {
     register(Service("echo", getLocalName))

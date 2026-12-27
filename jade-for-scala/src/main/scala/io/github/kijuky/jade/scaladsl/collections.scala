@@ -1,4 +1,4 @@
-package io.github.kijuky.jadeforscala
+package io.github.kijuky.jade.scaladsl
 
 import jade.util.leap.ArrayList as LeapArrayList
 import jade.util.leap.Iterator as LeapIterator

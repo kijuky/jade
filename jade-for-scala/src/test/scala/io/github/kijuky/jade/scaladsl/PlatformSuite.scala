@@ -1,4 +1,4 @@
-package io.github.kijuky.jadeforscala
+package io.github.kijuky.jade.scaladsl
 
 import java.net.ServerSocket
 import java.nio.file.Files
