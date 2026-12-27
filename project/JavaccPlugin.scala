@@ -13,27 +13,33 @@ object JavaccPlugin extends AutoPlugin {
   object autoImport {
     // hide した構成なので、公開する POM に載りません
     val Javacc = config("javacc").hide
-    val javaccGenerate = taskKey[Seq[File]]("Generate Java sources from .jj files")
+    val javaccGenerate =
+      taskKey[Seq[File]]("Generate Java sources from .jj files")
   }
   import autoImport.*
 
   override def projectConfigurations: Seq[Configuration] = Seq(Javacc)
 
-  override def projectSettings: Seq[Setting[?]] = Seq(
-    libraryDependencies += "net.java.dev.javacc" % "javacc" % javaccVersion % Javacc,
-    javaccGenerate := Def.uncached {
-      val classpath = update.value.select(configurationFilter(Javacc.name))
-      val resources = (Compile / resourceDirectory).value
-      val out = (Compile / sourceManaged).value / "javacc"
-      IO.delete(out)
-      (resources ** "*.jj").get().foreach { grammar =>
-        val dir = IO.relativize(resources, grammar.getParentFile).fold(out)(out / _)
-        IO.createDirectory(dir)
-        CodeGenerator.run(classpath, Seq("javacc", s"-OUTPUT_DIRECTORY=$dir", grammar.getAbsolutePath))
-      }
-      (out ** "*.java").get()
-    },
-    Compile / sourceGenerators += javaccGenerate.taskValue,
-    CodeGenerator.packageSources(javaccGenerate, "javacc")
-  )
+  override def projectSettings: Seq[Setting[?]] =
+    Seq(
+      libraryDependencies += "net.java.dev.javacc" % "javacc" % javaccVersion % Javacc,
+      javaccGenerate := Def.uncached {
+        val classpath = update.value.select(configurationFilter(Javacc.name))
+        val resources = (Compile / resourceDirectory).value
+        val out = (Compile / sourceManaged).value / "javacc"
+        IO.delete(out)
+        (resources ** "*.jj").get().foreach { grammar =>
+          val dir =
+            IO.relativize(resources, grammar.getParentFile).fold(out)(out / _)
+          IO.createDirectory(dir)
+          CodeGenerator.run(
+            classpath,
+            Seq("javacc", s"-OUTPUT_DIRECTORY=$dir", grammar.getAbsolutePath)
+          )
+        }
+        (out ** "*.java").get()
+      },
+      Compile / sourceGenerators += javaccGenerate.taskValue,
+      CodeGenerator.packageSources(javaccGenerate, "javacc")
+    )
 }

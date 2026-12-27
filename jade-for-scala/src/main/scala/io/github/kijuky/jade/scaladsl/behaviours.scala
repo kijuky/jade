@@ -1,0 +1,99 @@
+package io.github.kijuky.jade.scaladsl
+
+import jade.core.behaviours.Behaviour
+import jade.core.behaviours.CyclicBehaviour
+import jade.core.behaviours.DataStore
+import jade.core.behaviours.OneShotBehaviour
+import jade.core.behaviours.TickerBehaviour
+import jade.core.behaviours.WakerBehaviour
+import jade.lang.acl.ACLMessage
+import jade.proto.states.MsgReceiver
+
+import java.util.UUID
+import scala.concurrent.duration.FiniteDuration
+
+// ScalaAgent の中で使う関数です。足した Behaviour は戻り値で受け取れるので、removeBehaviour に渡せます
+
+/** 実行中のエージェントです。 */
+def self(using agent: JadeAgent): JadeAgent =
+  agent
+
+def send(message: ACLMessage)(using agent: JadeAgent): Unit = {
+  agent.send(message)
+}
+
+/** `handler` が受け付けるメッセージが届くたびに呼びます。受け付けないメッセージは、キューに残します。 */
+def onMessage(
+    handler: PartialFunction[ACLMessage, Unit]
+)(using agent: JadeAgent): Behaviour = {
+  val template = Template.matching(handler.isDefinedAt)
+  cyclic(behaviour => {
+    Option(agent.receive(template)) match {
+      case Some(message) =>
+        handler(message)
+      case None =>
+        behaviour.block()
+    }
+  })
+}
+
+/** `handler` が受け付けるメッセージに、返したメッセージを送り返します。 */
+def answer(
+    handler: PartialFunction[ACLMessage, ACLMessage]
+)(using JadeAgent): Behaviour =
+  onMessage(handler.andThen(send(_)))
+
+/** メッセージを送り、その返信を待ちます。時間内に返信が無ければ `None` を渡します。 */
+def ask(message: ACLMessage, timeout: FiniteDuration)(
+    onReply: Option[ACLMessage] => Unit
+)(using agent: JadeAgent): Behaviour = {
+  val replyWith =
+    Option(message.getReplyWith).getOrElse(UUID.randomUUID().toString)
+  message.setReplyWith(replyWith)
+  send(message)
+  val deadline = System.currentTimeMillis() + timeout.toMillis
+  val template = Template.inReplyTo(replyWith)
+  val store = DataStore()
+  added(new MsgReceiver(agent, template, deadline, store, replyWith) {
+    override protected def handleMessage(reply: ACLMessage): Unit = {
+      onReply(Option(reply))
+    }
+  })
+}
+
+def oneShot(body: => Unit)(using agent: JadeAgent): Behaviour =
+  added(new OneShotBehaviour(agent) {
+    override def action(): Unit = {
+      body
+    }
+  })
+
+def cyclic(body: Behaviour => Unit)(using agent: JadeAgent): Behaviour =
+  added(new CyclicBehaviour(agent) {
+    override def action(): Unit = {
+      body(this)
+    }
+  })
+
+def after(delay: FiniteDuration)(body: => Unit)(using
+    agent: JadeAgent
+): Behaviour =
+  added(new WakerBehaviour(agent, delay.toMillis) {
+    override protected def onWake(): Unit = {
+      body
+    }
+  })
+
+def every(interval: FiniteDuration)(body: => Unit)(using
+    agent: JadeAgent
+): Behaviour =
+  added(new TickerBehaviour(agent, interval.toMillis) {
+    override protected def onTick(): Unit = {
+      body
+    }
+  })
+
+private def added[B <: Behaviour](behaviour: B)(using agent: JadeAgent): B = {
+  agent.addBehaviour(behaviour)
+  behaviour
+}
