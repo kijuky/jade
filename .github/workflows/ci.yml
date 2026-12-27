@@ -9,6 +9,7 @@ permissions:
   contents: read
 
 jobs:
+  # テストとカバレッジの計測、公開する成果物の作成
   build:
     runs-on: ubuntu-latest
     steps:
@@ -16,4 +17,66 @@ jobs:
         with:
           fetch-depth: 0 # 版をタグから決めるため
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-      - run: sbt --server --batch package packageSrc packageDoc makePom
+      - run: |
+          sbt --server --batch coverage jade-for-scala/testFull jade-for-scala/coverageReport coverageOff
+          sbt --server --batch package packageSrc packageDoc makePom
+
+  # 整形されていなければ失敗する
+  scalafmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - run: sbt --server --batch scalafmtCheckAll scalafmtSbtCheck
+
+  # scalafix の規則に反していれば失敗する
+  scalafix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - run: sbt --server --batch 'jade-for-scala/scalafixAll --check'
+
+  # 認知的複雑度が 15 を超える関数があれば失敗する
+  complexity:
+    runs-on: ubuntu-latest
+    env:
+      MISE_ENV: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          # このジョブで使う道具だけを入れる（版は mise.ci.toml）
+          install_args: github:moznion/cccc
+      - run: cccc --lang scala --max-cognitive 15 --violations --format simple .
+
+  # ファイルの長さは目安なので、表示するだけで失敗させない
+  file-length:
+    runs-on: ubuntu-latest
+    env:
+      MISE_ENV: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          # このジョブで使う道具だけを入れる（版は mise.ci.toml）
+          install_args: cloc
+      - name: Show files over 200 lines of code
+        # cloc が失敗したらステップも失敗させる（awk の終了コードで隠れないようにする）
+        shell: bash
+        run: |
+          set -o pipefail
+          cloc --include-lang=Scala --by-file --csv --quiet . | awk -F, '$1 == "Scala" && $5 > 200 { print $5, $2 }'
+
+  # 重複があれば失敗する。ファイル先頭の package と import の並びは比べない
+  duplication:
+    runs-on: ubuntu-latest
+    env:
+      MISE_ENV: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          # このジョブで使う道具だけを入れる（版は mise.ci.toml）
+          install_args: github:kucherenko/jscpd
+      - run: jscpd --format scala --min-tokens 50 --reporters console --ignore "**/target/**" --ignore-pattern '\A(\s*(package|import)\s+[^\n{]+(\{[^}]*\})?)+' --exit-code 1 .

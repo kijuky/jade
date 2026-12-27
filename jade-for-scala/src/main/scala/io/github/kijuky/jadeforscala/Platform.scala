@@ -1,0 +1,57 @@
+package io.github.kijuky.jadeforscala
+
+import jade.core.Agent
+import jade.core.Profile
+import jade.core.ProfileImpl
+import jade.core.Runtime as JadeRuntime
+import jade.wrapper.AgentContainer
+import jade.wrapper.AgentController
+
+import java.nio.file.Path
+import scala.reflect.ClassTag
+
+/** この JVM の中で動かすプラットフォームです。`close` で止めます。 */
+final class Platform private (container: AgentContainer) extends AutoCloseable {
+  def start[A <: Agent](name: String, arguments: AnyRef*)(using
+      agentClass: ClassTag[A]
+  ): AgentController = {
+    val agent =
+      container.createNewAgent(
+        name,
+        agentClass.runtimeClass.getName,
+        arguments.toArray
+      )
+    agent.start()
+    agent
+  }
+
+  override def close(): Unit = {
+    container.getPlatformController.kill()
+  }
+}
+
+object Platform {
+
+  /** メインコンテナーを起動します。ほかのプラットフォームと通信する MTP は使いません。
+    *
+    * @param port コンテナーが使うポート
+    * @param directory JADE が書き出すファイルの置き場所
+    */
+  def start(
+      port: Int,
+      directory: Path,
+      host: String = "127.0.0.1"
+  ): Platform = {
+    val profile = ProfileImpl()
+    profile.setParameter(Profile.MAIN_HOST, host)
+    profile.setParameter(Profile.MAIN_PORT, port.toString)
+    profile.setParameter(Profile.LOCAL_HOST, host)
+    profile.setParameter(Profile.LOCAL_PORT, port.toString)
+    profile.setParameter(Profile.FILE_DIR, s"$directory/")
+    profile.setParameter("nomtp", "true")
+    val runtime = JadeRuntime.instance()
+    // プラットフォームを止めても JVM は終了させません
+    runtime.setCloseVM(false)
+    Platform(runtime.createMainContainer(profile))
+  }
+}

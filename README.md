@@ -13,11 +13,30 @@ artifactId は元の JADE の版、version はこの配布の版です。
 | 2.x | 25 以降 | JDK 25 向けのリリースビルドです |
 | 1.0.0 | 8 以降 | 公式の 4.6.0 の jar と同じ命令になるように、Java 5 向けに作ったものです |
 
+## jade-for-scala
+
+JADE を Scala 3 らしく書くためのライブラリです。`jade-4.6.0` に依存します。
+
+```scala
+libraryDependencies += "io.github.kijuky" %% "jade-for-scala" % "<version>"
+```
+
+```scala
+class EchoAgent extends ScalaAgent {
+  override def setup(): Unit = {
+    register(Service("echo", getLocalName))
+    answer(Template.performative(Performative.Request))(message => {
+      message.reply(Performative.Inform, message.content.getOrElse(""))
+    })
+  }
+}
+```
+
 ## 由来
 
-- ソースは [dpsframework/jade-platform](https://github.com/dpsframework/jade-platform) の [`3f503ae`](https://github.com/dpsframework/jade-platform/commit/3f503ae) から、`src/main/java/jade`、`src/main/java/FIPA`、`src/main/java/fipa.idl`、`LICENSE` を取り込んだものです。
+- ソースは [dpsframework/jade-platform](https://github.com/dpsframework/jade-platform) の [`3f503ae`](https://github.com/dpsframework/jade-platform/commit/3f503ae) から、`jade/src/main/java/jade`、`jade/src/main/java/FIPA`、`jade/src/main/java/fipa.idl`、`LICENSE` を取り込んだものです。
 - 同梱されていた `org/omg` は取り込まず、[GlassFish CORBA](https://github.com/eclipse-ee4j/orb) への依存にしています。
-- 画像、ヘルプの HTML、`dfproxy.inf`、文法ファイル(`.jj`)、`fipa.idl` は、`src/main/java` から `src/main/resources` に移しています。内容は変えていません。
+- 画像、ヘルプの HTML、`dfproxy.inf`、文法ファイル(`.jj`)、`fipa.idl` は、`jade/src/main/java` から `jade/src/main/resources` に移しています。内容は変えていません。
 - アプレット関係のクラス(`jade.AppletBoot`、`jade.tools.applet`、`jade.domain.DFGUIManagement`、DF のアプレット向けの処理)は削除しています。
 - JavaCC と IDL コンパイラの生成物はリポジトリに置かず、ビルドのときに `.jj` と `fipa.idl` から生成します。
 - それ以外の Java のソースは、上の削除に伴う変更と、IIOP を Java 25 で動かすための `jade.mtp.iiop.MessageTransportProtocol` の数行のほかは、取得元から変更していません。
