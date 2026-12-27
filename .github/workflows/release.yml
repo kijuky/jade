@@ -29,7 +29,7 @@ jobs:
           server-password-env-var: CENTRAL_PASSWORD
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase-env-var: GPG_PASSPHRASE
-      - name: Central に公開する
+      - name: Central にアップロードして検証する
         run: mvn --batch-mode --no-transfer-progress -Prelease -Drevision="$VERSION" deploy
         env:
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}

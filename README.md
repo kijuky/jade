@@ -27,7 +27,7 @@ JDK 8 (CI は Zulu) でビルドします (`mvn verify`)。公式の jar に合�
 
 ## リリース
 
-`v1.0.0` の形式のタグを push すると、GitHub Actions が署名して Central に公開します。公開した版は取り消せません。
+`v1.0.0` の形式のタグを push すると、GitHub Actions が署名して Central にアップロードし、検証します。検証が通ったら、[Central Portal の Deployments](https://central.sonatype.com/publishing/deployments) で **Publish** を押すと公開されます。公開した版は取り消せません。公開しない場合は **Drop** で破棄できます。
 
 リポジトリの Secrets に次の 4 つが必要です。
 
