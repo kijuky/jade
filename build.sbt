@@ -33,6 +33,15 @@ inThisBuild(
 val javaRelease = "25"
 val scala3Version = "3.10.1"
 
+// jade 本体を除くサブプロジェクトのライセンスです。本体は、取得元の LGPL のままです
+lazy val apacheLicense =
+  licenses := Seq(
+    License(
+      "Apache-2.0",
+      uri("https://www.apache.org/licenses/LICENSE-2.0.txt")
+    )
+  )
+
 // .scalafix.conf の EtaExpand と ReplacePlaceholder です
 ThisBuild / scalafixDependencies += "com.github.xuwei-k" %% "scalafix-rules" % "0.6.31"
 
@@ -109,6 +118,7 @@ lazy val `jade-for-scala` =
     .dependsOn(jade)
     .settings(
       name := "jade-for-scala",
+      apacheLicense,
       description := "Idiomatic Scala 3 syntax for JADE (Java Agent DEvelopment Framework).",
       scalaVersion := scala3Version,
       scalacOptions ++= Seq(
