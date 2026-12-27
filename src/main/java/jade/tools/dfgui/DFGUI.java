@@ -34,7 +34,6 @@ import javax.swing.table.*;
 import jade.util.leap.Iterator;
 import jade.util.leap.List;
 import java.util.HashMap;
-import java.applet.*;
 
 // Import required Jade classes
 import jade.domain.*;

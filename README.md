@@ -3,31 +3,37 @@
 [JADE](https://jade.tilab.com/) (Java Agent DEvelopment Framework) 4.6.0 を Maven Central から使えるようにする、**非公式**の配布です。Telecom Italia とは関係がありません。
 
 ```scala
-libraryDependencies += "io.github.kijuky" % "jade-4.6.0" % "1.0.0"
+libraryDependencies += "io.github.kijuky" % "jade-4.6.0" % "2.0.0"
 ```
 
 artifactId は元の JADE の版、version はこの配布の版です。
+
+| 版 | 必要な Java | 内容 |
+|---|---|---|
+| 2.x | 25 以降 | JDK 25 向けのリリースビルドです |
+| 1.0.0 | 8 以降 | 公式の 4.6.0 の jar と同じ命令になるように、Java 5 向けに作ったものです |
 
 ## 由来
 
 - ソースは [dpsframework/jade-platform](https://github.com/dpsframework/jade-platform) の [`3f503ae`](https://github.com/dpsframework/jade-platform/commit/3f503ae) から、`src/main/java/jade`、`src/main/java/FIPA`、`src/main/java/fipa.idl`、`LICENSE` を取り込んだものです。
 - 同梱されていた `org/omg` は取り込まず、[GlassFish CORBA](https://github.com/eclipse-ee4j/orb) への依存にしています。
-- Java のソースは変更していません。このリポジトリでの変更は Git の履歴で確認できます。
+- 画像、ヘルプの HTML、`dfproxy.inf`、文法ファイル(`.jj`)、`fipa.idl` は、`src/main/java` から `src/main/resources` に移しています。内容は変えていません。
+- アプレット関係のクラス(`jade.AppletBoot`、`jade.tools.applet`、`jade.domain.DFGUIManagement`、DF のアプレット向けの処理)は削除しています。
+- JavaCC と IDL コンパイラの生成物はリポジトリに置かず、ビルドのときに `.jj` と `fipa.idl` から生成します。
+- それ以外の Java のソースは、上の削除に伴う変更と、IIOP を Java 25 で動かすための `jade.mtp.iiop.MessageTransportProtocol` の数行のほかは、取得元から変更していません。
 
 ## ビルド
 
-JDK 8 (CI は Zulu) でビルドします (`mvn verify`)。公式の jar に合わせて、Java 5 向けのクラスを作るためです。実行は Java 8 以降で確認しています。
+道具の版は `.tool-versions` にあります。[mise](https://mise.jdx.dev/) でそろえます。
 
-## 公式の jar との比較
-
-公式の 4.6.0 の jar と、命令列を比べた結果です。定数プールの番号、ローカル変数の番号、分岐の飛び先は比較していません。
-
-- Zulu の JDK 8 でビルドすると、共通する 1855 クラスのすべてで一致します。
-- 公式の jar にだけある RMI の Stub と Skel の 4 クラスは、含めていません。
+```shell
+mise install
+sbt package
+```
 
 ## リリース
 
-`v1.0.0` の形式のタグを push すると、GitHub Actions が署名して Central に公開します。**確認の操作はなく、公開した版は取り消せません。**
+`v2.0.0` の形式のタグを push すると、GitHub Actions が [sbt-ci-release](https://github.com/sbt/sbt-ci-release) で署名して Central に公開します。**確認の操作はなく、公開した版は取り消せません。**
 
 リポジトリの Secrets に次の 4 つが必要です。
 
