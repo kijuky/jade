@@ -38,8 +38,26 @@ private[zio] final class ContainerAgents(
 
   def deliver(message: AclMessage, receiver: AgentId): Boolean =
     engine.now(
-      Assembly.deliverLocally(present, keyring, bounce)(receiver, message)
+      Assembly.deliverLocally(present, keyring, bounce, posted)(
+        receiver,
+        message
+      )
     )
+
+  // 渡せたのは、プラットフォームができあがった後です
+  private def posted(message: AclMessage, receiver: AgentId): UIO[Unit] =
+    ready
+      .flatMap(found => {
+        found.observer.observed(
+          PlatformEvent.MessagePosted(message, receiver),
+          message
+        )
+      })
+      .ignore
+
+  // できあがる前の出来事は、知らせる相手が居ないので捨てます
+  private def ready: ZIO[Any, Option[Nothing], ZioPlatform] =
+    platform.poll.some.flatten
 
   private def bounce(
       message: AclMessage,
@@ -64,8 +82,9 @@ private[zio] final class ContainerAgents(
   def residents: Seq[LocalName] =
     engine.now(present.names).map(LocalName.apply)
 
-  // 監視の道具には、まだ知らせません
-  def publish(event: PlatformEvent): Unit = ()
+  def publish(event: PlatformEvent): Unit = {
+    engine.now(ready.flatMap(_.observer.publish(event)).ignore)
+  }
 
   def routeOut(message: AclMessage, receiver: AgentId): Unit = {
     engine.future(

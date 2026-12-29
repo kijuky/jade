@@ -1,6 +1,8 @@
 package io.github.kijuky.jade.zio.frontend
 
 import io.github.kijuky.jade.common.jicp.frontend.SplitMember
+import io.github.kijuky.jade.common.local.IntraPlatform
+import io.github.kijuky.jade.common.local.Registration
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.LocalName
@@ -12,6 +14,7 @@ import io.github.kijuky.jade.zio.jicp.ZioEngine
 import zio.Exit
 import zio.Promise
 import zio.Scope
+import zio.Task
 import zio.ZIO
 
 import scala.concurrent.Future
@@ -27,8 +30,13 @@ private[zio] final class ZioSplitMember(
 
   def address: String = platform.addresses.headOption.fold("")(identity)
 
+  // このコンテナーの中で起きた中断と再開を反映して、メインコンテナーに知らせます
   def stateChanged(localName: LocalName, suspended: Boolean): Future[Unit] =
-    engine.future(platform.stateChanged(localName, suspended))
+    engine.future(platform.suspend(localName, suspended).flatMap(found => {
+      ZIO.when(found)(ZioSplitMember.intra(platform)(owner => {
+        ZIO.fromFuture(_ => owner.stateChanged(localName, suspended))
+      })).unit
+    }))
 
   def close(): Unit = {
     engine.future(scope.close(Exit.unit))
@@ -57,6 +65,12 @@ private[zio] final class ZioSplitMember(
 
 private[zio] object ZioSplitMember {
 
+  // 参加していなければ、知らせる相手は居ません
+  private def intra(platform: ZioPlatform)(
+      notify: IntraPlatform => Task[Unit]
+  ): Task[Unit] =
+    platform.intra.fold(ZIO.unit)(notify)
+
   private final class Proxy(
       platform: ZioPlatform,
       context: AgentContext,
@@ -69,7 +83,10 @@ private[zio] object ZioSplitMember {
     }
 
     def subscribe(topic: AgentId, registered: Boolean): Future[Unit] =
-      engine.future(platform.subscribe(context.id.localName, topic, registered))
+      engine.future(intra(platform)(owner => {
+        val registration = Registration(context.id, topic.localName)
+        ZIO.fromFuture(_ => owner.subscription(registration, registered))
+      }))
 
     def stop(): Unit = {
       engine.future(platform.kill(context.id.localName))

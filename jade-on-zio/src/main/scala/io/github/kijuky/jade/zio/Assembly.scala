@@ -5,13 +5,13 @@ import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.ams.AgentPlacement
 import io.github.kijuky.jade.common.ams.JadeManagement
-import io.github.kijuky.jade.common.ams.Origins
-import io.github.kijuky.jade.common.ams.observation.Introspection
 import io.github.kijuky.jade.common.local.IntraPlatform
+import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.local.PlatformKeys
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
@@ -51,10 +51,20 @@ private[zio] object Assembly {
       routed <- Promise.make[Nothing, Router]
       addresses <- ZIO.foreach(at.toSeq)(http(_, security, routed))
       keyring = AtomicReference(Option.empty[Keyring])
+      host = at.fold(Host.Loopback)(_.host)
       platform <-
-        assemble(name, addresses, security, residents, None, keyring, engine)
+        assemble(
+          name,
+          addresses,
+          security,
+          residents,
+          None,
+          keyring,
+          engine,
+          host
+        )
       _ <- routed.succeed(platform.router)
-      _ <- services(platform, at.fold(Host.Loopback)(_.host), None, engine)
+      _ <- services(platform, host, None, engine)
     } yield platform
 
   /** HTTP の MTP の受け口です。届いたメッセージは、できあがった `routed` で配ります。 */
@@ -77,7 +87,8 @@ private[zio] object Assembly {
       residents: Residents,
       intra: Option[IntraPlatform],
       keyring: AtomicReference[Option[Keyring]],
-      engine: ZioEngine
+      engine: ZioEngine,
+      host: Host
   ): ZIO[Scope, Nothing, ZioPlatform] =
     for {
       scope <- ZIO.scope
@@ -85,11 +96,17 @@ private[zio] object Assembly {
       outboxes <- Outboxes.make(scope)
       routed <- Promise.make[Nothing, Router]
       ams = AgentId(s"${AgentName.Ams}@$name", addresses)
+      observer = Observer.make(name, host, routed, engine)
       router =
         Router(
           name,
           ams,
-          deliverLocally(residents, keyring, bounceVia(routed)),
+          deliverLocally(
+            residents,
+            keyring,
+            bounceVia(routed),
+            posted(observer)
+          ),
           intra.map(sendThrough),
           HttpPost(security.mtp),
           outboxes
@@ -98,7 +115,13 @@ private[zio] object Assembly {
       names = () => engine.now(residents.names).map(LocalName.apply)
       keys =
         PlatformKeys(name, keyring, names, intra)(using engine.executionContext)
-      sending = Sending(router, intra, keyring, engine)
+      sending = Sending(router, intra, keyring, engine, observer)
+      // HTTP の MTP は、このコンテナーのものです
+      container = intra.fold(ContainerName.Main)(_.name)
+      _ <-
+        ZIO.foreachDiscard(addresses)(address => {
+          observer.publish(PlatformEvent.MtpAdded(address, container))
+        })
     } yield ZioPlatform(
       name,
       addresses,
@@ -107,7 +130,8 @@ private[zio] object Assembly {
       intra,
       scope,
       keys,
-      sending
+      sending,
+      observer
     )
 
   // このコンテナーに居ない宛先は、参加しているプラットフォームの、ほかのコンテナーへ送ります
@@ -115,6 +139,11 @@ private[zio] object Assembly {
       intra: IntraPlatform
   )(message: AclMessage, to: AgentId): UIO[Unit] =
     ZIO.succeed(intra.send(message, to))
+
+  private def posted(
+      observer: Observer
+  )(message: AclMessage, to: AgentId): UIO[Unit] =
+    observer.observed(PlatformEvent.MessagePosted(message, to), message)
 
   private def bounceVia(
       routed: Promise[Nothing, Router]
@@ -128,7 +157,8 @@ private[zio] object Assembly {
   def deliverLocally(
       residents: Residents,
       keyring: AtomicReference[Option[Keyring]],
-      bounce: (AclMessage, AgentId, String) => UIO[Unit]
+      bounce: (AclMessage, AgentId, String) => UIO[Unit],
+      posted: (AclMessage, AgentId) => UIO[Unit]
   )(receiver: AgentId, message: AclMessage): UIO[Boolean] =
     residents
       .find(receiver.localName)
@@ -143,7 +173,9 @@ private[zio] object Assembly {
               ) *>
                 bounce(message, receiver, "cannot open the message")
             },
-            resident.mailbox.offer
+            opened => {
+              resident.mailbox.offer(opened) *> posted(opened, receiver)
+            }
           )
           .as(true)
       }))
@@ -156,25 +188,20 @@ private[zio] object Assembly {
       engine: ZioEngine
   ): Task[Unit] = {
     given ExecutionContext = engine.executionContext
-    val loader = getClass.getClassLoader
     val address = platform.addresses.headOption.getOrElse(TransportAddress(""))
     val placement =
       AgentPlacement(
         platform.name,
         host,
         () => engine.future(platform.platformNames),
-        platform.admin
+        platform.intra.flatMap(_.admin)
       )
     val management =
       JadeManagement(
         placement,
         Future.successful(ContainerAgents.Control(platform, engine)),
-        Introspection(
-          platform.name,
-          host,
-          message => engine.now(platform.send(message))
-        ),
-        Origins(ZioAgentProvider.provides(_, loader)),
+        platform.observer.introspection,
+        platform.observer.origins,
         guard
       )
     val names = platform.platformNames.map(_.map(_.toString))

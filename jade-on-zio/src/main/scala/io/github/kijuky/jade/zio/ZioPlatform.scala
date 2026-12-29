@@ -3,10 +3,9 @@ package io.github.kijuky.jade.zio
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
-import io.github.kijuky.jade.common.local.ContainerAdmin
 import io.github.kijuky.jade.common.local.IntraPlatform
+import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.local.PlatformKeys
-import io.github.kijuky.jade.common.local.Registration
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ContainerName
@@ -38,10 +37,11 @@ final class ZioPlatform private[zio] (
     val addresses: Seq[TransportAddress],
     residents: Residents,
     private[zio] val router: Router,
-    intra: Option[IntraPlatform],
+    private[zio] val intra: Option[IntraPlatform],
     scope: Scope,
     keys: PlatformKeys,
-    sending: Sending
+    sending: Sending,
+    private[zio] val observer: Observer
 ) {
 
   /** JADE のメインコンテナーに参加していれば、メインコンテナーが付けたこのコンテナーの名前です。メインコンテナーなら `Main-Container` です。 */
@@ -79,7 +79,8 @@ final class ZioPlatform private[zio] (
         ZIO
           .fromFuture(_ => keys.registered(localName))
           .tapError(_ => leave(id) *> residents.release(localName, resident))
-      context = AgentContext(id, mailbox, sending.from(id))
+      _ <- observer.born(localName, containerName)
+      context = AgentContext(id, mailbox, sending.from(id), observer)
       _ <-
         ZIO
           .scoped(agent.run(context))
@@ -99,31 +100,9 @@ final class ZioPlatform private[zio] (
   def suspend(localName: LocalName, on: Boolean): UIO[Boolean] =
     residents
       .find(localName)
-      .flatMap(_.fold(ZIO.succeed(false))(_.mailbox.pause(on).as(true)))
-
-  /** このコンテナーの中で起きた中断と再開を反映して、メインコンテナーに知らせます。 */
-  private[zio] def stateChanged(
-      localName: LocalName,
-      suspended: Boolean
-  ): Task[Unit] =
-    suspend(localName, suspended).flatMap(found => {
-      ZIO.when(found)(
-        intra.fold(ZIO.unit)(owner => {
-          ZIO.fromFuture(_ => owner.stateChanged(localName, suspended))
-        })
-      )
-    }).unit
-
-  /** `localName` のエージェントを、トピックに登録するか、登録をやめて、メインコンテナーに知らせます。 */
-  private[zio] def subscribe(
-      localName: LocalName,
-      topic: AgentId,
-      registered: Boolean
-  ): Task[Unit] =
-    intra.fold(ZIO.unit)(owner => {
-      val registration = Registration(agentId(localName), topic.localName)
-      ZIO.fromFuture(_ => owner.subscription(registration, registered))
-    })
+      .flatMap(_.fold(ZIO.succeed(false))(resident => {
+        resident.mailbox.pause(on) *> observer.paused(localName, on).as(true)
+      }))
 
   /** すべてのエージェントを止め、参加していれば、メインコンテナーから外れます。待ち受けは、`Scope` を閉じるまで続けます。 */
   private[zio] def depart: UIO[Unit] =
@@ -153,10 +132,6 @@ final class ZioPlatform private[zio] (
     })
   }
 
-  /** メインコンテナーなら、参加しているコンテナーの操作です。 */
-  private[zio] def admin: Option[ContainerAdmin] =
-    intra.flatMap(_.admin)
-
   /** このコンテナーで動いているエージェントの名前です。 */
   def agentNames: UIO[Seq[String]] =
     residents.names
@@ -169,7 +144,8 @@ final class ZioPlatform private[zio] (
     intra.fold(ZIO.unit)(found => ZIO.fromFuture(_ => found.started(id)))
 
   private def leave(id: AgentId): UIO[Unit] =
-    ZIO.succeed(intra.foreach(_.stopped(id)))
+    observer.publish(PlatformEvent.AgentDead(id.localName)) *>
+      ZIO.succeed(intra.foreach(_.stopped(id)))
 }
 
 object ZioPlatform {
@@ -225,6 +201,28 @@ object ZioPlatform {
       realm: Realm
   ): ZIO[Scope, Throwable, ZioPlatform] =
     Hosting.main(name, containers, http, security, Some(Guard(name, realm)))
+
+  /** `leader` のメインコンテナーの予備になります。
+    *
+    * `leader` が応答しなくなると、`containers` で命令を、`http` で HTTP の MTP を受け付けるメインコンテナーになり、
+    * 参加していたコンテナーを引き継ぎます。相手は、JADE、jade-on-pekko、jade-on-zio のどのメインコンテナーでもかまいません。
+    * 引き継ぐのは、コンテナー、エージェントの居場所、MTP、トピックです。JADE の複製と同じく、DF の登録は引き継ぎません。
+    */
+  def standby(
+      leader: Endpoint,
+      containers: Endpoint,
+      http: Endpoint
+  ): ZIO[Scope, Throwable, ZioStandby] =
+    Hosting.standby(leader, containers, http, Security.none)
+
+  /** 通信を暗号化した予備のメインコンテナーです。`security.containers` があれば、コンテナー間を TLS にします。 */
+  def standby(
+      leader: Endpoint,
+      containers: Endpoint,
+      http: Endpoint,
+      security: Security
+  ): ZIO[Scope, Throwable, ZioStandby] =
+    Hosting.standby(leader, containers, http, security)
 
   /** `leader` の JADE のメインコンテナーに参加します。命令の待ち受けと HTTP の MTP は、127.0.0.1 の空いているポートです。 */
   def join(leader: Endpoint): ZIO[Scope, Throwable, ZioPlatform] = {

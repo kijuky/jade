@@ -55,7 +55,8 @@ private[zio] final case class Wiring(
         residents,
         Some(intra),
         keyring,
-        engine
+        engine,
+        link.address.host
       )
       .tap(platform => {
         routed.succeed(platform.router) *> ready.succeed(platform)

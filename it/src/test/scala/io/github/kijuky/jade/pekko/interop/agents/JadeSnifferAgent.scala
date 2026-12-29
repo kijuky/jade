@@ -27,7 +27,10 @@ import jade.lang.acl.StringACLCodec
 
 import scala.annotation.tailrec
 
-/** Sniffer と Introspector と同じように、エージェントの観測を AMS に依頼して、届いた出来事を judge に知らせます。 */
+/** Sniffer と Introspector と同じように、エージェントの観測を AMS に依頼して、届いた出来事を judge に知らせます。
+  *
+  * 引数で、メインコンテナーに居る、観測する相手の名前を変えられます。
+  */
 class JadeSnifferAgent extends JadeRequests {
 
   // 観測した通信の、引用符を含む中身です
@@ -42,11 +45,15 @@ class JadeSnifferAgent extends JadeRequests {
         val report = ACLMessage(ACLMessage.INFORM)
         report.addReceiver(AID("judge", AID.ISLOCALNAME))
         val created = create("watched", classOf[JadeEchoAgent].getName)
+        val echo =
+          Option(getArguments)
+            .flatMap(_.headOption)
+            .fold("pekko-echo")(_.toString)
         report.setContent(
           Seq(
-            sniff("pekko-echo"),
+            sniff(echo),
             sniff(created),
-            debug("pekko-echo"),
+            debug(echo),
             debugMember(created)
           ).mkString(" ")
         )

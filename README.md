@@ -200,8 +200,8 @@ val program: ZIO[Scope, Throwable, AgentId] =
 - JADE-S です。`join` に `Login` を渡すと、利用者を確かめるメインコンテナーに参加し、その利用者の権限で起動して送ります。署名と暗号化は、`platform.useKeys(Algorithms.standard)` の後に、`context.send(message, Protection(true, true))` で送ります
 - `ZioFrontEnds.serve(leader, at)` で、JADE の分割コンテナーの FrontEnd（`jade.MicroBoot`）の接続を受けます。FrontEnd ごとに、ZIO のコンテナーとしてメインコンテナーに参加します
 - `ZioPlatform.main(name, containers, http)` で、JADE や `jade-on-pekko` のコンテナーが参加できるメインコンテナーになります。AMS は、参加したコンテナーのエージェントの作成、停止、場所の問い合わせにも答えます。`realm` を渡すと JADE-S のメインコンテナーになり、参加するコンテナーの利用者を確かめます
-
-予備のメインコンテナー（引き継ぎ）と、監視の道具（RMA、Sniffer）への出来事の知らせは、まだありません。
+- `ZioPlatform.standby(leader, containers, http)` で、JADE、`jade-on-pekko`、`jade-on-zio` のメインコンテナーの予備になります。メインコンテナーが応答しなくなると、`standby.takenOver` で引き継いだメインコンテナーが返ります。JADE の複製と同じく、DF の登録は引き継ぎません
+- 監視の道具（RMA、Sniffer、Introspector）に、コンテナーと MTP、エージェントの誕生、中断、再開、終了、メッセージの送信と受信を知らせます
 
 ## 由来
 
