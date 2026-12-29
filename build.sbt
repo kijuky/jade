@@ -1,5 +1,3 @@
-import java.util.jar.{Attributes, Manifest => JarManifest}
-
 val jadeVersion = "4.6.0"
 val lgpl =
   Seq(
@@ -9,32 +7,13 @@ val lgpl =
     )
   )
 val glassfishCorbaVersion = "5.0.3"
-
-// 版は Git のタグから決まります (sbt-ci-release)。タグ v2.0.0 なら 2.0.0 です。
-inThisBuild(
-  List(
-    organization := "io.github.kijuky",
-    organizationName := "kijuky",
-    // ビルドに使った取得先を、公開する POM に載せません
-    pomIncludeRepository := { _ => false },
-    homepage := Some(uri("https://github.com/kijuky/jade")),
-    licenses := Seq(
-      License(
-        "Apache-2.0",
-        uri("https://www.apache.org/licenses/LICENSE-2.0.txt")
-      )
-    ),
-    developers := List(
-      Developer("kijuky", "kijuky", "", uri("https://github.com/kijuky"))
-    ),
-    scmInfo := Some(
-      ScmInfo(
-        uri("https://github.com/kijuky/jade"),
-        "scm:git:https://github.com/kijuky/jade.git"
-      )
-    )
+val glassfishCorba =
+  Seq(
+    "org.glassfish.corba" % "glassfish-corba-omgapi" % glassfishCorbaVersion,
+    "org.glassfish.corba" % "glassfish-corba-orb" % glassfishCorbaVersion,
+    // ORB が使う gmbal の実装です。IIOP の起動に要ります
+    "org.glassfish.gmbal" % "gmbal" % "4.1.2"
   )
-)
 
 // 出来上がる jar が動く Java の版です。ビルドに使う JDK (.tool-versions) とは別の指定です
 val javaRelease = "25"
@@ -111,11 +90,8 @@ lazy val jade =
       // Java だけのライブラリなので、Scala のライブラリも版の接尾辞も付けません
       autoScalaLibrary := false,
       crossPaths := false,
+      libraryDependencies ++= glassfishCorba,
       libraryDependencies ++= Seq(
-        "org.glassfish.corba" % "glassfish-corba-omgapi" % glassfishCorbaVersion,
-        "org.glassfish.corba" % "glassfish-corba-orb" % glassfishCorbaVersion,
-        // ORB が使う gmbal の実装です。IIOP の起動に要ります
-        "org.glassfish.gmbal" % "gmbal" % "4.1.2",
         "commons-codec" % "commons-codec" % "1.23.0",
         "com.toedter" % "jcalendar" % "1.4"
       ),
@@ -139,17 +115,8 @@ lazy val jade =
       // -oldImplBase は、jade.mtp.iiop が継承する _MTSImplBase を生成します
       idljOptions := Seq("-fall", "-oldImplBase"),
       // jade.core.VersionManager がこの節を読みます
-      Compile / packageBin / packageOptions += {
-        val manifest = JarManifest()
-        manifest.getMainAttributes.put(Attributes.Name.MANIFEST_VERSION, "1.0")
-        val section = Attributes()
-        section.putValue("Specification-Version", jadeVersion)
-        section.putValue("Implementation-Version", version.value)
-        section.putValue("SVN-Revision", "6869")
-        section.putValue("SVN-Date", "30-11-2022 14:47:03")
-        manifest.getEntries.put("Jade Informations", section)
-        Package.JarManifest(manifest)
-      }
+      Compile / packageBin / packageOptions +=
+        JadeManifest.of(jadeVersion, version.value)
     )
 
 // JADE を Scala 3 らしく書くためのライブラリです
@@ -197,12 +164,7 @@ lazy val `jade-on-pekko-iiop` =
     .dependsOn(`jade-on-pekko` % "compile->compile;test->test")
     .settings(
       description := "FIPA IIOP message transport for jade-on-pekko.",
-      libraryDependencies ++= Seq(
-        "org.glassfish.corba" % "glassfish-corba-omgapi" % glassfishCorbaVersion,
-        "org.glassfish.corba" % "glassfish-corba-orb" % glassfishCorbaVersion,
-        // ORB が使う gmbal の実装です。IIOP の起動に要ります
-        "org.glassfish.gmbal" % "gmbal" % "4.1.2"
-      ),
+      libraryDependencies ++= glassfishCorba,
       // JADE の jar の FIPA.* とぶつからないように、生成する型のパッケージを移します。
       // 通信で使う型の名前は変わりません
       idljOptions := Seq(
