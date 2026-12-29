@@ -30,9 +30,7 @@ final class Platform private (container: AgentContainer) extends AutoCloseable {
       arguments: AnyRef*
   ): AgentController = {
     val className = summon[ClassTag[A]].runtimeClass.getName
-    started(
-      container.createNewAgent(name, className, arguments.toArray)
-    )
+    started(container.createNewAgent(name, className, arguments.toArray))
   }
 
   private def started(agent: AgentController): AgentController = {
@@ -47,6 +45,10 @@ final class Platform private (container: AgentContainer) extends AutoCloseable {
 
 object Platform {
 
+  /** 127.0.0.1 で待ち受けるメインコンテナーを起動します。 */
+  def start(port: Int, directory: Path): Platform =
+    start(port, directory, "127.0.0.1")
+
   /** メインコンテナーを起動します。ほかのプラットフォームと通信する MTP は使いません。
     *
     * @param port コンテナーが使うポート
@@ -55,7 +57,7 @@ object Platform {
   def start(
       port: Int,
       directory: Path,
-      host: String = "127.0.0.1"
+      host: String
   ): Platform = {
     val profile = ProfileImpl()
     profile.setParameter(Profile.MAIN_HOST, host)

@@ -6,8 +6,7 @@ import jade.lang.acl.MessageTemplate
 
 /** 受け取るメッセージの条件です。`&&`、`||`、`!` で組み合わせます。 */
 object Template {
-  val all: MessageTemplate =
-    MessageTemplate.MatchAll()
+  val all: MessageTemplate = MessageTemplate.MatchAll()
 
   def performative(performative: Performative): MessageTemplate =
     MessageTemplate.MatchPerformative(performative.code)
@@ -28,7 +27,10 @@ object Template {
     MessageTemplate.MatchSender(sender)
 
   def matching(predicate: ACLMessage => Boolean): MessageTemplate =
-    MessageTemplate(predicate(_))
+    // (_) を外すと、Java の MatchExpression に変換されなくなります
+    MessageTemplate(
+      predicate(_)
+    ) // scalafix:ok DisableSyntax.redundantPlaceholder
 }
 
 extension (template: MessageTemplate) {

@@ -1,0 +1,88 @@
+// Written with reference to JADE 4.6.0. Notice added on 2026-12-29.
+// Copyright (C) 2000 CSELT S.p.A. and Telecom Italia S.p.A. (JADE), 2026 kijuky. LGPL 2.1.
+
+package io.github.kijuky.jade.pekko.jicp.protocol
+
+import io.github.kijuky.jade.pekko.model.AgentId
+import io.github.kijuky.jade.pekko.model.ClassName
+import io.github.kijuky.jade.pekko.model.ContainerName
+import io.github.kijuky.jade.pekko.model.LocalName
+import io.github.kijuky.jade.pekko.model.TransportAddress
+import scodec.bits.ByteVector
+
+/** ほかのコンテナーから届く命令を、通信の形から 1 回だけ型にしたものです。 */
+private[jicp] type Request =
+  AgentRequest | MessagingRequest | SecurityRequest | ReplicationRequest |
+    UnsupportedRequest
+
+/** `jade.core.Agent` の状態の番号を持ちます。 */
+private[jicp] enum AgentState(val code: Int) {
+  case Active extends AgentState(2)
+  case Suspended extends AgentState(4)
+}
+
+/** エージェントとコンテナーの管理です。 */
+private[jicp] enum AgentRequest {
+  case Born(id: AgentId, container: ContainerName)
+  case Dead(id: AgentId)
+  case Suspended(id: AgentId)
+  case Resumed(id: AgentId)
+  case Transfer(id: AgentId, from: ContainerName, to: ContainerName)
+  case Kill(id: AgentId)
+  case ChangeState(id: AgentId, state: AgentState)
+  case Create(id: AgentId, className: ClassName, arguments: Seq[String])
+  case ExitContainer
+}
+
+/** メッセージの配送と経路です。 */
+private[jicp] enum MessagingRequest {
+  case RouteOut(
+      envelope: Value.Envelope,
+      payload: ByteVector,
+      receiver: AgentId,
+      address: TransportAddress
+  )
+  case MtpInstalled(descriptor: MtpDescriptor, container: ContainerName)
+  case MtpRemoved(descriptor: MtpDescriptor, container: ContainerName)
+  case Locate(id: AgentId)
+
+  /** 受け取るだけの通知です。 */
+  case Notice
+}
+
+/** 権限と鍵です。 */
+private[jicp] enum SecurityRequest {
+  case MaySend(sender: AgentId, receiver: AgentId)
+
+  /** `agent` の持ち主の証明の問い合わせです。`requested` は、尋ねる側が指定した持ち主です。 */
+  case Ownership(agent: Option[String], requested: Option[String])
+  case AuthorityKey
+  case Certify(localName: LocalName, key: ByteVector)
+  case PublicKey(localName: LocalName)
+
+  /** 利用者、権限の種類、操作、条件の名前と値の順の並びです。 */
+  case CheckAccess(words: Seq[String])
+}
+
+/** メインコンテナーと予備の間の、複製の命令です。 */
+private[jicp] enum ReplicationRequest {
+
+  /** 予備の、輪の番号の問い合わせです。 */
+  case GetLabel
+  case GetAddress
+
+  /** `name` を名乗る予備が、状態を求めています。 */
+  case AddReplica(name: ContainerName)
+
+  /** 動いているエージェントと、その居場所の表です。 */
+  case FillTable(placed: Seq[(AgentId, ContainerId)])
+  case Born(id: AgentId, container: ContainerId)
+  case Dead(id: AgentId)
+  case MtpInstalled(descriptor: MtpDescriptor, container: ContainerName)
+  case MtpRemoved(descriptor: MtpDescriptor, container: ContainerName)
+
+  /** 何もしなくてよい命令です。 */
+  case Ignored
+}
+
+private[jicp] final case class UnsupportedRequest(label: String)

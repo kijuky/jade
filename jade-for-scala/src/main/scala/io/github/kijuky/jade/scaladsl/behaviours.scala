@@ -9,6 +9,7 @@ import jade.core.behaviours.WakerBehaviour
 import jade.lang.acl.ACLMessage
 import jade.proto.states.MsgReceiver
 
+import java.time.Clock
 import java.util.UUID
 import scala.concurrent.duration.FiniteDuration
 
@@ -28,12 +29,7 @@ def onMessage(
 )(using agent: JadeAgent): Behaviour = {
   val template = Template.matching(handler.isDefinedAt)
   cyclic(behaviour => {
-    Option(agent.receive(template)) match {
-      case Some(message) =>
-        handler(message)
-      case None =>
-        behaviour.block()
-    }
+    Option(agent.receive(template)).fold(behaviour.block())(handler)
   })
 }
 
@@ -41,17 +37,17 @@ def onMessage(
 def answer(
     handler: PartialFunction[ACLMessage, ACLMessage]
 )(using JadeAgent): Behaviour =
-  onMessage(handler.andThen(send(_)))
+  onMessage(handler.andThen(send))
 
 /** メッセージを送り、その返信を待ちます。時間内に返信が無ければ `None` を渡します。 */
 def ask(message: ACLMessage, timeout: FiniteDuration)(
     onReply: Option[ACLMessage] => Unit
-)(using agent: JadeAgent): Behaviour = {
+)(using agent: JadeAgent, clock: Clock): Behaviour = {
   val replyWith =
     Option(message.getReplyWith).getOrElse(UUID.randomUUID().toString)
   message.setReplyWith(replyWith)
   send(message)
-  val deadline = System.currentTimeMillis() + timeout.toMillis
+  val deadline = clock.millis() + timeout.toMillis
   val template = Template.inReplyTo(replyWith)
   val store = DataStore()
   added(new MsgReceiver(agent, template, deadline, store, replyWith) {
