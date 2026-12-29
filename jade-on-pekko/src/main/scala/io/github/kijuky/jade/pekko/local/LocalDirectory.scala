@@ -1,12 +1,16 @@
 package io.github.kijuky.jade.pekko.local
 
-import io.github.kijuky.jade.pekko.ams.observation.Introspection
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.AgentName
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.security.crypto.Keyring
-import io.github.kijuky.jade.pekko.security.crypto.Sealed
+import io.github.kijuky.jade.common.ams.observation.Introspection
+import io.github.kijuky.jade.common.local.AgentControl
+import io.github.kijuky.jade.common.local.LocalAgents
+import io.github.kijuky.jade.common.local.PlatformEvent
+import io.github.kijuky.jade.common.local.Topics
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.security.crypto.Keyring
+import io.github.kijuky.jade.common.security.crypto.Unsealing
 import org.apache.pekko.actor.typed.ActorRef
 import org.apache.pekko.actor.typed.ActorSystem
 
@@ -102,12 +106,9 @@ private[pekko] final class LocalDirectory(
   // 保護されたメッセージは、確かめて元に戻してから渡します
   override def deliver(message: AclMessage, receiver: AgentId): Boolean =
     if (!contains(receiver.localName)) false
-    else if (!Sealed.isSealed(message))
-      pass(Keyring.unmarked(message), receiver)
     else {
-      keyring.get()
-        .toRight("this container has no keys")
-        .flatMap(_.opening.open(message, receiver))
+      Unsealing
+        .open(keyring.get(), message, receiver)
         .fold(
           problem => {
             // 失敗の理由で暗号文を探れないように、送り主には同じ文面を返します

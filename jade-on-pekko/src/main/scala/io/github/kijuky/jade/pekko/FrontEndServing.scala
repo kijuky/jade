@@ -1,10 +1,11 @@
 package io.github.kijuky.jade.pekko
 
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.security.Login
 import io.github.kijuky.jade.pekko.assembly.Scopes
 import io.github.kijuky.jade.pekko.jicp.frontend.FrontEndServer
-import io.github.kijuky.jade.pekko.jicp.frontend.SplitContainer
-import io.github.kijuky.jade.pekko.security.Login
-import io.github.kijuky.jade.pekko.security.Transport
+import io.github.kijuky.jade.pekko.jicp.frontend.SplitJoining
 
 import java.time.Clock
 import scala.concurrent.ExecutionContext
@@ -52,20 +53,14 @@ trait FrontEndServing {
       at: Endpoint,
       security: Security,
       login: Option[Login]
-  )(using clock: Clock): Future[FrontEnds] = {
-    // 権限を確かめないプラットフォームには、これまでどおり平文で参加します
-    val joining =
-      login.map(_.transport) match {
-        case Some(Transport.MutualTls)          => security
-        case Some(Transport.Unprotected) | None => Security.none
-      }
+  )(using clock: Clock): Future[FrontEnds] =
     // 参加できない指定なら、FrontEnd を待たずに、ここで失敗にします
-    if (login.exists(found => !joining.satisfies(found.transport))) {
-      Future.failed(IllegalArgumentException(Security.NeedsMutualTls))
-    } else {
-      bind(leader, at, security, joining, login)
-    }
-  }
+    security
+      .joining(login)
+      .fold(
+        problem => Future.failed(IllegalArgumentException(problem)),
+        bind(leader, at, security, _, login)
+      )
 
   private def bind(
       leader: Endpoint,
@@ -78,7 +73,7 @@ trait FrontEndServing {
     val entries = PlatformEntries(scopes)
     FrontEndServer
       .bind(at, security)((asked, toFrontEnd) => {
-        SplitContainer.join(entries, leader, asked, toFrontEnd, joining, login)
+        SplitJoining.join(entries, leader, asked, toFrontEnd, joining, login)
       })(using scope)
       .map(FrontEnds(_, scope))(using ExecutionContext.parasitic)
       // 受け付けられなければ、起動したものを残しません

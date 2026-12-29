@@ -1,10 +1,10 @@
 package io.github.kijuky.jade.pekko.iiop
 
-import io.github.kijuky.jade.pekko.acl.AclCodec
+import io.github.kijuky.jade.common.acl.AclCodec
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.pekko.iiop.wire.FIPA.FipaMessage
 import io.github.kijuky.jade.pekko.iiop.wire.FIPA._MTSImplBase
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
 
 /** IIOP で届いたメッセージの受け口です。 */
 private[iiop] final class FipaServant(

@@ -1,6 +1,6 @@
 package io.github.kijuky.jade.pekko.concurrent
 
-import io.github.kijuky.jade.pekko.concurrent.Conditions.*
+import io.github.kijuky.jade.common.concurrent.Conditions.*
 
 import scala.concurrent.ExecutionContext.Implicits.*
 import scala.concurrent.Future

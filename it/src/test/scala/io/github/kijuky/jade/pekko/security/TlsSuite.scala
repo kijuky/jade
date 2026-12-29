@@ -1,17 +1,17 @@
 package io.github.kijuky.jade.pekko.security
 
-import io.github.kijuky.jade.pekko.Endpoint
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.PekkoPlatform
-import io.github.kijuky.jade.pekko.Port
-import io.github.kijuky.jade.pekko.Security
 import io.github.kijuky.jade.pekko.TestClock.given
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
 import io.github.kijuky.jade.pekko.interop.JadeEchoAgent
 import io.github.kijuky.jade.pekko.interop.JadeOutput
 import io.github.kijuky.jade.pekko.interop.JadeProcesses
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.pekko.model.TransportAddress
 import io.github.kijuky.jade.pekko.security.TestCertificates
 
 import scala.util.Using

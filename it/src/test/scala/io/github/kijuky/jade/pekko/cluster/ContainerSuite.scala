@@ -1,9 +1,15 @@
 package io.github.kijuky.jade.pekko.cluster
 
-import io.github.kijuky.jade.pekko.Endpoint
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.Performative
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.pekko.EchoProvider
 import io.github.kijuky.jade.pekko.PekkoAgent
 import io.github.kijuky.jade.pekko.PekkoPlatform
-import io.github.kijuky.jade.pekko.Port
 import io.github.kijuky.jade.pekko.TestClock.given
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
 import io.github.kijuky.jade.pekko.interop.JadeEchoAgent
@@ -12,17 +18,8 @@ import io.github.kijuky.jade.pekko.interop.JadeProcesses
 import io.github.kijuky.jade.pekko.interop.JadeReporterAgent
 import io.github.kijuky.jade.pekko.interop.JadeSearcherAgent
 import io.github.kijuky.jade.pekko.interop.agents.JadeAdminAgent
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.Performative
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.scaladsl.*
-import jade.core.Runtime as JadeRuntime
 import org.apache.pekko.actor.typed.scaladsl.Behaviors
 
-import java.util.logging.Level
-import java.util.logging.Logger
 import scala.concurrent.Await
 import scala.concurrent.Promise
 import scala.concurrent.duration.*
@@ -35,13 +32,8 @@ class ContainerSuite extends JadeOutput {
 
   // JADE の停止は非同期で、同じ JVM の次のメインコンテナーの受け口まで外すので、メインは 1 回だけ作ります
   test("JADE のメインコンテナーに参加して、尋ねて答え、AMS から操作できる") {
-    Logger.getLogger("").setLevel(Level.OFF)
-    val runtime = JadeRuntime.instance()
-    runtime.setCloseVM(false)
     val mainPort = ContainerTools.freePort
-    val main =
-      runtime.createMainContainer(JadeTools.profile(true, mainPort))
-    main.acceptNewAgent("jade-echo", JadeAgent(JadeTools.jadeEcho)).start()
+    val main = JadeTools.echoMain(mainPort)
     Using.resource(
       ContainerTools.await(PekkoPlatform.join(Endpoint.loopback(mainPort)))
     )(pekko => {
@@ -64,6 +56,8 @@ class ContainerSuite extends JadeOutput {
       val admin =
         JadeAdminAgent(
           pekko.containerName.getOrElse(fail("no container name")),
+          "pekko-echo",
+          classOf[EchoProvider],
           report
         )
       main.acceptNewAgent("admin", admin).start()

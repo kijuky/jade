@@ -1,8 +1,8 @@
 package io.github.kijuky.jade.pekko
 
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.security.crypto.Protection
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.security.crypto.Protection
 import org.apache.pekko.actor.typed.Behavior
 
 import scala.concurrent.Future
@@ -24,7 +24,7 @@ final class AgentContext private[pekko] (
     route(message.copy(sender = Some(id)), protection)
   }
 
-  /** [[io.github.kijuky.jade.pekko.model.Topic]] に登録します。すべてのコンテナーに知らせ終えると完了します。 */
+  /** [[io.github.kijuky.jade.common.model.Topic]] に登録します。すべてのコンテナーに知らせ終えると完了します。 */
   def register(topic: AgentId): Future[Unit] =
     subscribe(topic, true)
 

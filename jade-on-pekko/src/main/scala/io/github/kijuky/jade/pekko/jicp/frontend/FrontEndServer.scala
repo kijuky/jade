@@ -3,9 +3,14 @@
 
 package io.github.kijuky.jade.pekko.jicp.frontend
 
-import io.github.kijuky.jade.pekko.Endpoint
-import io.github.kijuky.jade.pekko.Port
-import io.github.kijuky.jade.pekko.Security
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.jicp.frontend.BackEnd
+import io.github.kijuky.jade.common.jicp.frontend.FrontCommand
+import io.github.kijuky.jade.common.jicp.frontend.FrontEndReplies
+import io.github.kijuky.jade.common.jicp.frontend.FrontEndSessions
+import io.github.kijuky.jade.pekko.Listening
 import io.github.kijuky.jade.pekko.assembly.Scope
 import org.apache.pekko.actor.typed.ActorSystem
 import org.apache.pekko.stream.Materializer
@@ -43,10 +48,11 @@ private[pekko] object FrontEndServer {
     given system: ActorSystem[?] = scope.system
     given ExecutionContext = system.executionContext
     given Materializer = scope.materializer
-    val sessions = FrontEndSessions(at.host, create)
-    val flows = FrontEndFlows(at.host, sessions)
-    security
-      .listen(at)(using system)
+    val sessions = FrontEndSessions(at.host, create)(using scope.engine)
+    val flows =
+      FrontEndFlows(FrontEndReplies(at.host, sessions)(using scope.engine))
+    Listening
+      .on(security, at)(using system)
       .to(Sink.foreach(incoming => {
         incoming.handleWith(flows.flow)
         ()

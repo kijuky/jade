@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # 単体テストとカバレッジの計測、公開する成果物の作成
+  # 単体テストとカバレッジの計測と、公開する成果物をローカルに公開できるかの確認
   build:
     runs-on: ubuntu-latest
     steps:
@@ -24,7 +24,7 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: |
           sbt --server --batch coverage testFull coverageReport coverageOff
-          sbt --server --batch package packageSrc packageDoc makePom
+          sbt --server --batch publishLocal
       - name: 公開する jar のライセンスが、POM のとおりか確かめる
         run: |
           check() {
@@ -37,8 +37,10 @@ jobs:
           }
           check jade-4.6.0 'GNU LESSER'
           check jade-for-scala 'Apache License'
+          check jade-common 'GNU LESSER'
           check jade-on-pekko 'GNU LESSER'
           check jade-on-pekko-iiop 'GNU LESSER'
+          check jade-on-zio 'GNU LESSER'
 
   # 本物の JADE や IIOP との通信を確かめる結合テスト
   it:
@@ -64,7 +66,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-      - run: sbt --server --batch 'jade-for-scala/scalafixAll --check' 'jade-on-pekko/scalafixAll --check' 'jade-on-pekko-iiop/scalafixAll --check' 'it/scalafixAll --check'
+      - run: sbt --server --batch 'jade-for-scala/scalafixAll --check' 'jade-common/scalafixAll --check' 'jade-on-pekko/scalafixAll --check' 'jade-on-pekko-iiop/scalafixAll --check' 'jade-on-zio/scalafixAll --check' 'it/scalafixAll --check'
       # project/ は scalafix の対象外なので、先頭以外の import はここで断る
       - run: if grep -rnE '^[[:space:]]+import ' project --include='*.scala'; then exit 1; fi
 

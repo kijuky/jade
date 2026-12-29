@@ -1,10 +1,10 @@
 package io.github.kijuky.jade.pekko.security
 
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.pekko.PekkoPlatform
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.Performative
 
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit

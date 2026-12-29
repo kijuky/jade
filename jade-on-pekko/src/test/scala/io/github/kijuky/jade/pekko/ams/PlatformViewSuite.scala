@@ -1,13 +1,13 @@
 package io.github.kijuky.jade.pekko.ams
 
-import io.github.kijuky.jade.pekko.Host
-import io.github.kijuky.jade.pekko.acl.Expression
-import io.github.kijuky.jade.pekko.ams.observation.PlatformView
-import io.github.kijuky.jade.pekko.local.PlatformEvent
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.pekko.model.TransportAddress
+import io.github.kijuky.jade.common.Host
+import io.github.kijuky.jade.common.acl.Expression
+import io.github.kijuky.jade.common.ams.observation.PlatformView
+import io.github.kijuky.jade.common.local.PlatformEvent
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.model.TransportAddress
 
 import scala.collection.immutable.VectorMap
 

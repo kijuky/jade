@@ -1,9 +1,9 @@
 package io.github.kijuky.jade.pekko.interop.agents
 
+import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.pekko.EchoProvider
 import io.github.kijuky.jade.pekko.interop.JadeEchoAgent
 import io.github.kijuky.jade.pekko.interop.JadeRequests
-import io.github.kijuky.jade.pekko.model.ContainerName
 import io.github.kijuky.jade.scaladsl.*
 import jade.content.AgentAction
 import jade.content.onto.basic.Result

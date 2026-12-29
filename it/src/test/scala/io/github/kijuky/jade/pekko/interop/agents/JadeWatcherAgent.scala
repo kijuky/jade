@@ -1,9 +1,9 @@
 package io.github.kijuky.jade.pekko.interop.agents
 
+import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.pekko.EchoProvider
 import io.github.kijuky.jade.pekko.interop.JadeEchoAgent
 import io.github.kijuky.jade.pekko.interop.JadeRequests
-import io.github.kijuky.jade.pekko.model.ContainerName
 import jade.content.lang.sl.SLCodec
 import jade.core.AID
 import jade.core.ContainerID
@@ -31,7 +31,10 @@ import java.net.ServerSocket
 import scala.annotation.tailrec
 import scala.util.Using
 
-/** RMA と同じように AMS を購読して、届いた出来事を judge に知らせます。 */
+/** RMA と同じように AMS を購読して、届いた出来事を judge に知らせます。
+  *
+  * 引数で、メインコンテナーに作るエージェントのクラス名を変えられます。
+  */
 class JadeWatcherAgent extends JadeRequests {
 
   override def setup(): Unit = {
@@ -82,7 +85,9 @@ class JadeWatcherAgent extends JadeRequests {
   private def onMain: String =
     lifecycle(
       "made",
-      classOf[EchoProvider].getName,
+      Option(getArguments)
+        .flatMap(_.headOption)
+        .fold(classOf[EchoProvider].getName)(_.toString),
       ContainerName.Main
     )
 

@@ -1,5 +1,6 @@
 package io.github.kijuky.jade.pekko
 
+import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.pekko.assembly.Scope
 import io.github.kijuky.jade.pekko.assembly.Scopes
 import io.github.kijuky.jade.pekko.jicp.frontend.FrontEndServer

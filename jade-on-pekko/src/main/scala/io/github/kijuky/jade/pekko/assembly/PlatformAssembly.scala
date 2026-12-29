@@ -1,20 +1,22 @@
 package io.github.kijuky.jade.pekko.assembly
 
-import io.github.kijuky.jade.pekko.Endpoint
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.jicp.codec.JicpLink
+import io.github.kijuky.jade.common.jicp.main.MainContainer
+import io.github.kijuky.jade.common.jicp.member.MemberJoining
+import io.github.kijuky.jade.common.jicp.replication.Snapshot
+import io.github.kijuky.jade.common.local.AgentControl
+import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.security.Guard
+import io.github.kijuky.jade.common.security.Login
 import io.github.kijuky.jade.pekko.PekkoPlatform
-import io.github.kijuky.jade.pekko.Port
-import io.github.kijuky.jade.pekko.Security
 import io.github.kijuky.jade.pekko.ams.AgentManagementSystem
 import io.github.kijuky.jade.pekko.df.DirectoryFacilitator
-import io.github.kijuky.jade.pekko.jicp.main.MainContainer
-import io.github.kijuky.jade.pekko.jicp.member.MemberJoining
-import io.github.kijuky.jade.pekko.jicp.replication.Snapshot
-import io.github.kijuky.jade.pekko.local.AgentControl
-import io.github.kijuky.jade.pekko.model.AgentName
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.pekko.security.Guard
-import io.github.kijuky.jade.pekko.security.Login
+import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
 
 import java.time.Clock
 import scala.concurrent.ExecutionContext
@@ -54,9 +56,11 @@ private[pekko] object PlatformAssembly {
   )(using clock: Clock): Future[PekkoPlatform] = {
     val connect: PlatformWiring.Connect =
       (local, scope) => {
+        val bind: JicpLink.Bind =
+          JicpTransport.bind(containers, security, local.warn)(_)(using scope)
         MainContainer
-          .start(name, containers, security, local, restored, guard)(using
-            scope
+          .start(name, containers.host, bind, local, restored, guard)(using
+            scope.engine
           )
           .map(container => (name, Some(container)))(using
             scope.system.executionContext
@@ -110,8 +114,10 @@ private[pekko] object PlatformAssembly {
   )(using clock: Clock): Future[PekkoPlatform] = {
     val connect: PlatformWiring.Connect =
       (agents, scope) => {
+        val bind: JicpLink.Bind =
+          JicpTransport.bind(local, security, agents.warn)(_)(using scope)
         MemberJoining
-          .join(leader, local, security, agents, login)(using scope)
+          .join(leader, local, agents, login, bind)(using scope.engine)
           .map(container => (container.platformName, Some(container)))(using
             scope.system.executionContext
           )

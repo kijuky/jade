@@ -1,13 +1,14 @@
 package io.github.kijuky.jade.pekko.iiop
 
-import io.github.kijuky.jade.pekko.Endpoint
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.delivery.Outboxes
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.assembly.Addresses
-import io.github.kijuky.jade.pekko.delivery.Outboxes
+import io.github.kijuky.jade.pekko.assembly.PekkoEngine
 import io.github.kijuky.jade.pekko.iiop.wire.FIPA.FipaMessage
 import io.github.kijuky.jade.pekko.iiop.wire.FIPA.MTSHelper
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.TransportAddress
 import io.github.kijuky.jade.pekko.mtp.Mtp
 import io.github.kijuky.jade.pekko.mtp.MtpContext
 import org.apache.pekko.actor.typed.ActorSystem
@@ -30,7 +31,7 @@ private[iiop] final class IiopMtp private (orb: ORB)(using
 
   private given ExecutionContext = system.executionContext
 
-  private val outboxes = Outboxes(system)
+  private val outboxes = Outboxes(PekkoEngine(system))
 
   private val marshalling = Marshalling(orb)
 

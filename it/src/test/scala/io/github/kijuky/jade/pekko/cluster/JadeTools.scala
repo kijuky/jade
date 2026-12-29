@@ -1,6 +1,6 @@
 package io.github.kijuky.jade.pekko.cluster
 
-import io.github.kijuky.jade.pekko.Port
+import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.pekko.TestClock.given
 import io.github.kijuky.jade.scaladsl.*
 import io.github.kijuky.jade.scaladsl.Performative as JadePerformative
@@ -8,15 +8,20 @@ import io.github.kijuky.jade.scaladsl.Service as JadeService
 import jade.core.AID
 import jade.core.Profile
 import jade.core.ProfileImpl
+import jade.core.Runtime as JadeRuntime
+import jade.lang.acl.ACLMessage
 import jade.wrapper.AgentContainer
 
+import java.nio.charset.StandardCharsets
 import java.nio.file.Files
+import java.util.logging.Level
+import java.util.logging.Logger
 import scala.concurrent.Await
 import scala.concurrent.Promise
 import scala.concurrent.duration.*
 
 /** 本物の JADE を同じ JVM で動かすテストの道具です。 */
-private[pekko] object JadeTools {
+private[jade] object JadeTools {
 
   def jadeEcho: ScalaAgent =
     ScalaAgent {
@@ -40,6 +45,38 @@ private[pekko] object JadeTools {
     )
     profile.setParameter("nomtp", "true")
     profile
+  }
+
+  /** jade-echo の居る、本物の JADE のメインコンテナーを、JICP で `mainPort` に待ち受けて、同じ JVM で起動します。 */
+  def echoMain(mainPort: Port): AgentContainer = {
+    // JADE は起動と終了をログに出すので、テストの間は止めます
+    Logger.getLogger("").setLevel(Level.OFF)
+    val runtime = JadeRuntime.instance()
+    runtime.setCloseVM(false)
+    val main = runtime.createMainContainer(profile(true, mainPort))
+    main.acceptNewAgent("jade-echo", JadeAgent(jadeEcho)).start()
+    main
+  }
+
+  /** HTTP の MTP を `address` で待ち受ける、本物の JADE のメインコンテナーを、同じ JVM で起動します。 */
+  def httpMain(platform: String, address: String): AgentContainer = {
+    val settings = profile(true, ContainerTools.freePort)
+    settings.setParameter(Profile.PLATFORM_ID, platform)
+    settings.setParameter("nomtp", "false")
+    settings.setParameter(
+      Profile.MTPS,
+      s"jade.mtp.http.MessageTransportProtocol($address)"
+    )
+    val runtime = JadeRuntime.instance()
+    runtime.setCloseVM(false)
+    runtime.createMainContainer(settings)
+  }
+
+  /** JADE は封筒に指定が無いと US-ASCII で送るので、日本語は UTF-8 を指定します。 */
+  def utf8(message: ACLMessage): ACLMessage = {
+    message.setDefaultEnvelope()
+    message.getEnvelope.setPayloadEncoding(StandardCharsets.UTF_8.name)
+    message
   }
 
   def jadeAsks(

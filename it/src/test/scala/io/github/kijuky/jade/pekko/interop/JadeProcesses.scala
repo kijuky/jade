@@ -1,6 +1,6 @@
 package io.github.kijuky.jade.pekko.interop
 
-import io.github.kijuky.jade.pekko.Port
+import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
 import io.github.kijuky.jade.scaladsl.*
 import jade.core.Agent
@@ -16,7 +16,7 @@ import scala.jdk.CollectionConverters.*
 import scala.runtime.LazyVals
 
 /** 本物の JADE を、別の JVM で起動します。 */
-private[pekko] object JadeProcesses {
+private[jade] object JadeProcesses {
   // テストの JVM の java.class.path には全部が入っていないので、使うクラスの置き場所を集めます
   // IIOP の MTP が使う CORBA の実装は、JADE の依存なので、テストのクラスローダーから集めます
   def classpath: String = {
