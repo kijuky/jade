@@ -39,20 +39,28 @@ def answer(
 )(using JadeAgent): Behaviour =
   onMessage(handler.andThen(send))
 
-/** メッセージを送り、その返信を待ちます。時間内に返信が無ければ `None` を渡します。 */
+/** メッセージを送り、その返信を待ちます。時間内に返信が無ければ `None` を渡します。
+  *
+  * 送るのは、足した Behaviour が動いたときで、`timeout` もそこから数えます。`message` は書き換えず、写しを送ります。
+  */
 def ask(message: ACLMessage, timeout: FiniteDuration)(
     onReply: Option[ACLMessage] => Unit
 )(using agent: JadeAgent, clock: Clock): Behaviour = {
+  val request = message.clone().asInstanceOf[ACLMessage]
   val replyWith =
-    Option(message.getReplyWith).getOrElse(UUID.randomUUID().toString)
-  message.setReplyWith(replyWith)
-  send(message)
-  val deadline = clock.millis() + timeout.toMillis
+    Option(request.getReplyWith).getOrElse(UUID.randomUUID().toString)
+  request.setReplyWith(replyWith)
+  // 送ったときに決め直します
+  val deadline = MsgReceiver.INFINITE
   val template = Template.inReplyTo(replyWith)
   val store = DataStore()
   added(new MsgReceiver(agent, template, deadline, store, replyWith) {
     override protected def handleMessage(reply: ACLMessage): Unit = {
       onReply(Option(reply))
+    }
+    override def onStart(): Unit = {
+      send(request)
+      setDeadline(clock.millis() + timeout.toMillis)
     }
   })
 }
