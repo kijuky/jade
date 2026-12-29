@@ -9,7 +9,10 @@ object Aid {
     AID(name, AID.ISLOCALNAME)
 
   /** 別のプラットフォームのエージェントです。`name` は `エージェント@プラットフォーム` の形です。 */
-  def global(name: String, addresses: Seq[String] = Nil): AID = {
+  def global(name: String): AID =
+    global(name, Nil)
+
+  def global(name: String, addresses: Seq[String]): AID = {
     val aid = AID(name, AID.ISGUID)
     addresses.foreach(aid.addAddresses)
     aid

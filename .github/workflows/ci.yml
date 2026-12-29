@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# 同じ PR に次の push があったら、古い実行は取り消します。main の実行は最後まで動かします
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # テストとカバレッジの計測、公開する成果物の作成
   build:
@@ -36,6 +41,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: sbt --server --batch 'jade-for-scala/scalafixAll --check'
+      # project/ は scalafix の対象外なので、先頭以外の import はここで断る
+      - run: if grep -rnE '^[[:space:]]+import ' project --include='*.scala'; then exit 1; fi
 
   # 認知的複雑度が 15 を超える関数があれば失敗する
   complexity:
@@ -50,7 +57,7 @@ jobs:
           install_args: github:moznion/cccc
       - run: cccc --lang scala --max-cognitive 15 --violations --format simple .
 
-  # ファイルの長さは目安なので、表示するだけで失敗させない
+  # 200 行 (コメントと空行を除く) を超えるファイルは、責務を持ちすぎなので失敗させる
   file-length:
     runs-on: ubuntu-latest
     env:
@@ -61,12 +68,12 @@ jobs:
         with:
           # このジョブで使う道具だけを入れる（版は mise.ci.toml）
           install_args: cloc
-      - name: Show files over 200 lines of code
+      - name: Fail on files over 200 lines of code
         # cloc が失敗したらステップも失敗させる（awk の終了コードで隠れないようにする）
         shell: bash
         run: |
           set -o pipefail
-          cloc --include-lang=Scala --by-file --csv --quiet . | awk -F, '$1 == "Scala" && $5 > 200 { print $5, $2 }'
+          cloc --include-lang=Scala --by-file --csv --quiet . | awk -F, '$1 == "Scala" && $5 > 200 { print $5, $2; long = 1 } END { exit long }'
 
   # 重複があれば失敗する。ファイル先頭の package と import の並びは比べない
   duplication:
