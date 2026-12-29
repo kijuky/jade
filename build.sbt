@@ -22,6 +22,7 @@ val pekkoVersion = "2.0.0"
 val pekkoHttpVersion = "2.0.1"
 val parserCombinatorsVersion = "2.5.0"
 val scodecVersion = "2.3.3"
+val endiveVersion = "1.3.1"
 // Pekko が使う slf4j-api と同じ版にします
 val slf4jVersion = "2.0.20"
 
@@ -68,6 +69,8 @@ lazy val root =
     .aggregate(jade, `jade-for-scala`, `jade-common`)
     // 実行環境ごとのプラットフォームです
     .aggregate(`jade-on-pekko`, `jade-on-pekko-iiop`, `jade-on-zio`)
+    // WASM で書いたエージェントです
+    .aggregate(`jade-wasm-common`)
     .settings(publish / skip := true)
 
 // JADE 本体です。取得元の Java のソースをビルドします
@@ -183,6 +186,15 @@ lazy val `jade-on-zio` =
     .settings(
       description := "A FIPA agent platform on ZIO that interoperates with JADE.",
       libraryDependencies += "dev.zio" %% "zio" % "2.1.28"
+    )
+
+// WASM で書いたエージェントの約束 (PROTOCOL.md) と、移動の手順です。どの実行環境の版からも使います
+lazy val `jade-wasm-common` =
+  lgplModule("jade-wasm-common")
+    .dependsOn(`jade-common` % "compile->compile;test->test")
+    .settings(
+      description := "Contract, sandbox and mobility protocol for WebAssembly agents shared by jade-wasm, jade-on-pekko-wasm and jade-on-zio-wasm.",
+      libraryDependencies += "run.endive" % "runtime" % endiveVersion
     )
 
 // 本物の JADE や IIOP との通信を確かめる結合テストです。`sbt it/test` で動かします。

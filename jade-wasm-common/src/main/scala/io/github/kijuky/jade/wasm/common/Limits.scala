@@ -1,0 +1,63 @@
+package io.github.kijuky.jade.wasm.common
+
+import scala.concurrent.duration.*
+
+/** モジュールと移動の上限です。
+  *
+  * @param step モジュールを 1 回呼ぶ時間です
+  * @param memoryPages 線形メモリの大きさです。1 ページは 64 KiB です
+  * @param perCall 1 回の呼び出しで送れる量です。記録に残せる量も、別に数えて、同じだけです
+  * @param perMinute 1 分の間に送れる量です。記録に残せる量も、同じです
+  * @param codeSize 受け入れるモジュールの、バイト数です
+  * @param dataSize 受け入れる状態の、バイト数です
+  * @param residents 受け入れ係が動かしておくエージェントの数です
+  * @param answer 移動の返事を待つ時間です。過ぎると、元の場所で続けます
+  * @param resend 返事が来ない知らせを、送り直す間隔です
+  * @param forwarding 移動した後に、元の名前に届いたメッセージを転送する時間です
+  */
+final case class Limits(
+    step: FiniteDuration,
+    memoryPages: Int,
+    perCall: Quota,
+    perMinute: Quota,
+    codeSize: Long,
+    dataSize: Long,
+    residents: Int,
+    answer: FiniteDuration,
+    resend: FiniteDuration,
+    forwarding: FiniteDuration
+)
+
+/** 送信や記録の量です。
+  *
+  * @param count 数です。宛先が 2 つ以上あるメッセージは、宛先の数だけ送ったものとして数えます
+  * @param bytes 大きさの合計です
+  */
+final case class Quota(count: Int, bytes: Long) {
+  private[wasm] def +(other: Quota): Quota =
+    Quota(count + other.count, bytes + other.bytes)
+
+  private[wasm] def within(most: Quota): Boolean =
+    count <= most.count && bytes <= most.bytes
+}
+
+object Limits {
+
+  /** 1 回の呼び出しは 5 秒、メモリは 16 MiB、モジュールは 4 MiB、状態は 1 MiB までです。
+    *
+    * 送信は、1 回の呼び出しで 100 通と 1 MiB、1 分で 1000 通と 10 MiB までです。
+    */
+  val standard: Limits =
+    Limits(
+      step = 5.seconds,
+      memoryPages = 256,
+      perCall = Quota(100, 1024L * 1024),
+      perMinute = Quota(1000, 10L * 1024 * 1024),
+      codeSize = 4L * 1024 * 1024,
+      dataSize = 1024L * 1024,
+      residents = 100,
+      answer = 30.seconds,
+      resend = 5.seconds,
+      forwarding = 10.minutes
+    )
+}
