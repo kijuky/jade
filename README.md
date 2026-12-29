@@ -45,6 +45,7 @@ platform.start("echo", echoAgent)
 - 画像、ヘルプの HTML、`dfproxy.inf`、文法ファイル(`.jj`)、`fipa.idl` は、`jade/src/main/java` から `jade/src/main/resources` に移しています。内容は変えていません。
 - アプレット関係のクラス(`jade.AppletBoot`、`jade.tools.applet`、`jade.domain.DFGUIManagement`、DF のアプレット向けの処理)は削除しています。
 - JavaCC と IDL コンパイラの生成物はリポジトリに置かず、ビルドのときに `.jj` と `fipa.idl` から生成します。
+- 分割コンテナーの FrontEnd がつなぎ直したときに、BackEnd が固まったり、同じメッセージが 2 回届いたりしないように、`jade.imtp.leap.JICP.BIBEDispatcher` と `jade.imtp.leap.MicroStub` を変えています。
 - Java 25 の既定の XML パーサーで HTTP の MTP が受信できるように、`jade.mtp.http.XMLCodec` のパーサーの作り方を変えています。
 - それ以外の Java のソースは、上の削除に伴う変更と、IIOP を Java 25 で動かすための `jade.mtp.iiop.MessageTransportProtocol` の数行のほかは、取得元から変更していません。
 
