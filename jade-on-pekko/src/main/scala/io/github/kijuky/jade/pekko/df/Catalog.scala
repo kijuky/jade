@@ -1,10 +1,10 @@
 package io.github.kijuky.jade.pekko.df
 
-import io.github.kijuky.jade.pekko.acl.Expression
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentName
-import io.github.kijuky.jade.pekko.model.ConversationId
-import io.github.kijuky.jade.pekko.model.Performative
+import io.github.kijuky.jade.common.acl.Expression
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.ConversationId
+import io.github.kijuky.jade.common.model.Performative
 
 import java.time.Clock
 

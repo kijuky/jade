@@ -3,10 +3,10 @@
 
 package io.github.kijuky.jade.pekko.jicp.main
 
-import io.github.kijuky.jade.pekko.jicp.protocol.MtpDescriptor
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.LocalName
+import io.github.kijuky.jade.common.jicp.protocol.MtpDescriptor
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.LocalName
 
 /** 変化が起きた場所です。このコンテナー自身の出来事は、コンテナーの側が知らせます。 */
 private[jicp] enum Origin {

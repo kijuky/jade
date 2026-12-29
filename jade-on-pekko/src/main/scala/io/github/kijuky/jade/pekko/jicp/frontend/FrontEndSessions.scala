@@ -3,11 +3,11 @@
 
 package io.github.kijuky.jade.pekko.jicp.frontend
 
-import io.github.kijuky.jade.pekko.Host
-import io.github.kijuky.jade.pekko.jicp.codec.JicpPacket
-import io.github.kijuky.jade.pekko.jicp.codec.PacketType
-import io.github.kijuky.jade.pekko.model.MediatorId
-import io.github.kijuky.jade.pekko.model.SessionId
+import io.github.kijuky.jade.common.Host
+import io.github.kijuky.jade.common.jicp.codec.JicpPacket
+import io.github.kijuky.jade.common.jicp.codec.PacketType
+import io.github.kijuky.jade.common.model.MediatorId
+import io.github.kijuky.jade.common.model.SessionId
 import org.apache.pekko.actor.typed.ActorSystem
 
 import java.nio.charset.StandardCharsets

@@ -3,9 +3,9 @@
 
 package io.github.kijuky.jade.pekko.jicp.main
 
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.security.crypto.Algorithms
-import io.github.kijuky.jade.pekko.security.crypto.KeyAuthority
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.security.crypto.Algorithms
+import io.github.kijuky.jade.common.security.crypto.KeyAuthority
 
 import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.ExecutionContext

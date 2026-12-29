@@ -1,13 +1,13 @@
 package io.github.kijuky.jade.pekko.ams.observation
 
-import io.github.kijuky.jade.pekko.Host
-import io.github.kijuky.jade.pekko.acl.AgentIdentifier
-import io.github.kijuky.jade.pekko.acl.Expression
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.pekko.model.TransportAddress
+import io.github.kijuky.jade.common.Host
+import io.github.kijuky.jade.common.acl.AgentIdentifier
+import io.github.kijuky.jade.common.acl.Expression
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.model.TransportAddress
 
 /** JADE-Introspection の event-record を組み立てます。 */
 private[ams] final class IntrospectionNews(

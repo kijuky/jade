@@ -3,19 +3,19 @@
 
 package io.github.kijuky.jade.pekko.jicp.member
 
-import io.github.kijuky.jade.pekko.Endpoint
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.jicp.protocol.Command
+import io.github.kijuky.jade.common.jicp.protocol.ManagerAddress
+import io.github.kijuky.jade.common.jicp.protocol.NodeRef
+import io.github.kijuky.jade.common.jicp.protocol.NodeService
+import io.github.kijuky.jade.common.jicp.protocol.PlatformCommand
+import io.github.kijuky.jade.common.jicp.protocol.Reply
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.model.NodeId
+import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
-import io.github.kijuky.jade.pekko.jicp.protocol.Command
-import io.github.kijuky.jade.pekko.jicp.protocol.ManagerAddress
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeRef
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeService
-import io.github.kijuky.jade.pekko.jicp.protocol.PlatformCommand
-import io.github.kijuky.jade.pekko.jicp.protocol.Reply
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
-import io.github.kijuky.jade.pekko.jicp.protocol.Verb
 import io.github.kijuky.jade.pekko.jicp.registry.Services
-import io.github.kijuky.jade.pekko.model.NodeId
-import io.github.kijuky.jade.pekko.model.TransportAddress
 
 import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.ExecutionContext

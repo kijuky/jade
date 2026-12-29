@@ -3,12 +3,12 @@
 
 package io.github.kijuky.jade.pekko.jicp.main
 
-import io.github.kijuky.jade.pekko.jicp.protocol.AgentRequest
-import io.github.kijuky.jade.pekko.jicp.protocol.JadeException
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
+import io.github.kijuky.jade.common.jicp.protocol.AgentRequest
+import io.github.kijuky.jade.common.jicp.protocol.JadeException
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.pekko.local.LocalAgents
 import io.github.kijuky.jade.pekko.local.PlatformEvent
-import io.github.kijuky.jade.pekko.model.LocalName
 import io.github.kijuky.jade.pekko.security.Guard
 
 import scala.concurrent.ExecutionContext

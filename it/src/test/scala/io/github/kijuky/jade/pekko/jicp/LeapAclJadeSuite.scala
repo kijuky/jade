@@ -1,10 +1,10 @@
 package io.github.kijuky.jade.pekko.jicp
 
-import io.github.kijuky.jade.pekko.jicp.codec.LeapAcl
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.Performative
-import io.github.kijuky.jade.pekko.model.TransportAddress
+import io.github.kijuky.jade.common.jicp.codec.LeapAcl
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.Performative
+import io.github.kijuky.jade.common.model.TransportAddress
 import jade.lang.acl.LEAPACLCodec
 import scodec.bits.BitVector
 

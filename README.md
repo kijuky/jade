@@ -38,6 +38,21 @@ val platform = Platform.start(port = 1099, directory = directory)
 platform.start("echo", echoAgent)
 ```
 
+## jade-common
+
+Pekko に依存しない、メッセージの形と符号化の層です。`jade-on-pekko` が使います。
+
+| パッケージ | 内容 |
+|---|---|
+| `io.github.kijuky.jade.common` | `Endpoint`、`Host`、`Port` |
+| `io.github.kijuky.jade.common.model` | `AclMessage`、`AgentId` などのメッセージの形 |
+| `io.github.kijuky.jade.common.acl` | FIPA ACL の文字列表現の読み書き |
+| `io.github.kijuky.jade.common.http` | HTTP の MTP の封筒（XML） |
+| `io.github.kijuky.jade.common.jicp` | JADE のコンテナー間の通信（JICP）の命令と符号化 |
+| `io.github.kijuky.jade.common.security` | JADE-S の認証、権限、署名、暗号化 |
+
+バイト列の内容（`AclMessage.byteContent`）は、scodec-bits の `ByteVector` です。
+
 ## jade-on-pekko
 
 [Apache Pekko](https://pekko.apache.org/) の上で動く FIPA のプラットフォームです。JADE に依存せず、JADE のネットワークに参加することも、JADE のコンテナーが参加できるネットワークを作ることもできます。
@@ -49,8 +64,9 @@ libraryDependencies += "io.github.kijuky" %% "jade-on-pekko-iiop" % "<version>"
 ```
 
 ```scala
+import io.github.kijuky.jade.common.*
+import io.github.kijuky.jade.common.model.*
 import io.github.kijuky.jade.pekko.*
-import io.github.kijuky.jade.pekko.model.*
 import org.apache.pekko.actor.typed.scaladsl.Behaviors
 import java.time.Clock
 import scala.concurrent.ExecutionContext.Implicits.*
@@ -99,8 +115,8 @@ JADE の分割コンテナーの FrontEnd（`jade.MicroBoot`）の接続は、`F
 JADE-S（セキュリティのアドオン）の認証、権限、署名、暗号化も使えます。
 
 ```scala
-import io.github.kijuky.jade.pekko.security.*
-import io.github.kijuky.jade.pekko.security.crypto.*
+import io.github.kijuky.jade.common.security.*
+import io.github.kijuky.jade.common.security.crypto.*
 import java.nio.file.Path
 
 val realm =
@@ -179,9 +195,9 @@ sbt it/test   # 通信するテストと、本物の JADE や IIOP との結合�
 
 | 対象 | ライセンス |
 |---|---|
-| `jade`、`jade-on-pekko`、`jade-on-pekko-iiop` | [GNU Lesser General Public License 2.1](jade/src/main/resources/META-INF/LICENSE) |
+| `jade`、`jade-common`、`jade-on-pekko`、`jade-on-pekko-iiop` | [GNU Lesser General Public License 2.1](jade/src/main/resources/META-INF/LICENSE) |
 | それ以外 | [Apache License 2.0](LICENSE) |
 
-`jade-on-pekko` は JADE に依存しませんが、JADE のソースを参照して書いた部分があるので LGPL です。
+`jade-common` と `jade-on-pekko` は JADE に依存しませんが、JADE のソースを参照して書いた部分があるので LGPL です。
 
 `jade-for-scala` は JADE を依存として使います。組み合わせて配るときは、JADE の LGPL の条件も満たしてください。

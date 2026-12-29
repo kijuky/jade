@@ -1,10 +1,10 @@
 package io.github.kijuky.jade.pekko.df.federation
 
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.pekko.df.AgentDescription
 import io.github.kijuky.jade.pekko.df.DfCodec
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentName
-import io.github.kijuky.jade.pekko.model.Performative
 
 /** iterated-fipa-request で少しずつ返している検索の、残りです。
   *

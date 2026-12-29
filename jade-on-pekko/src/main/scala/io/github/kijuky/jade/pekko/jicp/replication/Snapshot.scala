@@ -3,12 +3,12 @@
 
 package io.github.kijuky.jade.pekko.jicp.replication
 
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeRef
+import io.github.kijuky.jade.common.jicp.protocol.NodeRef
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.jicp.registry.Registry
 import io.github.kijuky.jade.pekko.local.Registration
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.pekko.model.TransportAddress
 
 /** 予備のメインコンテナーが引き継ぐ、メインコンテナーの状態です。
   *

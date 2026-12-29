@@ -1,16 +1,16 @@
 package io.github.kijuky.jade.pekko.df
 
+import io.github.kijuky.jade.common.acl.ManagementContent
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.ConversationId
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.pekko.AgentContext
 import io.github.kijuky.jade.pekko.PekkoAgent
-import io.github.kijuky.jade.pekko.acl.ManagementContent
 import io.github.kijuky.jade.pekko.df.federation.FederatedSearch
 import io.github.kijuky.jade.pekko.df.federation.Federation
 import io.github.kijuky.jade.pekko.df.federation.Iterations
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentName
-import io.github.kijuky.jade.pekko.model.ConversationId
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.Performative
 import org.apache.pekko.actor.typed.Behavior
 import org.apache.pekko.actor.typed.SupervisorStrategy
 import org.apache.pekko.actor.typed.scaladsl.Behaviors

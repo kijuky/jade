@@ -1,9 +1,14 @@
 package io.github.kijuky.jade.pekko.cluster
 
-import io.github.kijuky.jade.pekko.Endpoint
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.Performative
+import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.pekko.PekkoAgent
 import io.github.kijuky.jade.pekko.PekkoPlatform
-import io.github.kijuky.jade.pekko.Port
 import io.github.kijuky.jade.pekko.TestClock.given
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
 import io.github.kijuky.jade.pekko.interop.JadeEchoAgent
@@ -12,11 +17,6 @@ import io.github.kijuky.jade.pekko.interop.JadeProcesses
 import io.github.kijuky.jade.pekko.interop.JadeReporterAgent
 import io.github.kijuky.jade.pekko.interop.JadeSearcherAgent
 import io.github.kijuky.jade.pekko.interop.agents.JadeAdminAgent
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.Performative
-import io.github.kijuky.jade.pekko.model.PlatformName
 import io.github.kijuky.jade.scaladsl.*
 import jade.core.Runtime as JadeRuntime
 import org.apache.pekko.actor.typed.scaladsl.Behaviors

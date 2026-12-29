@@ -1,33 +1,28 @@
 package io.github.kijuky.jade.pekko.interop
 
+import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.Performative
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.PekkoAgent
 import io.github.kijuky.jade.pekko.PekkoPlatform
-import io.github.kijuky.jade.pekko.Port
 import io.github.kijuky.jade.pekko.TestClock.given
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
+import io.github.kijuky.jade.pekko.cluster.JadeTools
 import io.github.kijuky.jade.pekko.df.AgentDescription
 import io.github.kijuky.jade.pekko.df.DfCodec
 import io.github.kijuky.jade.pekko.df.Operation
 import io.github.kijuky.jade.pekko.df.Service
 import io.github.kijuky.jade.pekko.interop.agents.JadeFederationAgent
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.Performative
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.pekko.model.TransportAddress
 import io.github.kijuky.jade.scaladsl.*
 import io.github.kijuky.jade.scaladsl.Performative as JadePerformative
 import jade.core.AID
-import jade.core.Profile
-import jade.core.ProfileImpl
-import jade.core.Runtime as JadeRuntime
-import jade.lang.acl.ACLMessage
 import org.apache.pekko.actor.typed.Behavior
 import org.apache.pekko.actor.typed.scaladsl.Behaviors
 
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
 import java.util.logging.Level
 import java.util.logging.Logger
 import scala.concurrent.Await
@@ -48,13 +43,6 @@ class InteropSuite extends munit.FunSuite {
       }
     })
 
-  // JADE は封筒に指定が無いと US-ASCII で送るので、日本語は UTF-8 を指定します
-  private def utf8(message: ACLMessage): ACLMessage = {
-    message.setDefaultEnvelope()
-    message.getEnvelope.setPayloadEncoding(StandardCharsets.UTF_8.name)
-    message
-  }
-
   test("JADE と Pekko のエージェントが、両方向で尋ねて答える") {
     // JADE は起動と終了をログに出すので、テストの間は止めます
     Logger.getLogger("").setLevel(Level.OFF)
@@ -64,26 +52,8 @@ class InteropSuite extends munit.FunSuite {
       )
     )(pekko => {
       val echoId = ContainerTools.await(pekko.spawn(LocalName("echo"), echo))
-      val jadePort = ContainerTools.freePort
       val jadeAddress = s"http://127.0.0.1:${ContainerTools.freePort}/acc"
-
-      val profile = ProfileImpl()
-      profile.setParameter(Profile.MAIN_HOST, "127.0.0.1")
-      profile.setParameter(Profile.MAIN_PORT, jadePort.toString)
-      profile.setParameter(Profile.LOCAL_HOST, "127.0.0.1")
-      profile.setParameter(Profile.LOCAL_PORT, jadePort.toString)
-      profile.setParameter(Profile.PLATFORM_ID, "jade")
-      profile.setParameter(
-        Profile.FILE_DIR,
-        s"${Files.createTempDirectory("jade")}/"
-      )
-      profile.setParameter(
-        Profile.MTPS,
-        s"jade.mtp.http.MessageTransportProtocol($jadeAddress)"
-      )
-      val runtime = JadeRuntime.instance()
-      runtime.setCloseVM(false)
-      val container = runtime.createMainContainer(profile)
+      val container = JadeTools.httpMain("jade", jadeAddress)
 
       def start(name: String, definition: ScalaAgent): Unit = {
         container.acceptNewAgent(name, JadeAgent(definition)).start()
@@ -99,7 +69,7 @@ class InteropSuite extends munit.FunSuite {
             echoId.addresses.foreach(remote.addAddresses)
             val request =
               Message(JadePerformative.Request, Seq(remote), "こんにちは \"JADE\"")
-            utf8(request)
+            JadeTools.utf8(request)
             ask(request, 10.seconds)(reply => {
               jadeGot.success(reply.flatMap(_.content))
             })
@@ -116,7 +86,9 @@ class InteropSuite extends munit.FunSuite {
         "answerer",
         ScalaAgent {
           answer { case message @ JadePerformative.Request(content) =>
-            utf8(message.reply(JadePerformative.Inform, s"jade:$content"))
+            JadeTools.utf8(
+              message.reply(JadePerformative.Inform, s"jade:$content")
+            )
           }
         }
       )

@@ -3,24 +3,24 @@
 
 package io.github.kijuky.jade.pekko.jicp.member
 
-import io.github.kijuky.jade.pekko.jicp.codec.RequestDecoder
-import io.github.kijuky.jade.pekko.jicp.protocol.AgentRequest
-import io.github.kijuky.jade.pekko.jicp.protocol.AgentState
-import io.github.kijuky.jade.pekko.jicp.protocol.Command
+import io.github.kijuky.jade.common.jicp.codec.RequestDecoder
+import io.github.kijuky.jade.common.jicp.protocol.AgentRequest
+import io.github.kijuky.jade.common.jicp.protocol.AgentState
+import io.github.kijuky.jade.common.jicp.protocol.Command
+import io.github.kijuky.jade.common.jicp.protocol.HorizontalCommand
+import io.github.kijuky.jade.common.jicp.protocol.JadeException
+import io.github.kijuky.jade.common.jicp.protocol.MessagingRequest
+import io.github.kijuky.jade.common.jicp.protocol.SecurityRequest
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.PermissionAction
+import io.github.kijuky.jade.common.security.Access
+import io.github.kijuky.jade.common.security.PermissionKind
+import io.github.kijuky.jade.common.security.Policy
 import io.github.kijuky.jade.pekko.jicp.protocol.Dispatch
-import io.github.kijuky.jade.pekko.jicp.protocol.HorizontalCommand
-import io.github.kijuky.jade.pekko.jicp.protocol.JadeException
-import io.github.kijuky.jade.pekko.jicp.protocol.MessagingRequest
-import io.github.kijuky.jade.pekko.jicp.protocol.SecurityRequest
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
-import io.github.kijuky.jade.pekko.jicp.protocol.Verb
 import io.github.kijuky.jade.pekko.local.AgentControl
 import io.github.kijuky.jade.pekko.local.LocalAgents
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.PermissionAction
-import io.github.kijuky.jade.pekko.security.Access
-import io.github.kijuky.jade.pekko.security.PermissionKind
-import io.github.kijuky.jade.pekko.security.Policy
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future

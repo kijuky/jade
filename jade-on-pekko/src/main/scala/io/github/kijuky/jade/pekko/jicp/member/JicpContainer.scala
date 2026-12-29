@@ -3,17 +3,17 @@
 
 package io.github.kijuky.jade.pekko.jicp.member
 
-import io.github.kijuky.jade.pekko.Port
+import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.jicp.protocol.NodeRef
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.model.Topic
 import io.github.kijuky.jade.pekko.assembly.Scope
 import io.github.kijuky.jade.pekko.delivery.Outboxes
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeRef
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
-import io.github.kijuky.jade.pekko.jicp.protocol.Verb
 import io.github.kijuky.jade.pekko.jicp.registry.Services
 import io.github.kijuky.jade.pekko.local.IntraPlatform
 import io.github.kijuky.jade.pekko.local.Registration
-import io.github.kijuky.jade.pekko.model.Topic
 import org.apache.pekko.actor.typed.ActorSystem
 
 import scala.concurrent.ExecutionContext

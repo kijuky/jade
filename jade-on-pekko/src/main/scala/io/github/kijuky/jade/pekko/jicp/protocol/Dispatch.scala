@@ -3,10 +3,14 @@
 
 package io.github.kijuky.jade.pekko.jicp.protocol
 
+import io.github.kijuky.jade.common.jicp.protocol.Command
+import io.github.kijuky.jade.common.jicp.protocol.HorizontalCommand
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.pekko.local.LocalAgents
 import io.github.kijuky.jade.pekko.local.Registration
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
 
 import scala.PartialFunction
 import scala.concurrent.Future

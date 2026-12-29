@@ -1,15 +1,15 @@
 package io.github.kijuky.jade.pekko.http
 
-import io.github.kijuky.jade.pekko.Endpoint
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.http.HttpMessage
+import io.github.kijuky.jade.common.http.Multipart as MimeMultipart
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.Security
-import io.github.kijuky.jade.pekko.acl.AclCodec
 import io.github.kijuky.jade.pekko.assembly.Addresses
 import io.github.kijuky.jade.pekko.assembly.Scope
 import io.github.kijuky.jade.pekko.delivery.Outboxes
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.TransportAddress
-import io.github.kijuky.jade.pekko.security.crypto.Sealed
 import org.apache.pekko.actor.typed.ActorSystem
 import org.apache.pekko.http.scaladsl.ConnectionContext
 import org.apache.pekko.http.scaladsl.Http
@@ -25,9 +25,7 @@ import org.apache.pekko.stream.Materializer
 import org.apache.pekko.stream.scaladsl.Sink
 import org.apache.pekko.stream.scaladsl.Source
 
-import java.nio.charset.StandardCharsets
 import java.time.Clock
-import java.util.UUID
 import java.util.concurrent.TimeoutException
 import javax.net.ssl.SSLContext
 import scala.concurrent.ExecutionContext
@@ -86,37 +84,13 @@ private[pekko] final class HttpTransport private (
       to: AgentId,
       message: AclMessage
   ): Future[Int] = {
-    // 保護されたメッセージは、JADE-S と同じく、本文と封筒の項目に分けます
-    val secured = Sealed.of(message)
-    val payload =
-      secured.fold(AclCodec.encode(message).getBytes(StandardCharsets.UTF_8))(
-        _.payload
-      )
-    val properties =
-      secured.toSeq.flatMap(found => {
-        Seq(
-          (Sealed.SecurityProperty, "serialized", found.security),
-          (Sealed.CertificateProperty, "byte", found.certificate)
-        ).filter((_, _, value) => value.nonEmpty)
-      })
-    val envelope =
-      Envelope(Seq(to), message.sender, StandardCharsets.UTF_8, properties)
-    val xml =
-      envelope.encode(AclCodec.representation, payload.length, clock.instant())
-    // JADE は boundary が引用符で囲まれている前提で読みます。pekko-http は要らない引用符を外すので、
-    // 引用符が必須になる "=" を含めます
-    val boundary = s"=_${UUID.randomUUID().toString.replace("-", "")}"
+    val boundary = MimeMultipart.newBoundary()
     val multipart =
       Multipart.General.Strict(
         MediaTypes.`multipart/mixed`,
-        Seq(
-          part(
-            "application/xml; charset=UTF-8",
-            xml.getBytes(StandardCharsets.UTF_8)
-          ),
-          // ACL の表現の名前は MIME の型の形ではないので、JADE も使う application/text にします
-          part("application/text; charset=UTF-8", payload)
-        )
+        HttpMessage
+          .encode(to, message, clock.instant())
+          .map(part)
       )
     val uri = Uri(url)
     val request =

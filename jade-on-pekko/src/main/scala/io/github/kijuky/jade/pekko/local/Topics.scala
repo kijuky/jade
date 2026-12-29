@@ -1,8 +1,8 @@
 package io.github.kijuky.jade.pekko.local
 
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.AgentName
-import io.github.kijuky.jade.pekko.model.LocalName
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.LocalName
 
 import java.util.concurrent.atomic.AtomicReference
 

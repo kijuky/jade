@@ -3,25 +3,25 @@
 
 package io.github.kijuky.jade.pekko.jicp.member
 
+import io.github.kijuky.jade.common.jicp.protocol.ContainerId
+import io.github.kijuky.jade.common.jicp.protocol.NodeRef
+import io.github.kijuky.jade.common.jicp.protocol.NodeService
+import io.github.kijuky.jade.common.jicp.protocol.PlatformCommand
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.common.security.Login
+import io.github.kijuky.jade.common.security.crypto.Algorithms
 import io.github.kijuky.jade.pekko.assembly.Scope
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
-import io.github.kijuky.jade.pekko.jicp.protocol.ContainerId
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeRef
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeService
-import io.github.kijuky.jade.pekko.jicp.protocol.PlatformCommand
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
-import io.github.kijuky.jade.pekko.jicp.protocol.Verb
 import io.github.kijuky.jade.pekko.jicp.registry.Services
 import io.github.kijuky.jade.pekko.local.LocalAgents
 import io.github.kijuky.jade.pekko.local.Registration
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.pekko.model.TransportAddress
-import io.github.kijuky.jade.pekko.security.Login
-import io.github.kijuky.jade.pekko.security.crypto.Algorithms
 
 import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.Future

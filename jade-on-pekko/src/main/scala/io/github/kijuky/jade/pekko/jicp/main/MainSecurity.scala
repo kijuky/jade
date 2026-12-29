@@ -3,11 +3,11 @@
 
 package io.github.kijuky.jade.pekko.jicp.main
 
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.security.crypto.Algorithms
 import io.github.kijuky.jade.pekko.local.IntraPlatform
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.LocalName
 import io.github.kijuky.jade.pekko.security.Guard
-import io.github.kijuky.jade.pekko.security.crypto.Algorithms
 
 import scala.concurrent.Future
 

@@ -1,27 +1,27 @@
 package io.github.kijuky.jade.pekko.jicp
 
-import io.github.kijuky.jade.pekko.Endpoint
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.jicp.protocol.Command
+import io.github.kijuky.jade.common.jicp.protocol.PlatformCommand
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.model.NodeId
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.model.UserName
+import io.github.kijuky.jade.common.security.Credentials
+import io.github.kijuky.jade.common.security.Login
+import io.github.kijuky.jade.common.security.Policy
+import io.github.kijuky.jade.common.security.Realm
+import io.github.kijuky.jade.common.security.Transport
 import io.github.kijuky.jade.pekko.FrontEnds
 import io.github.kijuky.jade.pekko.PekkoPlatform
-import io.github.kijuky.jade.pekko.Port
 import io.github.kijuky.jade.pekko.Security
 import io.github.kijuky.jade.pekko.TestClock.given
 import io.github.kijuky.jade.pekko.assembly.Scope
 import io.github.kijuky.jade.pekko.assembly.Scopes
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
-import io.github.kijuky.jade.pekko.jicp.protocol.Command
-import io.github.kijuky.jade.pekko.jicp.protocol.PlatformCommand
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
-import io.github.kijuky.jade.pekko.model.NodeId
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.pekko.model.UserName
-import io.github.kijuky.jade.pekko.security.Credentials
-import io.github.kijuky.jade.pekko.security.Login
-import io.github.kijuky.jade.pekko.security.Policy
-import io.github.kijuky.jade.pekko.security.Realm
 import io.github.kijuky.jade.pekko.security.TestCertificates
-import io.github.kijuky.jade.pekko.security.Transport
 
 import scala.concurrent.Future
 import scala.util.Try
@@ -29,7 +29,7 @@ import scala.util.Using
 
 class MutualTlsSuite extends munit.FunSuite {
   private val authenticator
-      : io.github.kijuky.jade.pekko.security.Authenticator =
+      : io.github.kijuky.jade.common.security.Authenticator =
     _ => true
   private val alice = Credentials(UserName("alice"), "secret")
   private val realm = Realm(authenticator, alice, Policy.unrestricted)

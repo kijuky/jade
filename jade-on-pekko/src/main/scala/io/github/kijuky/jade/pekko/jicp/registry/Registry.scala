@@ -3,11 +3,11 @@
 
 package io.github.kijuky.jade.pekko.jicp.registry
 
-import io.github.kijuky.jade.pekko.jicp.protocol.MtpDescriptor
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeRef
-import io.github.kijuky.jade.pekko.model.AgentName
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.LocalName
+import io.github.kijuky.jade.common.jicp.protocol.MtpDescriptor
+import io.github.kijuky.jade.common.jicp.protocol.NodeRef
+import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.LocalName
 
 /** メインコンテナーが持つ、コンテナーとエージェントの居場所の一覧です。
   *

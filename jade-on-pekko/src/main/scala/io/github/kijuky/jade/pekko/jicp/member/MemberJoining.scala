@@ -3,22 +3,22 @@
 
 package io.github.kijuky.jade.pekko.jicp.member
 
-import io.github.kijuky.jade.pekko.Endpoint
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.jicp.protocol.Command
+import io.github.kijuky.jade.common.jicp.protocol.ContainerId
+import io.github.kijuky.jade.common.jicp.protocol.NodeCommand
+import io.github.kijuky.jade.common.jicp.protocol.NodeRef
+import io.github.kijuky.jade.common.jicp.protocol.PlatformCommand
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.common.security.Login
 import io.github.kijuky.jade.pekko.Security
 import io.github.kijuky.jade.pekko.assembly.Scope
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
-import io.github.kijuky.jade.pekko.jicp.protocol.Command
-import io.github.kijuky.jade.pekko.jicp.protocol.ContainerId
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeCommand
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeRef
-import io.github.kijuky.jade.pekko.jicp.protocol.PlatformCommand
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
 import io.github.kijuky.jade.pekko.jicp.registry.Services
 import io.github.kijuky.jade.pekko.local.LocalAgents
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.pekko.model.TransportAddress
-import io.github.kijuky.jade.pekko.security.Login
 import org.apache.pekko.actor.typed.ActorSystem
 
 import scala.PartialFunction

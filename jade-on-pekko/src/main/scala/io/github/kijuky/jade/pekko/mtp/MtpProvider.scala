@@ -1,6 +1,6 @@
 package io.github.kijuky.jade.pekko.mtp
 
-import io.github.kijuky.jade.pekko.model.TransportAddress
+import io.github.kijuky.jade.common.model.TransportAddress
 
 import scala.concurrent.Future
 

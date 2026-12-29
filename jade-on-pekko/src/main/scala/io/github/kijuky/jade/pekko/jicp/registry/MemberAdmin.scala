@@ -3,22 +3,22 @@
 
 package io.github.kijuky.jade.pekko.jicp.registry
 
-import io.github.kijuky.jade.pekko.Host
+import io.github.kijuky.jade.common.Host
+import io.github.kijuky.jade.common.jicp.protocol.AgentState
+import io.github.kijuky.jade.common.jicp.protocol.ContainerId
+import io.github.kijuky.jade.common.jicp.protocol.NodeRef
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.ClassName
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.common.model.UserName
+import io.github.kijuky.jade.common.security.Access
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
-import io.github.kijuky.jade.pekko.jicp.protocol.AgentState
-import io.github.kijuky.jade.pekko.jicp.protocol.ContainerId
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeRef
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
-import io.github.kijuky.jade.pekko.jicp.protocol.Verb
 import io.github.kijuky.jade.pekko.local.ContainerAdmin
 import io.github.kijuky.jade.pekko.local.Observation
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.ClassName
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.TransportAddress
-import io.github.kijuky.jade.pekko.model.UserName
-import io.github.kijuky.jade.pekko.security.Access
 import org.apache.pekko.actor.typed.ActorSystem
 import scodec.bits.ByteVector
 

@@ -1,6 +1,6 @@
 package io.github.kijuky.jade.pekko.df
 
-import io.github.kijuky.jade.pekko.model.AgentId
+import io.github.kijuky.jade.common.model.AgentId
 
 import java.time.Instant
 

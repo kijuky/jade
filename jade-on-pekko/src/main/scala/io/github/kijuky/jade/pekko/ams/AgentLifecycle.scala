@@ -1,12 +1,12 @@
 package io.github.kijuky.jade.pekko.ams
 
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.ClassName
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.pekko.concurrent.Conditions.*
 import io.github.kijuky.jade.pekko.local.AgentControl
 import io.github.kijuky.jade.pekko.local.ContainerAdmin
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.ClassName
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.LocalName
 import io.github.kijuky.jade.pekko.security.Guard
 
 import scala.concurrent.ExecutionContext

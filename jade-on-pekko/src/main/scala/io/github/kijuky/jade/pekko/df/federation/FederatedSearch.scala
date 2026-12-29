@@ -1,5 +1,10 @@
 package io.github.kijuky.jade.pekko.df.federation
 
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.ConversationId
+import io.github.kijuky.jade.common.model.Performative
+import io.github.kijuky.jade.common.model.ReplyId
 import io.github.kijuky.jade.pekko.AgentContext
 import io.github.kijuky.jade.pekko.df.AgentDescription
 import io.github.kijuky.jade.pekko.df.Catalog
@@ -8,11 +13,6 @@ import io.github.kijuky.jade.pekko.df.DfReplies
 import io.github.kijuky.jade.pekko.df.DfState
 import io.github.kijuky.jade.pekko.df.Outcome
 import io.github.kijuky.jade.pekko.df.Service
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.ConversationId
-import io.github.kijuky.jade.pekko.model.Performative
-import io.github.kijuky.jade.pekko.model.ReplyId
 
 import java.time.Clock
 import java.time.Duration

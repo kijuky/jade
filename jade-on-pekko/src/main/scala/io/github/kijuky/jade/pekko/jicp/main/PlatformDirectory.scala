@@ -3,12 +3,12 @@
 
 package io.github.kijuky.jade.pekko.jicp.main
 
-import io.github.kijuky.jade.pekko.jicp.protocol.MtpDescriptor
+import io.github.kijuky.jade.common.jicp.protocol.MtpDescriptor
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.pekko.jicp.registry.ContainerRegistry
 import io.github.kijuky.jade.pekko.jicp.registry.Routes
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.LocalName
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future

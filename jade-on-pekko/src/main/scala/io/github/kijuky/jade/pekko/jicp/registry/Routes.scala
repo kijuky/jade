@@ -3,14 +3,14 @@
 
 package io.github.kijuky.jade.pekko.jicp.registry
 
+import io.github.kijuky.jade.common.jicp.protocol.MtpDescriptor
+import io.github.kijuky.jade.common.jicp.protocol.NodeRef
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
-import io.github.kijuky.jade.pekko.jicp.protocol.MtpDescriptor
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeRef
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
-import io.github.kijuky.jade.pekko.jicp.protocol.Verb
 import io.github.kijuky.jade.pekko.local.LocalAgents
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.TransportAddress
 import org.apache.pekko.actor.typed.ActorSystem
 
 import scala.concurrent.ExecutionContext

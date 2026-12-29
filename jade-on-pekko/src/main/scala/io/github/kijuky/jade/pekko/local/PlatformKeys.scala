@@ -1,13 +1,13 @@
 package io.github.kijuky.jade.pekko.local
 
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.AgentName
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.pekko.security.crypto.Algorithms
-import io.github.kijuky.jade.pekko.security.crypto.Cryptography
-import io.github.kijuky.jade.pekko.security.crypto.KeyAuthority
-import io.github.kijuky.jade.pekko.security.crypto.Keyring
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.security.crypto.Algorithms
+import io.github.kijuky.jade.common.security.crypto.Cryptography
+import io.github.kijuky.jade.common.security.crypto.KeyAuthority
+import io.github.kijuky.jade.common.security.crypto.Keyring
 import org.apache.pekko.actor.typed.ActorSystem
 
 import java.security.PublicKey

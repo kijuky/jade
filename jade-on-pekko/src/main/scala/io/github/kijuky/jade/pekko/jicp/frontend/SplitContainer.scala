@@ -3,7 +3,13 @@
 
 package io.github.kijuky.jade.pekko.jicp.frontend
 
-import io.github.kijuky.jade.pekko.Endpoint
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.jicp.protocol.NodeService
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.ClassName
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.security.Login
 import io.github.kijuky.jade.pekko.PekkoPlatform
 import io.github.kijuky.jade.pekko.PlatformEntries
 import io.github.kijuky.jade.pekko.Security
@@ -11,12 +17,6 @@ import io.github.kijuky.jade.pekko.jicp.frontend.BackEnd
 import io.github.kijuky.jade.pekko.jicp.frontend.FrontCode
 import io.github.kijuky.jade.pekko.jicp.frontend.FrontCommand
 import io.github.kijuky.jade.pekko.jicp.frontend.FrontValue
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeService
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.ClassName
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.security.Login
 
 import java.time.Clock
 import java.util.concurrent.atomic.AtomicBoolean

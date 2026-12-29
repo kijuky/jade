@@ -3,14 +3,14 @@
 
 package io.github.kijuky.jade.pekko.jicp.member
 
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
-import io.github.kijuky.jade.pekko.jicp.protocol.Verb
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.AgentName
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.pekko.security.Accesses
-import io.github.kijuky.jade.pekko.security.Login
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.security.Accesses
+import io.github.kijuky.jade.common.security.Login
 import scodec.bits.ByteVector
 
 import scala.PartialFunction

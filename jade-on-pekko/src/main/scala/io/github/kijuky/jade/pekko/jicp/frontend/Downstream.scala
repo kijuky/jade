@@ -3,9 +3,10 @@
 
 package io.github.kijuky.jade.pekko.jicp.frontend
 
-import io.github.kijuky.jade.pekko.jicp.codec.JicpPacket
-import io.github.kijuky.jade.pekko.jicp.codec.PacketType
-import io.github.kijuky.jade.pekko.model.SessionId
+import io.github.kijuky.jade.common.jicp.codec.JicpPacket
+import io.github.kijuky.jade.common.jicp.codec.PacketType
+import io.github.kijuky.jade.common.model.SessionId
+import io.github.kijuky.jade.pekko.jicp.codec.frame
 import org.apache.pekko.stream.BoundedSourceQueue
 import org.apache.pekko.stream.QueueOfferResult
 import org.apache.pekko.util.ByteString
@@ -38,7 +39,7 @@ private[jicp] final class Downstream(first: Int) {
           FrontCommand.encode(command),
           Some(number),
           None
-        ).encode
+        ).frame
       val current = state.get()
       current.queue.fold(
         state.set(current.copy(pending = current.pending :+ packet))

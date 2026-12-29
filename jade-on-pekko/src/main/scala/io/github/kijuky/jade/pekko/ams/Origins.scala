@@ -1,10 +1,10 @@
 package io.github.kijuky.jade.pekko.ams
 
+import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.ClassName
+import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.pekko.PekkoAgentProvider
 import io.github.kijuky.jade.pekko.local.PlatformEvent
-import io.github.kijuky.jade.pekko.model.AgentName
-import io.github.kijuky.jade.pekko.model.ClassName
-import io.github.kijuky.jade.pekko.model.LocalName
 
 import scala.collection.concurrent.TrieMap
 

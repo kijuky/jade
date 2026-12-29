@@ -1,7 +1,7 @@
 package io.github.kijuky.jade.pekko.local
 
-import io.github.kijuky.jade.pekko.model.ClassName
-import io.github.kijuky.jade.pekko.model.LocalName
+import io.github.kijuky.jade.common.model.ClassName
+import io.github.kijuky.jade.common.model.LocalName
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future

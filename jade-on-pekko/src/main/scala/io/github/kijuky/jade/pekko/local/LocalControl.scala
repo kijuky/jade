@@ -1,9 +1,9 @@
 package io.github.kijuky.jade.pekko.local
 
+import io.github.kijuky.jade.common.model.ClassName
+import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.pekko.PekkoAgentProvider
 import io.github.kijuky.jade.pekko.PekkoPlatform
-import io.github.kijuky.jade.pekko.model.ClassName
-import io.github.kijuky.jade.pekko.model.LocalName
 import org.apache.pekko.actor.typed.ActorRef
 import org.apache.pekko.actor.typed.ActorSystem
 import org.apache.pekko.actor.typed.Scheduler

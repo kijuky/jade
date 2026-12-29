@@ -1,14 +1,14 @@
 package io.github.kijuky.jade.pekko.local
 
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.Topic
 import io.github.kijuky.jade.pekko.AgentContext
 import io.github.kijuky.jade.pekko.PekkoAgent
 import io.github.kijuky.jade.pekko.delivery.Outgoing
 import io.github.kijuky.jade.pekko.delivery.Router
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.AgentName
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.Topic
 import org.apache.pekko.actor.typed.ActorRef
 import org.apache.pekko.actor.typed.ActorSystem
 import org.apache.pekko.actor.typed.Scheduler

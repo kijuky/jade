@@ -1,13 +1,15 @@
 package io.github.kijuky.jade.pekko.acl
 
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.ConversationId
-import io.github.kijuky.jade.pekko.model.Performative
+import io.github.kijuky.jade.common.acl.AclCodec
+import io.github.kijuky.jade.common.acl.AclSamples
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.ConversationId
+import io.github.kijuky.jade.common.model.Performative
 import jade.core.AID
 import jade.lang.acl.ACLMessage
 import jade.lang.acl.StringACLCodec
-import org.apache.pekko.util.ByteString
+import scodec.bits.ByteVector
 
 import java.io.StringReader
 import java.io.StringWriter
@@ -85,7 +87,7 @@ class AclCodecJadeSuite extends munit.FunSuite {
   test("バイト列の内容を、JADE と同じ形で読み書きする") {
     val data = Array.tabulate[Byte](256)(_.toByte)
     val message =
-      AclMessage(Performative.Inform).copy(byteContent = Some(ByteString(data)))
+      AclMessage(Performative.Inform).copy(byteContent = Some(ByteVector(data)))
 
     val byJade = jadeDecode(AclCodec.encode(message))
     val writer = StringWriter()

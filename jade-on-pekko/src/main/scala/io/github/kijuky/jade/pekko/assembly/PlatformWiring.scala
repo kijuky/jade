@@ -1,6 +1,11 @@
 package io.github.kijuky.jade.pekko.assembly
 
-import io.github.kijuky.jade.pekko.Endpoint
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.pekko.PekkoPlatform
 import io.github.kijuky.jade.pekko.Security
 import io.github.kijuky.jade.pekko.ams.Origins
@@ -13,11 +18,6 @@ import io.github.kijuky.jade.pekko.local.LocalAgents
 import io.github.kijuky.jade.pekko.local.LocalControl
 import io.github.kijuky.jade.pekko.local.LocalDirectory
 import io.github.kijuky.jade.pekko.local.PlatformEvent
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.PlatformName
 import io.github.kijuky.jade.pekko.mtp.Mtps
 import io.github.kijuky.jade.pekko.security.Guard
 import org.apache.pekko.actor.typed.ActorRef

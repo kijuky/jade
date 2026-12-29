@@ -1,18 +1,18 @@
 package io.github.kijuky.jade.pekko.ams
 
+import io.github.kijuky.jade.common.acl.Expression
+import io.github.kijuky.jade.common.acl.ManagementContent
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.Performative
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.AgentContext
 import io.github.kijuky.jade.pekko.PekkoAgent
-import io.github.kijuky.jade.pekko.acl.Expression
-import io.github.kijuky.jade.pekko.acl.ManagementContent
 import io.github.kijuky.jade.pekko.ams.observation.Introspection
 import io.github.kijuky.jade.pekko.concurrent.Conditions.*
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.AgentName
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.Performative
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.pekko.model.TransportAddress
 import org.apache.pekko.actor.typed.Behavior
 import org.apache.pekko.actor.typed.SupervisorStrategy
 import org.apache.pekko.actor.typed.scaladsl.Behaviors

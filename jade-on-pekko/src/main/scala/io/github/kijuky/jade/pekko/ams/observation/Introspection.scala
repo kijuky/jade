@@ -1,17 +1,17 @@
 package io.github.kijuky.jade.pekko.ams.observation
 
-import io.github.kijuky.jade.pekko.Host
-import io.github.kijuky.jade.pekko.acl.Expression
+import io.github.kijuky.jade.common.Host
+import io.github.kijuky.jade.common.acl.Expression
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.ConversationId
+import io.github.kijuky.jade.common.model.Performative
+import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.pekko.assembly.Scope
 import io.github.kijuky.jade.pekko.local.Observation
 import io.github.kijuky.jade.pekko.local.PlatformEvent
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.AgentName
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.ConversationId
-import io.github.kijuky.jade.pekko.model.Performative
-import io.github.kijuky.jade.pekko.model.PlatformName
 import org.apache.pekko.actor.typed.Behavior
 import org.apache.pekko.actor.typed.scaladsl.Behaviors
 

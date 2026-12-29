@@ -1,6 +1,6 @@
 package io.github.kijuky.jade.pekko.df
 
-import io.github.kijuky.jade.pekko.acl.Expression
+import io.github.kijuky.jade.common.acl.Expression
 
 import java.time.Instant
 

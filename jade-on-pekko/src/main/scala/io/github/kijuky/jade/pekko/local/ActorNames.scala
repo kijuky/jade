@@ -1,6 +1,6 @@
 package io.github.kijuky.jade.pekko.local
 
-import io.github.kijuky.jade.pekko.model.LocalName
+import io.github.kijuky.jade.common.model.LocalName
 import org.apache.pekko.actor.typed.ActorRef
 
 import java.net.URLDecoder

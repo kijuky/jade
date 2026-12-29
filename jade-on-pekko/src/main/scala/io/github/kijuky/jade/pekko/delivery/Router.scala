@@ -1,12 +1,13 @@
 package io.github.kijuky.jade.pekko.delivery
 
+import io.github.kijuky.jade.common.delivery.DeliveryFailure
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.model.Topic
 import io.github.kijuky.jade.pekko.http.HttpTransport
 import io.github.kijuky.jade.pekko.local.IntraPlatform
 import io.github.kijuky.jade.pekko.local.LocalDirectory
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.pekko.model.Topic
 import io.github.kijuky.jade.pekko.mtp.Mtps
 
 /** エージェントが送ったメッセージを、宛先に応じた経路で配ります。 */

@@ -3,10 +3,10 @@
 
 package io.github.kijuky.jade.pekko.jicp.member
 
-import io.github.kijuky.jade.pekko.jicp.protocol.Command
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeCommand
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
-import io.github.kijuky.jade.pekko.model.NodeId
+import io.github.kijuky.jade.common.jicp.protocol.Command
+import io.github.kijuky.jade.common.jicp.protocol.NodeCommand
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.model.NodeId
 import org.apache.pekko.actor.typed.ActorSystem
 import org.apache.pekko.pattern
 

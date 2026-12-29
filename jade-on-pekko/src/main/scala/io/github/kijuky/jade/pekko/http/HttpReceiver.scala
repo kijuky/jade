@@ -1,9 +1,8 @@
 package io.github.kijuky.jade.pekko.http
 
-import io.github.kijuky.jade.pekko.acl.AclCodec
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.security.crypto.Sealed
+import io.github.kijuky.jade.common.http.HttpMessage
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
 import org.apache.pekko.actor.typed.ActorSystem
 import org.apache.pekko.http.scaladsl.model.HttpRequest
 import org.apache.pekko.http.scaladsl.model.HttpResponse
@@ -11,7 +10,6 @@ import org.apache.pekko.http.scaladsl.model.Multipart
 import org.apache.pekko.http.scaladsl.model.StatusCodes
 import org.apache.pekko.http.scaladsl.unmarshalling.Unmarshal
 import org.apache.pekko.stream.Materializer
-import org.apache.pekko.util.ByteString
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
@@ -34,7 +32,9 @@ private[http] final class HttpReceiver(
       Unmarshal(request.entity.withSizeLimit(maxBodyBytes))
         .to[Multipart.General]
         .flatMap(_.toStrict(30.seconds))
-        .map(multipart => decode(multipart.strictParts.map(_.entity.data)))
+        .map(multipart => {
+          HttpMessage.decode(multipart.strictParts.map(_.entity.data.toArray))
+        })
         .recover(error => Left(error.toString))
         .map(
           _.fold(
@@ -49,42 +49,4 @@ private[http] final class HttpReceiver(
           )
         )
     }
-
-  // 1 つ目の部分が封筒、2 つ目がメッセージです
-  private def decode(
-      parts: Seq[ByteString]
-  ): Either[String, (AclMessage, Seq[AgentId])] =
-    parts match {
-      case Seq(xml, payload) =>
-        for {
-          envelope <- Envelope.decode(xml.toArray)
-          message <- message(envelope, payload.toArray)
-        } yield (message, envelope.to)
-      case _ => Left("expected an envelope and a message")
-    }
-
-  // 封筒に `X-security` があれば、本文は読まず、配るときに確かめて開きます
-  private def message(
-      envelope: Envelope,
-      payload: Array[Byte]
-  ): Either[String, AclMessage] = {
-    val charset = envelope.payloadEncoding
-    def property(name: String) =
-      envelope.properties.collectFirst({ case (`name`, _, value) => value })
-    property(Sealed.SecurityProperty).fold(
-      AclCodec.decode(String(payload, charset), charset)
-    )(security => {
-      val certificate =
-        property(Sealed.CertificateProperty).getOrElse(Array.emptyByteArray)
-      val received =
-        Sealed(
-          payload,
-          security,
-          certificate,
-          AclCodec.representation,
-          charset
-        )
-      Right(received.message(envelope.from, envelope.to))
-    })
-  }
 }

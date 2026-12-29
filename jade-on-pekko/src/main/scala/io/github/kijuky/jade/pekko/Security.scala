@@ -1,6 +1,7 @@
 package io.github.kijuky.jade.pekko
 
-import io.github.kijuky.jade.pekko.security.Transport
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.security.Transport
 import org.apache.pekko.actor.typed.ActorSystem
 import org.apache.pekko.stream.scaladsl.Source
 import org.apache.pekko.stream.scaladsl.Tcp

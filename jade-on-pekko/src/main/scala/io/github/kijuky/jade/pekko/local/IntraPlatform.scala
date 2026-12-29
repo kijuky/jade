@@ -1,12 +1,12 @@
 package io.github.kijuky.jade.pekko.local
 
-import io.github.kijuky.jade.pekko.Port
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.TransportAddress
-import io.github.kijuky.jade.pekko.security.crypto.Algorithms
+import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.common.security.crypto.Algorithms
 
 import java.nio.file.Path
 import scala.annotation.unused

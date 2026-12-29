@@ -1,6 +1,6 @@
 package io.github.kijuky.jade.pekko.cluster
 
-import io.github.kijuky.jade.pekko.Port
+import io.github.kijuky.jade.common.Port
 import org.apache.pekko.actor.ActorSystem
 import org.apache.pekko.stream.KillSwitches
 import org.apache.pekko.stream.SharedKillSwitch

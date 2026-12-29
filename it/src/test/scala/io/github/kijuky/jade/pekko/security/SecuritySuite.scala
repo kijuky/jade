@@ -1,17 +1,17 @@
 package io.github.kijuky.jade.pekko.security
 
-import io.github.kijuky.jade.pekko.Endpoint
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.Performative
+import io.github.kijuky.jade.common.model.UserName
+import io.github.kijuky.jade.common.security.Credentials
+import io.github.kijuky.jade.common.security.Login
+import io.github.kijuky.jade.common.security.Policy
+import io.github.kijuky.jade.common.security.Transport
 import io.github.kijuky.jade.pekko.PekkoPlatform
 import io.github.kijuky.jade.pekko.TestClock.given
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.Performative
-import io.github.kijuky.jade.pekko.model.UserName
-import io.github.kijuky.jade.pekko.security.Credentials
-import io.github.kijuky.jade.pekko.security.Login
-import io.github.kijuky.jade.pekko.security.Policy
-import io.github.kijuky.jade.pekko.security.Transport
 
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit

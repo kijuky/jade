@@ -3,14 +3,14 @@
 
 package io.github.kijuky.jade.pekko.jicp.main
 
-import io.github.kijuky.jade.pekko.Host
-import io.github.kijuky.jade.pekko.jicp.codec.MessageCodecs
-import io.github.kijuky.jade.pekko.jicp.protocol.ContainerId
-import io.github.kijuky.jade.pekko.jicp.protocol.MessagingRequest
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
+import io.github.kijuky.jade.common.Host
+import io.github.kijuky.jade.common.jicp.codec.MessageCodecs
+import io.github.kijuky.jade.common.jicp.protocol.ContainerId
+import io.github.kijuky.jade.common.jicp.protocol.MessagingRequest
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.pekko.jicp.registry.ContainerRegistry
 import io.github.kijuky.jade.pekko.local.LocalAgents
-import io.github.kijuky.jade.pekko.model.ContainerName
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future

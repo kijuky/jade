@@ -3,20 +3,20 @@
 
 package io.github.kijuky.jade.pekko.jicp.registry
 
-import io.github.kijuky.jade.pekko.jicp.protocol.Command
-import io.github.kijuky.jade.pekko.jicp.protocol.HorizontalCommand
-import io.github.kijuky.jade.pekko.jicp.protocol.MtpDescriptor
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeCommand
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeService
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
-import io.github.kijuky.jade.pekko.jicp.protocol.Verb
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.ClassName
-import io.github.kijuky.jade.pekko.model.NodeId
-import io.github.kijuky.jade.pekko.model.TransportAddress
-import io.github.kijuky.jade.pekko.model.UserName
-import io.github.kijuky.jade.pekko.security.serialization.SecurityObjects
+import io.github.kijuky.jade.common.jicp.protocol.Command
+import io.github.kijuky.jade.common.jicp.protocol.HorizontalCommand
+import io.github.kijuky.jade.common.jicp.protocol.MtpDescriptor
+import io.github.kijuky.jade.common.jicp.protocol.NodeCommand
+import io.github.kijuky.jade.common.jicp.protocol.NodeService
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.ClassName
+import io.github.kijuky.jade.common.model.NodeId
+import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.common.model.UserName
+import io.github.kijuky.jade.common.security.serialization.SecurityObjects
 import scodec.bits.ByteVector
 
 /** JADE のコンテナー間の命令と、ノードの説明を作ります。 */

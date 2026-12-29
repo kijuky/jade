@@ -3,12 +3,15 @@
 
 package io.github.kijuky.jade.pekko.jicp.codec
 
-import io.github.kijuky.jade.pekko.Endpoint
-import io.github.kijuky.jade.pekko.Port
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.jicp.codec.JicpPacket
+import io.github.kijuky.jade.common.jicp.codec.PacketType
+import io.github.kijuky.jade.common.jicp.codec.ValueCodecs
+import io.github.kijuky.jade.common.jicp.protocol.Command
+import io.github.kijuky.jade.common.jicp.protocol.NodeRef
 import io.github.kijuky.jade.pekko.Security
 import io.github.kijuky.jade.pekko.assembly.Scope
-import io.github.kijuky.jade.pekko.jicp.protocol.Command
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeRef
 import org.apache.pekko.stream.IgnoreComplete
 import org.apache.pekko.stream.KillSwitches
 import org.apache.pekko.stream.Materializer
@@ -69,10 +72,10 @@ private[pekko] final class JicpTransport private (
       })
     // 送る側を閉じると相手が接続を切るので、応答を受け取るまで開けておきます
     Source
-      .single(request.encode)
+      .single(request.frame)
       .concat(Source.never[ByteString])
       .via(connection)
-      .via(JicpPacket.framing)
+      .via(framing)
       .completionTimeout(30.seconds)
       .runWith(Sink.head)
       .map(reply => {
@@ -128,7 +131,7 @@ private[pekko] object JicpTransport {
       handle: Command => Future[Command],
       onError: String => Unit
   )(using ExecutionContext): Flow[ByteString, ByteString, ?] =
-    JicpPacket.framing
+    framing
       .mapAsync(1)(reply(_, handle, onError))
       .viaMat(connections.flow)(Keep.right)
       .recover(error => {
@@ -155,7 +158,7 @@ private[pekko] object JicpTransport {
         val reason = error.toString.getBytes(StandardCharsets.ISO_8859_1)
         JicpPacket(PacketType.Error, 0, reason)
       })
-      .map(_.encode)
+      .map(_.frame)
 
   private def encode(command: Command): Array[Byte] =
     ValueCodecs.command.encode(command).require.toByteArray

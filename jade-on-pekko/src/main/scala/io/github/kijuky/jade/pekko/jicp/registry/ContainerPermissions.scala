@@ -3,12 +3,12 @@
 
 package io.github.kijuky.jade.pekko.jicp.registry
 
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.UserName
+import io.github.kijuky.jade.common.security.Access
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
-import io.github.kijuky.jade.pekko.jicp.protocol.Verb
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.UserName
-import io.github.kijuky.jade.pekko.security.Access
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future

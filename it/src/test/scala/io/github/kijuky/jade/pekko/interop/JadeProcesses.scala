@@ -1,6 +1,6 @@
 package io.github.kijuky.jade.pekko.interop
 
-import io.github.kijuky.jade.pekko.Port
+import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
 import io.github.kijuky.jade.scaladsl.*
 import jade.core.Agent

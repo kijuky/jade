@@ -1,13 +1,13 @@
 package io.github.kijuky.jade.pekko.local
 
-import io.github.kijuky.jade.pekko.jicp.protocol.ContainerId
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.ClassName
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.TransportAddress
-import io.github.kijuky.jade.pekko.model.UserName
-import io.github.kijuky.jade.pekko.security.Access
+import io.github.kijuky.jade.common.jicp.protocol.ContainerId
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.ClassName
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.common.model.UserName
+import io.github.kijuky.jade.common.security.Access
 
 import scala.concurrent.Future
 

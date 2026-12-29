@@ -1,16 +1,16 @@
 package io.github.kijuky.jade.pekko.ams.observation
 
-import io.github.kijuky.jade.pekko.acl.AclCodec
-import io.github.kijuky.jade.pekko.acl.AgentIdentifier
-import io.github.kijuky.jade.pekko.acl.Expression
+import io.github.kijuky.jade.common.acl.AclCodec
+import io.github.kijuky.jade.common.acl.AgentIdentifier
+import io.github.kijuky.jade.common.acl.Expression
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.ConversationId
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.pekko.local.Observation
 import io.github.kijuky.jade.pekko.local.PlatformEvent
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.AgentName
-import io.github.kijuky.jade.pekko.model.ConversationId
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.PlatformName
 
 /** Sniffer と Introspector が、このコンテナーのどのエージェントを見ているかと、道具への知らせです。
   *

@@ -1,17 +1,17 @@
 package io.github.kijuky.jade.pekko.cluster
 
-import io.github.kijuky.jade.pekko.Endpoint
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.pekko.PekkoAgent
 import io.github.kijuky.jade.pekko.PekkoPlatform
-import io.github.kijuky.jade.pekko.Port
 import io.github.kijuky.jade.pekko.Security
 import io.github.kijuky.jade.pekko.df.AgentDescription
 import io.github.kijuky.jade.pekko.df.DfCodec
 import io.github.kijuky.jade.pekko.df.Operation
 import io.github.kijuky.jade.pekko.df.Service
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.Performative
 import org.apache.pekko.actor.typed.scaladsl.Behaviors
 
 import java.net.ServerSocket
@@ -29,7 +29,7 @@ import scala.util.Success
 import scala.util.Try
 
 /** プラットフォームを動かすテストで使う道具です。 */
-private[pekko] object ContainerTools {
+private[jade] object ContainerTools {
 
   def await[A](future: Future[A]): A =
     Await.result(future, 30.seconds)

@@ -1,7 +1,7 @@
 package io.github.kijuky.jade.pekko.interop.agents
 
+import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.pekko.interop.JadeRequests
-import io.github.kijuky.jade.pekko.model.ContainerName
 import jade.content.AgentAction
 import jade.content.lang.sl.SLCodec
 import jade.content.onto.basic.Action

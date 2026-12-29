@@ -1,8 +1,12 @@
 package io.github.kijuky.jade.pekko.interop
 
+import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.Performative
+import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.pekko.PekkoAgent
 import io.github.kijuky.jade.pekko.PekkoPlatform
-import io.github.kijuky.jade.pekko.Port
 import io.github.kijuky.jade.pekko.TestClock.given
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
 import io.github.kijuky.jade.pekko.interop.JadeProcesses
@@ -11,10 +15,6 @@ import io.github.kijuky.jade.pekko.interop.agents.JadeControllerAgent
 import io.github.kijuky.jade.pekko.interop.agents.JadeOperatorAgent
 import io.github.kijuky.jade.pekko.interop.agents.JadeSnifferAgent
 import io.github.kijuky.jade.pekko.interop.agents.JadeWatcherAgent
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.Performative
-import io.github.kijuky.jade.pekko.model.PlatformName
 import org.apache.pekko.actor.typed.scaladsl.Behaviors
 
 import java.util.concurrent.TimeUnit

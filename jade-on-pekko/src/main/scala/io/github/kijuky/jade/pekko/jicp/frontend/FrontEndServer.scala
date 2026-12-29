@@ -3,8 +3,8 @@
 
 package io.github.kijuky.jade.pekko.jicp.frontend
 
-import io.github.kijuky.jade.pekko.Endpoint
-import io.github.kijuky.jade.pekko.Port
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.pekko.Security
 import io.github.kijuky.jade.pekko.assembly.Scope
 import org.apache.pekko.actor.typed.ActorSystem

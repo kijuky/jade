@@ -1,8 +1,8 @@
 package io.github.kijuky.jade.pekko.df
 
+import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.pekko.df.federation.Federation
 import io.github.kijuky.jade.pekko.df.federation.Iterations
-import io.github.kijuky.jade.pekko.model.AclMessage
 
 import java.time.Duration
 

@@ -3,11 +3,13 @@
 
 package io.github.kijuky.jade.pekko.jicp.frontend
 
-import io.github.kijuky.jade.pekko.Host
-import io.github.kijuky.jade.pekko.jicp.codec.JicpPacket
-import io.github.kijuky.jade.pekko.jicp.codec.PacketType
-import io.github.kijuky.jade.pekko.model.MediatorId
-import io.github.kijuky.jade.pekko.model.SessionId
+import io.github.kijuky.jade.common.Host
+import io.github.kijuky.jade.common.jicp.codec.JicpPacket
+import io.github.kijuky.jade.common.jicp.codec.PacketType
+import io.github.kijuky.jade.common.model.MediatorId
+import io.github.kijuky.jade.common.model.SessionId
+import io.github.kijuky.jade.pekko.jicp.codec.frame
+import io.github.kijuky.jade.pekko.jicp.codec.framing
 import org.apache.pekko.actor.typed.ActorSystem
 import org.apache.pekko.stream.scaladsl.Flow
 import org.apache.pekko.stream.scaladsl.Sink
@@ -73,7 +75,7 @@ private[jicp] final class FrontEndFlows(
         Flow[JicpPacket]
           .mapAsync(1)(serve(id, _))
           .mapConcat(_.toList)
-          .prepend(Source.single(response(HandshakeSession, text).encode))
+          .prepend(Source.single(response(HandshakeSession, text).frame))
       })
     )
 
@@ -81,7 +83,7 @@ private[jicp] final class FrontEndFlows(
       request: JicpPacket
   ): Flow[JicpPacket, ByteString, ?] = {
     val id = request.recipient.getOrElse(MediatorId(""))
-    val ack = response(HandshakeSession, host.value).encode
+    val ack = response(HandshakeSession, host.value).frame
     sessions
       .get(id)
       .fold(
@@ -93,7 +95,7 @@ private[jicp] final class FrontEndFlows(
               PacketType.Error,
               0,
               NotFound.getBytes(StandardCharsets.ISO_8859_1)
-            ).encode
+            ).frame
           )
         )
       )(session => {
@@ -111,7 +113,7 @@ private[jicp] final class FrontEndFlows(
   }
 
   val flow: Flow[ByteString, ByteString, ?] =
-    JicpPacket.framing
+    framing
       .prefixAndTail(1)
       .flatMapConcat((first, rest) => {
         first.headOption.fold(Source.empty[ByteString])(request => {
@@ -143,7 +145,7 @@ private[jicp] final class FrontEndFlows(
   ): Future[Option[ByteString]] = {
     def reply(data: Array[Byte]) =
       Some(
-        JicpPacket(PacketType.Response, 0, data, request.session, None).encode
+        JicpPacket(PacketType.Response, 0, data, request.session, None).frame
       )
     if ((request.info & JicpPacket.Terminated) != 0) {
       sessions.end(id)

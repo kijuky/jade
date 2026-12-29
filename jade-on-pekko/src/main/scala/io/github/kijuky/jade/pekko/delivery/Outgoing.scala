@@ -1,11 +1,11 @@
 package io.github.kijuky.jade.pekko.delivery
 
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.security.crypto.Keyring
+import io.github.kijuky.jade.common.security.crypto.Protection
 import io.github.kijuky.jade.pekko.local.IntraPlatform
 import io.github.kijuky.jade.pekko.local.LocalDirectory
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.security.crypto.Keyring
-import io.github.kijuky.jade.pekko.security.crypto.Protection
 
 import java.security.PublicKey
 import java.util.concurrent.atomic.AtomicReference

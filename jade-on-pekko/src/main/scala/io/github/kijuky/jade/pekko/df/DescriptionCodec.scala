@@ -1,9 +1,9 @@
 package io.github.kijuky.jade.pekko.df
 
-import io.github.kijuky.jade.pekko.acl.AgentIdentifier
-import io.github.kijuky.jade.pekko.acl.Expression
-import io.github.kijuky.jade.pekko.acl.FipaDate
-import io.github.kijuky.jade.pekko.acl.ManagementContent
+import io.github.kijuky.jade.common.acl.AgentIdentifier
+import io.github.kijuky.jade.common.acl.Expression
+import io.github.kijuky.jade.common.acl.FipaDate
+import io.github.kijuky.jade.common.acl.ManagementContent
 
 /** `df-agent-description` の読み書きです。 */
 private[df] object DescriptionCodec {

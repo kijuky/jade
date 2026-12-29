@@ -3,11 +3,11 @@
 
 package io.github.kijuky.jade.pekko.jicp.frontend
 
-import io.github.kijuky.jade.pekko.jicp.codec.LeapAcl
-import io.github.kijuky.jade.pekko.jicp.codec.LeapAgent
-import io.github.kijuky.jade.pekko.jicp.codec.Wire
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
+import io.github.kijuky.jade.common.jicp.codec.LeapAcl
+import io.github.kijuky.jade.common.jicp.codec.LeapAgent
+import io.github.kijuky.jade.common.jicp.codec.Wire
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
 import scodec.Attempt
 import scodec.Codec
 import scodec.bits.BitVector

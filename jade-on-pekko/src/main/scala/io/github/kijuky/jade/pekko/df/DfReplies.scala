@@ -1,8 +1,8 @@
 package io.github.kijuky.jade.pekko.df
 
-import io.github.kijuky.jade.pekko.acl.ManagementContent
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.Performative
+import io.github.kijuky.jade.common.acl.ManagementContent
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.Performative
 
 /** DF が依頼を断る返事です。 */
 private[df] object DfReplies {

@@ -3,21 +3,21 @@
 
 package io.github.kijuky.jade.pekko.jicp.registry
 
-import io.github.kijuky.jade.pekko.jicp.protocol.Command
-import io.github.kijuky.jade.pekko.jicp.protocol.JadeException
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeRef
-import io.github.kijuky.jade.pekko.jicp.protocol.NodeService
-import io.github.kijuky.jade.pekko.jicp.protocol.PlatformCommand
-import io.github.kijuky.jade.pekko.jicp.protocol.Value
+import io.github.kijuky.jade.common.jicp.protocol.Command
+import io.github.kijuky.jade.common.jicp.protocol.JadeException
+import io.github.kijuky.jade.common.jicp.protocol.NodeRef
+import io.github.kijuky.jade.common.jicp.protocol.NodeService
+import io.github.kijuky.jade.common.jicp.protocol.PlatformCommand
+import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.model.ContainerName
+import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.common.model.UserName
 import io.github.kijuky.jade.pekko.jicp.replication.Recovery
 import io.github.kijuky.jade.pekko.jicp.replication.Replicas
 import io.github.kijuky.jade.pekko.local.LocalAgents
 import io.github.kijuky.jade.pekko.local.PlatformEvent
 import io.github.kijuky.jade.pekko.local.Registration
-import io.github.kijuky.jade.pekko.model.ContainerName
-import io.github.kijuky.jade.pekko.model.PlatformName
-import io.github.kijuky.jade.pekko.model.TransportAddress
-import io.github.kijuky.jade.pekko.model.UserName
 import io.github.kijuky.jade.pekko.security.Guard
 
 import scala.concurrent.ExecutionContext

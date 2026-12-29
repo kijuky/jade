@@ -1,10 +1,10 @@
 package io.github.kijuky.jade.pekko.ams
 
-import io.github.kijuky.jade.pekko.acl.AgentIdentifier
-import io.github.kijuky.jade.pekko.acl.Expression
-import io.github.kijuky.jade.pekko.acl.ManagementContent
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.TransportAddress
+import io.github.kijuky.jade.common.acl.AgentIdentifier
+import io.github.kijuky.jade.common.acl.Expression
+import io.github.kijuky.jade.common.acl.ManagementContent
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.TransportAddress
 
 /** AMS の名簿の 1 件（ams-agent-description）です。空の文字列は、指定が無いことを表します。 */
 private[ams] final case class AmsDescription(

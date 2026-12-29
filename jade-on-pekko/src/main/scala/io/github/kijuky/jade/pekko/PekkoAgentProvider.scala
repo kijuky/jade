@@ -1,6 +1,6 @@
 package io.github.kijuky.jade.pekko
 
-import io.github.kijuky.jade.pekko.model.ClassName
+import io.github.kijuky.jade.common.model.ClassName
 
 import scala.util.Try
 

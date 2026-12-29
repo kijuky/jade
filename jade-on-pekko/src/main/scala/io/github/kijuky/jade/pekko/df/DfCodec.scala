@@ -1,12 +1,12 @@
 package io.github.kijuky.jade.pekko.df
 
-import io.github.kijuky.jade.pekko.acl.AgentIdentifier
-import io.github.kijuky.jade.pekko.acl.Expression
-import io.github.kijuky.jade.pekko.acl.ManagementContent
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.AgentId
-import io.github.kijuky.jade.pekko.model.ConversationId
-import io.github.kijuky.jade.pekko.model.Performative
+import io.github.kijuky.jade.common.acl.AgentIdentifier
+import io.github.kijuky.jade.common.acl.Expression
+import io.github.kijuky.jade.common.acl.ManagementContent
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.ConversationId
+import io.github.kijuky.jade.common.model.Performative
 
 /** DF とやり取りする内容（FIPA-SL の、FIPA-Agent-Management オントロジー）の読み書きです。 */
 object DfCodec {

@@ -1,15 +1,15 @@
 package io.github.kijuky.jade.pekko.ams
 
-import io.github.kijuky.jade.pekko.acl.AgentIdentifier
-import io.github.kijuky.jade.pekko.acl.Expression
-import io.github.kijuky.jade.pekko.acl.ManagementContent
+import io.github.kijuky.jade.common.acl.AgentIdentifier
+import io.github.kijuky.jade.common.acl.Expression
+import io.github.kijuky.jade.common.acl.ManagementContent
+import io.github.kijuky.jade.common.jicp.protocol.ContainerId
+import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.pekko.ams.observation.AgentObserving
 import io.github.kijuky.jade.pekko.ams.observation.Introspection
-import io.github.kijuky.jade.pekko.jicp.protocol.ContainerId
 import io.github.kijuky.jade.pekko.local.AgentControl
-import io.github.kijuky.jade.pekko.model.AclMessage
-import io.github.kijuky.jade.pekko.model.LocalName
-import io.github.kijuky.jade.pekko.model.Performative
 import io.github.kijuky.jade.pekko.security.Guard
 
 import scala.concurrent.ExecutionContext
