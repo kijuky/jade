@@ -1,8 +1,8 @@
 package io.github.kijuky.jade.pekko.ams.observation
 
+import io.github.kijuky.jade.common.local.Observation
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.pekko.ams.AgentPlacement
-import io.github.kijuky.jade.pekko.local.Observation
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future

@@ -62,7 +62,7 @@ class ZioPlatformSuite extends munit.FunSuite {
         _ <- platform.spawn(LocalName("echo"), ZioTesting.echo("a"))
         taken <- platform.spawn(LocalName("ECHO"), ZioTesting.echo("b")).either
         killed <- platform.kill(LocalName("echo"))
-        _ <- platform.agentNames.repeatUntil(_.isEmpty)
+        _ <- platform.agentNames.repeatUntil(!_.contains("echo"))
         again <- platform.spawn(LocalName("echo"), ZioTesting.echo("c"))
       } yield (taken.isLeft, killed, again.name))
     assertEquals(names, (true, true, "echo@zio"))

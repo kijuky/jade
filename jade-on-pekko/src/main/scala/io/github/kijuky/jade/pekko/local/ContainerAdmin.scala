@@ -1,6 +1,7 @@
 package io.github.kijuky.jade.pekko.local
 
 import io.github.kijuky.jade.common.jicp.protocol.ContainerId
+import io.github.kijuky.jade.common.local.Observation
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ClassName
 import io.github.kijuky.jade.common.model.ContainerName

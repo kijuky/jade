@@ -1,19 +1,19 @@
-package io.github.kijuky.jade.pekko.df.federation
+package io.github.kijuky.jade.common.df.federation
 
+import io.github.kijuky.jade.common.df.AgentDescription
+import io.github.kijuky.jade.common.df.DfCodec
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
 import io.github.kijuky.jade.common.model.ConversationId
 import io.github.kijuky.jade.common.model.Performative
-import io.github.kijuky.jade.pekko.df.AgentDescription
-import io.github.kijuky.jade.pekko.df.DfCodec
 
 /** 連合している DF にまたがる検索の、途中の状態です。
   *
   * @param pending 子の DF に尋ねた会話の ID から、返事を待っている検索を引きます
   * @param served これまでに引き受けた search-id です。同じ検索が輪になって戻るのを断ります
   */
-private[df] final case class Federation(
+private[jade] final case class Federation(
     pending: Map[String, Federation.Pending],
     served: Seq[String]
 ) {
@@ -58,7 +58,7 @@ private[df] final case class Federation(
     (copy(pending = pending.removed(conversation)), Some(search.reply))
 }
 
-private[df] object Federation {
+private[jade] object Federation {
   val Empty: Federation = Federation(Map.empty, Nil)
 
   /** 返事を待っている検索です。

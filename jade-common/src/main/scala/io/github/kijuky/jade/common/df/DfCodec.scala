@@ -1,4 +1,4 @@
-package io.github.kijuky.jade.pekko.df
+package io.github.kijuky.jade.common.df
 
 import io.github.kijuky.jade.common.acl.AgentIdentifier
 import io.github.kijuky.jade.common.acl.Expression
@@ -48,7 +48,7 @@ object DfCodec {
   }
 
   /** 連合している DF に、検索を引き継ぐ依頼の内容です。 */
-  private[df] def delegation(
+  private[jade] def delegation(
       df: AgentId,
       description: AgentDescription,
       maxResults: Int,
@@ -116,7 +116,7 @@ object DfCodec {
     ManagementContent.result(request.action, found.map(DescriptionCodec.write))
 
   /** 購読の通知の内容です。`iota` は、購読の依頼に書かれた式です。 */
-  private[df] def notification(
+  private[jade] def notification(
       iota: Expression,
       found: Seq[AgentDescription]
   ): String = {
@@ -127,7 +127,7 @@ object DfCodec {
   }
 
   /** 購読の依頼 `((iota ?x (result (action df (search 条件 ...)) ?x)))` を読みます。 */
-  private[df] def readSubscription(
+  private[jade] def readSubscription(
       content: String
   ): Either[String, (Expression, AgentDescription)] =
     Expression.parse(content).flatMap {

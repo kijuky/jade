@@ -1,13 +1,20 @@
 package io.github.kijuky.jade.zio
 
 import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.ams.AmsRegistry
+import io.github.kijuky.jade.common.jicp.protocol.ContainerId
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
+import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.zio.agents.AgentControl
+import io.github.kijuky.jade.zio.agents.Directory
+import io.github.kijuky.jade.zio.agents.Management
 import io.github.kijuky.jade.zio.delivery.Outboxes
 import io.github.kijuky.jade.zio.delivery.Router
 import io.github.kijuky.jade.zio.mtp.HttpPost
@@ -37,6 +44,10 @@ final class ZioPlatform private (
   /** `localName` で `agent` を起動します。名前が使われていれば失敗します。 */
   def spawn(localName: LocalName, agent: ZioAgent): Task[AgentId] =
     for {
+      _ <-
+        ZIO.when(localName.isEmpty)(
+          ZIO.fail(IllegalArgumentException("the agent name is empty"))
+        )
       mailbox <- Mailbox.make
       stop <- Promise.make[Nothing, Unit]
       resident = Resident(mailbox, stop)
@@ -65,6 +76,29 @@ final class ZioPlatform private (
   /** 動いているエージェントの名前です。 */
   def agentNames: UIO[Seq[String]] =
     residents.names
+
+  // AMS と DF を起動します。DF の検索は 100 件までです
+  private def spawnServices(host: Host): Task[Unit] = {
+    val control =
+      new AgentControl {
+        val container: ContainerId = ContainerId(ContainerName.Main, host)
+        def id(name: LocalName): AgentId =
+          AgentId(s"$name@${ZioPlatform.this.name}")
+        def names: UIO[Seq[String]] = agentNames
+        def spawn(name: LocalName, agent: ZioAgent): Task[AgentId] =
+          ZioPlatform.this.spawn(name, agent)
+        def kill(name: LocalName): UIO[Boolean] = ZioPlatform.this.kill(name)
+      }
+    val registry =
+      AmsRegistry(
+        name,
+        addresses.headOption.getOrElse(TransportAddress("")),
+        (_, _, _) => true
+      )
+    val ams = Management(registry, control, getClass.getClassLoader)
+    spawn(LocalName(AgentName.Ams), ams.agent) *>
+      spawn(Directory.localName, Directory.agent(100)).unit
+  }
 
   /** エージェントの外から送ります。送り主は、メッセージに書いたままです。 */
   def send(message: AclMessage): UIO[Unit] =
@@ -99,11 +133,12 @@ object ZioPlatform {
         )
       platform <- assemble(name, Seq(address), security)
       _ <- routed.succeed(platform.router)
+      _ <- platform.spawnServices(at.host)
     } yield platform
 
   /** 待ち受けないプラットフォームです。ほかのプラットフォームへは送れますが、受け取れません。同じ JVM の中だけで使うときや、テストに使います。 */
-  def local(name: PlatformName): ZIO[Scope, Nothing, ZioPlatform] =
-    assemble(name, Nil, Security.none)
+  def local(name: PlatformName): ZIO[Scope, Throwable, ZioPlatform] =
+    assemble(name, Nil, Security.none).tap(_.spawnServices(Host.Loopback))
 
   // 後から足した終了処理が先に動くので、エージェントは待ち受けより先に止まります
   private def assemble(

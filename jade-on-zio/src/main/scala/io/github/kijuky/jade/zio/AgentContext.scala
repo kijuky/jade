@@ -44,4 +44,8 @@ final class AgentContext private[zio] (
       send(message.copy(replyWith = replyWith)) *>
         receive(MessageTemplate.inReplyTo(replyWith), within)
     })
+
+  /** 自分のメールボックスに入れます。時間切れの知らせなど、自分あての知らせに使います。 */
+  private[zio] def remind(message: AclMessage): UIO[Unit] =
+    mailbox.offer(message)
 }

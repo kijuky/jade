@@ -1,4 +1,4 @@
-package io.github.kijuky.jade.pekko.df
+package io.github.kijuky.jade.common.df
 
 import io.github.kijuky.jade.common.model.AgentId
 
@@ -76,7 +76,7 @@ final case class AgentDescription(
       Matching.all(ontologies, template.ontologies) &&
       template.services.forall(wanted => services.exists(_.matches(wanted)))
 
-  private[df] def isExpired(now: Instant): Boolean =
+  private[jade] def isExpired(now: Instant): Boolean =
     leaseTime.exists(_.isBefore(now))
 }
 

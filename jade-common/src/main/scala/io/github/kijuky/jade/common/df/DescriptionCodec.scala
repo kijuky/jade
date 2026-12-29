@@ -1,4 +1,4 @@
-package io.github.kijuky.jade.pekko.df
+package io.github.kijuky.jade.common.df
 
 import io.github.kijuky.jade.common.acl.AgentIdentifier
 import io.github.kijuky.jade.common.acl.Expression
@@ -6,7 +6,7 @@ import io.github.kijuky.jade.common.acl.FipaDate
 import io.github.kijuky.jade.common.acl.ManagementContent
 
 /** `df-agent-description` の読み書きです。 */
-private[df] object DescriptionCodec {
+private[jade] object DescriptionCodec {
 
   def write(description: AgentDescription): Expression = {
     val values =

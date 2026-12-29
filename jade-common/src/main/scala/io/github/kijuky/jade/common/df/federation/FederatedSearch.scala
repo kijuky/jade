@@ -1,25 +1,24 @@
-package io.github.kijuky.jade.pekko.df.federation
+package io.github.kijuky.jade.common.df.federation
 
+import io.github.kijuky.jade.common.df.AgentDescription
+import io.github.kijuky.jade.common.df.Catalog
+import io.github.kijuky.jade.common.df.DfCodec
+import io.github.kijuky.jade.common.df.DfReplies
+import io.github.kijuky.jade.common.df.DfState
+import io.github.kijuky.jade.common.df.Outcome
+import io.github.kijuky.jade.common.df.Service
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ConversationId
 import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.common.model.ReplyId
-import io.github.kijuky.jade.pekko.AgentContext
-import io.github.kijuky.jade.pekko.df.AgentDescription
-import io.github.kijuky.jade.pekko.df.Catalog
-import io.github.kijuky.jade.pekko.df.DfCodec
-import io.github.kijuky.jade.pekko.df.DfReplies
-import io.github.kijuky.jade.pekko.df.DfState
-import io.github.kijuky.jade.pekko.df.Outcome
-import io.github.kijuky.jade.pekko.df.Service
 
 import java.time.Clock
 import java.time.Duration
 import java.util.UUID
 
 /** DF の検索です。指定の深さまで、子の DF にも尋ねます。 */
-private[df] object FederatedSearch {
+private[jade] object FederatedSearch {
 
   /** 子の DF の返事を待つ上限です。依頼の reply-by がこれより早ければ、そちらを使います。 */
   private val Patience = Duration.ofMinutes(5)
@@ -45,7 +44,7 @@ private[df] object FederatedSearch {
 
   def search(
       state: DfState,
-      context: AgentContext,
+      self: AgentId,
       message: AclMessage,
       request: DfCodec.Request,
       limit: Int
@@ -66,7 +65,7 @@ private[df] object FederatedSearch {
       val depth = request.maxDepth.getOrElse(0)
       val children =
         if (found.size < wanted && depth > 0) {
-          federated(state.catalog, context.id)
+          federated(state.catalog, self)
         } else Nil
       if (children.isEmpty) {
         val result = DfCodec.result(request, found)

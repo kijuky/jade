@@ -1,6 +1,10 @@
 package io.github.kijuky.jade.pekko.interop
 
 import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.df.AgentDescription
+import io.github.kijuky.jade.common.df.DfCodec
+import io.github.kijuky.jade.common.df.Operation
+import io.github.kijuky.jade.common.df.Service
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.LocalName
@@ -12,10 +16,6 @@ import io.github.kijuky.jade.pekko.PekkoPlatform
 import io.github.kijuky.jade.pekko.TestClock.given
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
 import io.github.kijuky.jade.pekko.cluster.JadeTools
-import io.github.kijuky.jade.pekko.df.AgentDescription
-import io.github.kijuky.jade.pekko.df.DfCodec
-import io.github.kijuky.jade.pekko.df.Operation
-import io.github.kijuky.jade.pekko.df.Service
 import io.github.kijuky.jade.pekko.interop.agents.JadeFederationAgent
 import io.github.kijuky.jade.scaladsl.*
 import io.github.kijuky.jade.scaladsl.Performative as JadePerformative

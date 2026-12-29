@@ -1,4 +1,4 @@
-package io.github.kijuky.jade.pekko.df
+package io.github.kijuky.jade.common.df
 
 /** DF への依頼の種類です。`wireName` は内容に書く名前です。 */
 enum Operation(val wireName: String) {

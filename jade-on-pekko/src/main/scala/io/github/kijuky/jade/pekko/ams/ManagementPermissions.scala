@@ -1,5 +1,6 @@
 package io.github.kijuky.jade.pekko.ams
 
+import io.github.kijuky.jade.common.ams.ManagementRequest
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName

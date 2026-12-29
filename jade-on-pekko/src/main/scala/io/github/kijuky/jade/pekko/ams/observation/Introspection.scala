@@ -2,6 +2,7 @@ package io.github.kijuky.jade.pekko.ams.observation
 
 import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.acl.Expression
+import io.github.kijuky.jade.common.local.Observation
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
@@ -10,7 +11,6 @@ import io.github.kijuky.jade.common.model.ConversationId
 import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.pekko.assembly.Scope
-import io.github.kijuky.jade.pekko.local.Observation
 import io.github.kijuky.jade.pekko.local.PlatformEvent
 import org.apache.pekko.actor.typed.Behavior
 import org.apache.pekko.actor.typed.scaladsl.Behaviors

@@ -1,4 +1,4 @@
-package io.github.kijuky.jade.pekko.df
+package io.github.kijuky.jade.common.df
 
 import io.github.kijuky.jade.common.acl.Expression
 

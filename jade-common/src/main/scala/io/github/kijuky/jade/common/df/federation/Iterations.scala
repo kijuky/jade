@@ -1,16 +1,16 @@
-package io.github.kijuky.jade.pekko.df.federation
+package io.github.kijuky.jade.common.df.federation
 
+import io.github.kijuky.jade.common.df.AgentDescription
+import io.github.kijuky.jade.common.df.DfCodec
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentName
 import io.github.kijuky.jade.common.model.Performative
-import io.github.kijuky.jade.pekko.df.AgentDescription
-import io.github.kijuky.jade.pekko.df.DfCodec
 
 /** iterated-fipa-request で少しずつ返している検索の、残りです。
   *
   * 依頼のたびに次の分を返し、尽きたら会話の終わりの印を付けます。JADE と同じです。
   */
-private[df] final case class Iterations(
+private[jade] final case class Iterations(
     remaining: Map[(String, String), Seq[AgentDescription]]
 ) {
 
@@ -36,7 +36,7 @@ private[df] final case class Iterations(
     Iterations(remaining.removed(Iterations.id(message)))
 }
 
-private[df] object Iterations {
+private[jade] object Iterations {
   val Protocol = "iterated-fipa-request"
 
   // JADE が、会話を終えたことを知らせる項目です

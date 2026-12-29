@@ -9,6 +9,7 @@ import io.github.kijuky.jade.common.jicp.protocol.ContainerId
 import io.github.kijuky.jade.common.jicp.protocol.NodeRef
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.local.Observation
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ClassName
 import io.github.kijuky.jade.common.model.ContainerName
@@ -18,7 +19,6 @@ import io.github.kijuky.jade.common.model.UserName
 import io.github.kijuky.jade.common.security.Access
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
 import io.github.kijuky.jade.pekko.local.ContainerAdmin
-import io.github.kijuky.jade.pekko.local.Observation
 import org.apache.pekko.actor.typed.ActorSystem
 import scodec.bits.ByteVector
 

@@ -1,4 +1,4 @@
-package io.github.kijuky.jade.pekko.df
+package io.github.kijuky.jade.common.df
 
 import io.github.kijuky.jade.common.acl.Expression
 import io.github.kijuky.jade.common.model.AclMessage
@@ -9,7 +9,7 @@ import io.github.kijuky.jade.common.model.Performative
 import java.time.Clock
 
 /** DF が持つ、登録された説明と購読です。変更のたびに、条件に合う購読者への通知を返します。 */
-private[df] final case class Catalog(
+private[jade] final case class Catalog(
     entries: Map[String, AgentDescription],
     subscriptions: Map[(String, String), Catalog.Subscription]
 )(using clock: Clock) {
@@ -84,7 +84,7 @@ private[df] final case class Catalog(
   }
 }
 
-private[df] object Catalog {
+private[jade] object Catalog {
   private type Answer = Either[String, (Catalog, Seq[AclMessage])]
 
   def apply()(using Clock): Catalog =

@@ -2,6 +2,10 @@ package io.github.kijuky.jade.pekko.df
 
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.df.AgentDescription
+import io.github.kijuky.jade.common.df.DfCodec
+import io.github.kijuky.jade.common.df.Operation
+import io.github.kijuky.jade.common.df.Service
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.Performative

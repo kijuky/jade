@@ -3,6 +3,8 @@ package io.github.kijuky.jade.pekko.ams
 import io.github.kijuky.jade.common.acl.AgentIdentifier
 import io.github.kijuky.jade.common.acl.Expression
 import io.github.kijuky.jade.common.acl.ManagementContent
+import io.github.kijuky.jade.common.ams.AmsCodec
+import io.github.kijuky.jade.common.ams.ManagementRequest
 import io.github.kijuky.jade.common.jicp.protocol.ContainerId
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.LocalName
@@ -84,21 +86,9 @@ private[pekko] final class JadeManagement(
         } else {
           perform(content, request)
             .recover(_ => None)
-            .map(reply(message, content, _))
+            .map(ManagementRequest.reply(message, content, _))
         }
       })
-
-  private def reply(
-      message: AclMessage,
-      request: ManagementContent.Request,
-      content: Option[String]
-  ): AclMessage =
-    content.fold(
-      message.reply(
-        Performative.Failure,
-        ManagementContent.error(request.action, "internal-error")
-      )
-    )(message.reply(Performative.Inform, _))
 
   // 操作に失敗したら、中身が `None` になります
   private def perform(
@@ -111,15 +101,15 @@ private[pekko] final class JadeManagement(
       Some(ManagementContent.result(content.action, items))
     request match {
       case ManagementRequest.QueryLocations =>
-        placement.containers.map(all => found(all.map(write)))
+        placement.containers.map(all => found(all.map(AmsCodec.container)))
       case ManagementRequest.QueryAgentsOn(container) =>
         placement
           .agentsOn(container)
           .map(_.flatMap(names => found(names.map(identifier))))
       case ManagementRequest.WhereIs(name) =>
-        placement
-          .containerOf(name)
-          .map(_.map(id => ManagementContent.value(content.action, write(id))))
+        def located(id: ContainerId) =
+          ManagementContent.value(content.action, AmsCodec.container(id))
+        placement.containerOf(name).map(_.map(located))
       case ManagementRequest.Create(container, name, className, arguments) =>
         done(lifecycle.create(container, name, className, arguments))
       case ManagementRequest.Kill(name) => done(lifecycle.kill(name))
@@ -141,15 +131,4 @@ private[pekko] final class JadeManagement(
 
   private def identifier(name: LocalName): Expression =
     AgentIdentifier.write(placement.id(name))
-
-  private def write(container: ContainerId): Expression =
-    Expression.list(
-      "container-ID",
-      Expression.slots(
-        Map(
-          ":name" -> Expression.Atom(container.name),
-          ":address" -> Expression.Atom(container.address.value)
-        )
-      )
-    )
 }

@@ -1,11 +1,11 @@
-package io.github.kijuky.jade.pekko.df
+package io.github.kijuky.jade.common.df
 
 import io.github.kijuky.jade.common.acl.ManagementContent
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.Performative
 
 /** DF が依頼を断る返事です。 */
-private[df] object DfReplies {
+private[jade] object DfReplies {
 
   def failure(
       message: AclMessage,

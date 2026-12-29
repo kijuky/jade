@@ -1,19 +1,21 @@
-package io.github.kijuky.jade.pekko.ams
+package io.github.kijuky.jade.common.ams
 
 import io.github.kijuky.jade.common.acl.AgentIdentifier
 import io.github.kijuky.jade.common.acl.Expression
 import io.github.kijuky.jade.common.acl.ManagementContent
+import io.github.kijuky.jade.common.local.Observation
+import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ClassName
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.common.model.TransportAddress
-import io.github.kijuky.jade.pekko.local.Observation
 
 import scala.PartialFunction
 
 /** JADE-Agent-Management の依頼です。文字列の項目を読むのは、ここだけです。 */
-private[ams] enum ManagementRequest {
+private[jade] enum ManagementRequest {
   case QueryLocations
   case QueryAgentsOn(container: ContainerName)
   case WhereIs(name: LocalName)
@@ -47,7 +49,20 @@ private[ams] enum ManagementRequest {
   )
 }
 
-private[ams] object ManagementRequest {
+private[jade] object ManagementRequest {
+
+  /** 操作の結果の返事です。中身が無ければ、操作に失敗したことを返します。 */
+  def reply(
+      message: AclMessage,
+      request: ManagementContent.Request,
+      content: Option[String]
+  ): AclMessage =
+    content.fold(
+      message.reply(
+        Performative.Failure,
+        ManagementContent.error(request.action, "internal-error")
+      )
+    )(message.reply(Performative.Inform, _))
 
   /** 知らない操作は `None` です。 */
   def read(
