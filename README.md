@@ -144,7 +144,7 @@ FrontEnd の接続は、JADE と同じく `mediator-id` でコンテナーを指
 - JavaCC と IDL コンパイラの生成物はリポジトリに置かず、ビルドのときに `.jj` と `fipa.idl` から生成します。
 - 分割コンテナーの FrontEnd がつなぎ直したときに、BackEnd が固まったり、同じメッセージが 2 回届いたりしないように、`jade.imtp.leap.JICP.BIBEDispatcher`、`jade.imtp.leap.nio.NIOBEDispatcher`、`jade.imtp.leap.MicroStub` を変えています。
 - Java 25 の既定の XML パーサーで HTTP の MTP が受信できるように、`jade.mtp.http.XMLCodec` のパーサーの作り方を変えています。
-- 同じ接続に 2 つのスレッドが同時に書いてもパケットが壊れず、FrontEnd がつないだ返事が BackEnd からのコマンドより先に届くように、`jade.imtp.leap.JICP.JICPConnection` と `jade.imtp.leap.JICP.JICPServer` を変えています。
+- 同じ接続に 2 つのスレッドが同時に書いてもパケットが壊れず、FrontEnd がつないだ返事が BackEnd からのコマンドより先に届くように、`jade.imtp.leap.JICP.JICPConnection`、`jade.imtp.leap.JICP.JICPServer`、`jade.imtp.leap.nio.BEManagementService` を変えています。
 - それ以外の Java のソースは、上の削除に伴う変更、IIOP を Java 25 で動かすための `jade.mtp.iiop.MessageTransportProtocol` の数行、使っている名前のエージェントの起動を手元で断る `jade.core.management.AgentManagementService` の変更と、分割コンテナーの BackEnd を作り直すときのデッドロックを直す `jade.imtp.leap.JICP.BIFEDispatcher` と `jade.imtp.leap.MicroStub` の変更のほかは、取得元から変更していません。
 
 ## ビルド
