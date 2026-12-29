@@ -1,6 +1,7 @@
 package io.github.kijuky.jade
 
 import jade.imtp.leap.BackEndSkel
+import jade.imtp.leap.Dispatcher
 import jade.imtp.leap.FrontEndStub
 import jade.imtp.leap.nio.NIOBEDispatcher
 import jade.util.leap.Properties
@@ -33,9 +34,11 @@ class NiobeReconnectSuite extends InpReconnectSuite {
     constructor.newInstance(dispatcher +: arguments*).asInstanceOf[AnyRef]
   }
 
-  override protected def newBackEnd(): BackEnd = {
+  override protected def newBackEnd(
+      newStub: Dispatcher => FrontEndStub
+  ): BackEnd = {
     val dispatcher = NIOBEDispatcher()
-    val stub = FrontEndStub(dispatcher)
+    val stub = newStub(dispatcher)
     set(dispatcher, "myProperties", Properties())
     set(
       dispatcher,

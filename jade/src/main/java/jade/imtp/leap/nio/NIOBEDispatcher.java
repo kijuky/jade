@@ -479,7 +479,7 @@ public class NIOBEDispatcher implements NIOMediator, BEConnectionManager, Dispat
             return myStub;
         }
 
-        void setConnection(NIOJICPConnection c) {
+        void setConnection(final NIOJICPConnection c) {
             // Serve one new connection at a time
             synchronized (setConnectionLock) {
                 synchronized (this) {
@@ -499,14 +499,17 @@ public class NIOBEDispatcher implements NIOMediator, BEConnectionManager, Dispat
                 // object to complete --> Do not hold it here
                 myStub.flushOnReconnection(new Runnable() {
                     public void run() {
-                        notifyNothingToFlush();
+                        notifyNothingToFlush(c);
                     }
                 });
             }
         }
 
-        private synchronized void notifyNothingToFlush() {
-            waitingForFlush = false;
+        private synchronized void notifyNothingToFlush(NIOJICPConnection c) {
+            // If the connection was replaced in the meanwhile, wait for the flush over the new one
+            if (myConnection == c) {
+                waitingForFlush = false;
+            }
         }
 
         synchronized void resetConnection() {

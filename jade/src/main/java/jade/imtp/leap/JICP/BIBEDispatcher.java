@@ -500,7 +500,7 @@ public class BIBEDispatcher extends Thread implements BEConnectionManager, Dispa
 		private Thread watchDog = null;
 		private final Object setConnectionLock = new Object();
 
-		private void setConnection(Connection c) {
+		private void setConnection(final Connection c) {
 			if(myLogger.isLoggable(Logger.FINE))
 				myLogger.log(Logger.FINE,myID+" - New input connection.");
 
@@ -524,15 +524,18 @@ public class BIBEDispatcher extends Thread implements BEConnectionManager, Dispa
 				// object to complete --> Do not hold it here
 				myStub.flushOnReconnection(new Runnable() {
 					public void run() {
-						notifyNothingToFlush();
+						notifyNothingToFlush(c);
 					}
 				});
 			}
 			//myContainer.notifyInputConnectionReady();
 		}
 
-		private synchronized void notifyNothingToFlush() {
-			waitingForFlush = false;
+		private synchronized void notifyNothingToFlush(Connection c) {
+			// If the connection was replaced in the meanwhile, wait for the flush over the new one
+			if (myConnection == c) {
+				waitingForFlush = false;
+			}
 		}
 
 		private synchronized Connection getConnection(boolean flush) {

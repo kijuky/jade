@@ -1,5 +1,6 @@
 package io.github.kijuky.jade
 
+import jade.imtp.leap.Dispatcher
 import jade.imtp.leap.FrontEndStub
 import jade.imtp.leap.JICP.JICPMediator
 import jade.imtp.leap.JICP.JICPPacket
@@ -7,6 +8,7 @@ import jade.imtp.leap.JICP.JICPProtocol
 import jade.lang.acl.ACLMessage
 
 import java.net.InetAddress
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.logging.Level
 import java.util.logging.Logger
 import scala.concurrent.Await
@@ -53,7 +55,12 @@ class BackEnd(mediator: JICPMediator, stub: FrontEndStub) {
 /** 分割コンテナーの FrontEnd が、前の INP を閉じずにつなぎ直したときの、BackEnd からの配送です。 */
 abstract class InpReconnectSuite extends munit.FunSuite {
 
-  protected def newBackEnd(): BackEnd
+  protected def newBackEnd(newStub: Dispatcher => FrontEndStub): BackEnd
+
+  private def newBackEnd(): BackEnd = {
+    val newStub: Dispatcher => FrontEndStub = FrontEndStub(_)
+    newBackEnd(newStub)
+  }
 
   override def beforeAll(): Unit = {
     // 接続が切れたことをログに出すので、テストの間は止めます
@@ -111,5 +118,22 @@ abstract class InpReconnectSuite extends munit.FunSuite {
     val second = backEnd.connect()
     backEnd.send("message-1")
     assertEquals(second.received(), Some((0, "message-1")))
+  }
+
+  test("前のつなぎ直しの配り直しが終わっても、新しい INP の配り直しの前には配らない") {
+    val finished = LinkedBlockingQueue[Runnable]()
+    val backEnd =
+      newBackEnd(dispatcher => {
+        new FrontEndStub(dispatcher) {
+          override def flushOnReconnection(nothingToFlush: Runnable): Unit =
+            finished.put(nothingToFlush)
+        }
+      })
+    backEnd.connect()
+    backEnd.connect()
+
+    // 配ると、返事が来ないので終わりません
+    finished.take().run()
+    Await.result(backEnd.send("message-1"), 10.seconds)
   }
 }
