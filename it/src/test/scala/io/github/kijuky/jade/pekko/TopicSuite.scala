@@ -2,6 +2,7 @@ package io.github.kijuky.jade.pekko
 
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.LocalName

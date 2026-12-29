@@ -6,6 +6,7 @@ package io.github.kijuky.jade.pekko.jicp.replication
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.jicp.codec.RequestDecoder
 import io.github.kijuky.jade.common.jicp.protocol.Command
 import io.github.kijuky.jade.common.jicp.protocol.HorizontalCommand
@@ -17,7 +18,6 @@ import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.model.NodeId
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
-import io.github.kijuky.jade.pekko.Security
 import io.github.kijuky.jade.pekko.assembly.Scope
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
 import io.github.kijuky.jade.pekko.jicp.member.LocalNode

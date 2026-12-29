@@ -1,6 +1,7 @@
 package io.github.kijuky.jade.zio
 
 import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
@@ -80,25 +81,35 @@ object ZioPlatform {
       name: PlatformName,
       at: Endpoint
   ): ZIO[Scope, Throwable, ZioPlatform] =
+    start(name, at, Security.none)
+
+  /** 通信を暗号化します。`security.mtp` があれば、HTTPS で待ち受け、HTTPS の相手もそれで確かめます。 */
+  def start(
+      name: PlatformName,
+      at: Endpoint,
+      security: Security
+  ): ZIO[Scope, Throwable, ZioPlatform] =
     for {
       routed <- Promise.make[Nothing, Router]
       address <-
         HttpReceiver.bind(
           at,
+          security,
           (message, to) => routed.await.flatMap(_.deliver(message, to))
         )
-      platform <- assemble(name, Seq(address))
+      platform <- assemble(name, Seq(address), security)
       _ <- routed.succeed(platform.router)
     } yield platform
 
   /** 待ち受けないプラットフォームです。ほかのプラットフォームへは送れますが、受け取れません。同じ JVM の中だけで使うときや、テストに使います。 */
   def local(name: PlatformName): ZIO[Scope, Nothing, ZioPlatform] =
-    assemble(name, Nil)
+    assemble(name, Nil, Security.none)
 
   // 後から足した終了処理が先に動くので、エージェントは待ち受けより先に止まります
   private def assemble(
       name: PlatformName,
-      addresses: Seq[TransportAddress]
+      addresses: Seq[TransportAddress],
+      security: Security
   ): ZIO[Scope, Nothing, ZioPlatform] =
     for {
       scope <- ZIO.scope
@@ -111,7 +122,7 @@ object ZioPlatform {
           name,
           ams,
           deliverLocally(residents),
-          HttpPost.apply,
+          HttpPost(security.mtp),
           outboxes
         )
     } yield ZioPlatform(name, addresses, residents, router, scope)

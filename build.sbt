@@ -220,10 +220,7 @@ lazy val `jade-on-zio` =
     .dependsOn(`jade-common` % "compile->compile;test->test")
     .settings(
       description := "A FIPA agent platform on ZIO that interoperates with JADE.",
-      libraryDependencies ++= Seq(
-        "dev.zio" %% "zio" % "2.1.28",
-        "dev.zio" %% "zio-http" % "3.12.1"
-      )
+      libraryDependencies += "dev.zio" %% "zio" % "2.1.28"
     )
 
 // 本物の JADE や IIOP との通信を確かめる結合テストです。`sbt it/test` で動かします。

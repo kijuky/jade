@@ -2,6 +2,7 @@ package io.github.kijuky.jade.zio
 
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.LocalName
@@ -13,6 +14,7 @@ import io.github.kijuky.jade.pekko.PekkoPlatform
 import io.github.kijuky.jade.pekko.TestClock.given
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
 import io.github.kijuky.jade.pekko.cluster.JadeTools
+import io.github.kijuky.jade.pekko.security.TestCertificates
 import io.github.kijuky.jade.scaladsl.*
 import io.github.kijuky.jade.scaladsl.Performative as JadePerformative
 import jade.core.AID
@@ -54,6 +56,22 @@ class ZioInteropSuite extends munit.FunSuite {
         reply <- zioAsks(a, echo, "こんにちは")
       } yield reply)
     assertEquals(reply, Some((Performative.Inform, "b:こんにちは")))
+  }
+
+  test("HTTPS で待ち受け、相手の証明書を確かめて尋ねて答える") {
+    val tls = TestCertificates.context(TestCertificates.keyStore)
+    val security = Security(Some(tls), None, true)
+    val reply =
+      ZioTesting.run(for {
+        a <- ZioPlatform.start(PlatformName("a"), anyPort, security)
+        b <- ZioPlatform.start(PlatformName("b"), anyPort, security)
+        echo <- b.spawn(LocalName("echo"), ZioTesting.echo("b"))
+        reply <- zioAsks(a, echo, "hello")
+      } yield (echo.addresses.map(_.takeWhile(_ != ':')), reply))
+    assertEquals(
+      reply,
+      (Seq("https"), Some((Performative.Inform, "b:hello")))
+    )
   }
 
   test("ほかのプラットフォームの居ない宛先には、そのプラットフォームの AMS が FAILURE を返す") {

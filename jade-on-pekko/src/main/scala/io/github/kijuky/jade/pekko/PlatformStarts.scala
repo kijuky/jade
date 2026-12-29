@@ -2,6 +2,7 @@ package io.github.kijuky.jade.pekko
 
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.security.Realm
 import io.github.kijuky.jade.pekko.assembly.PlatformAssembly

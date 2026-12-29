@@ -5,12 +5,13 @@ package io.github.kijuky.jade.pekko.jicp.codec
 
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.jicp.codec.JicpPacket
 import io.github.kijuky.jade.common.jicp.codec.PacketType
 import io.github.kijuky.jade.common.jicp.codec.ValueCodecs
 import io.github.kijuky.jade.common.jicp.protocol.Command
 import io.github.kijuky.jade.common.jicp.protocol.NodeRef
-import io.github.kijuky.jade.pekko.Security
+import io.github.kijuky.jade.pekko.Listening
 import io.github.kijuky.jade.pekko.assembly.Scope
 import org.apache.pekko.stream.IgnoreComplete
 import org.apache.pekko.stream.KillSwitches
@@ -111,8 +112,8 @@ private[pekko] object JicpTransport {
     given Materializer = scope.materializer
     // 閉じるときに、開いたままの接続を切ります
     val connections = KillSwitches.shared("jicp")
-    security
-      .listen(at)(using system)
+    Listening
+      .on(security, at)(using system)
       .to(Sink.foreach(connection => {
         connection.handleWith(serve(connections, handle, onError))
         ()

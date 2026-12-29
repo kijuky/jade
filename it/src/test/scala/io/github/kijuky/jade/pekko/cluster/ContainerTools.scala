@@ -2,12 +2,12 @@ package io.github.kijuky.jade.pekko.cluster
 
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.pekko.PekkoAgent
 import io.github.kijuky.jade.pekko.PekkoPlatform
-import io.github.kijuky.jade.pekko.Security
 import io.github.kijuky.jade.pekko.df.AgentDescription
 import io.github.kijuky.jade.pekko.df.DfCodec
 import io.github.kijuky.jade.pekko.df.Operation

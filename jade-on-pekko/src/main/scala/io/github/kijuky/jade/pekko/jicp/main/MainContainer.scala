@@ -5,6 +5,7 @@ package io.github.kijuky.jade.pekko.jicp.main
 
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Host
+import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.jicp.protocol.NodeRef
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
@@ -12,7 +13,6 @@ import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
-import io.github.kijuky.jade.pekko.Security
 import io.github.kijuky.jade.pekko.assembly.Scope
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
 import io.github.kijuky.jade.pekko.jicp.member.JicpContainer

@@ -14,18 +14,21 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URI
 import java.nio.charset.StandardCharsets
+import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocketFactory
 
 /** HTTP の MTP でメッセージを 1 通送ります。
   *
   * JADE の応答は長さが無く、接続も閉じないので、HTTP のクライアントは使わずにソケットに直接書き、状態行だけを読んで閉じます。
-  * HTTPS は、JVM の信頼する証明書で相手を確かめます。
   */
 private[zio] object HttpPost {
   private val TimeoutMillis = 30_000
 
-  /** 相手の答えた状態の番号です。 */
-  def apply(
+  /** 相手の答えた状態の番号です。
+    *
+    * @param tls HTTPS の相手を確かめる設定です。無ければ、JVM の信頼する証明書で確かめます
+    */
+  def apply(tls: Option[SSLContext])(
       url: TransportAddress,
       to: AgentId,
       message: AclMessage
@@ -37,7 +40,7 @@ private[zio] object HttpPost {
       line <-
         ZIO.scoped(
           ZIO
-            .fromAutoCloseable(ZIO.attemptBlocking(connect(uri)))
+            .fromAutoCloseable(ZIO.attemptBlocking(connect(uri, tls)))
             .flatMap(socket => ZIO.attemptBlocking(exchange(socket, request)))
         )
       status <-
@@ -46,12 +49,18 @@ private[zio] object HttpPost {
           .orElseFail(IOException(s"$url answered $line"))
     } yield status
 
-  private def connect(uri: URI): Socket = {
-    val port = RawHttp.port(uri)
+  private def connect(uri: URI, tls: Option[SSLContext]): Socket = {
     val socket =
-      if (uri.getScheme == "https") SSLSocketFactory.getDefault.createSocket()
-      else Socket()
-    socket.connect(InetSocketAddress(uri.getHost, port), TimeoutMillis)
+      if (uri.getScheme != "https") Socket()
+      else {
+        tls
+          .fold(SSLSocketFactory.getDefault)(_.getSocketFactory)
+          .createSocket()
+      }
+    socket.connect(
+      InetSocketAddress(uri.getHost, RawHttp.port(uri)),
+      TimeoutMillis
+    )
     socket.setSoTimeout(TimeoutMillis)
     socket
   }

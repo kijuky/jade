@@ -4,6 +4,7 @@
 package io.github.kijuky.jade.pekko.jicp.frontend
 
 import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.jicp.protocol.NodeService
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
@@ -12,7 +13,6 @@ import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.security.Login
 import io.github.kijuky.jade.pekko.PekkoPlatform
 import io.github.kijuky.jade.pekko.PlatformEntries
-import io.github.kijuky.jade.pekko.Security
 import io.github.kijuky.jade.pekko.jicp.frontend.BackEnd
 import io.github.kijuky.jade.pekko.jicp.frontend.FrontCode
 import io.github.kijuky.jade.pekko.jicp.frontend.FrontCommand

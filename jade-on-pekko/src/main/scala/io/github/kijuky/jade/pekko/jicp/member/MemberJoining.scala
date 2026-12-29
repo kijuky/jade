@@ -4,6 +4,7 @@
 package io.github.kijuky.jade.pekko.jicp.member
 
 import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.jicp.protocol.Command
 import io.github.kijuky.jade.common.jicp.protocol.ContainerId
 import io.github.kijuky.jade.common.jicp.protocol.NodeCommand
@@ -14,7 +15,6 @@ import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.common.security.Login
-import io.github.kijuky.jade.pekko.Security
 import io.github.kijuky.jade.pekko.assembly.Scope
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
 import io.github.kijuky.jade.pekko.jicp.registry.Services

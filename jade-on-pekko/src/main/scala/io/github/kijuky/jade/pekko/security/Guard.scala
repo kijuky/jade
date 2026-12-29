@@ -1,5 +1,6 @@
 package io.github.kijuky.jade.pekko.security
 
+import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
 import io.github.kijuky.jade.common.model.ContainerName
@@ -11,7 +12,6 @@ import io.github.kijuky.jade.common.security.Access
 import io.github.kijuky.jade.common.security.Accesses
 import io.github.kijuky.jade.common.security.Credentials
 import io.github.kijuky.jade.common.security.Realm
-import io.github.kijuky.jade.pekko.Security
 
 import scala.collection.concurrent.TrieMap
 

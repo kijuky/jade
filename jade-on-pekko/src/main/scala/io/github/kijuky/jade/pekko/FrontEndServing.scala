@@ -1,6 +1,7 @@
 package io.github.kijuky.jade.pekko
 
 import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.security.Login
 import io.github.kijuky.jade.common.security.Transport
 import io.github.kijuky.jade.pekko.assembly.Scopes
