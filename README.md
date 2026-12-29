@@ -142,6 +142,7 @@ FrontEnd の接続は、JADE と同じく `mediator-id` でコンテナーを指
 - 画像、ヘルプの HTML、`dfproxy.inf`、文法ファイル(`.jj`)、`fipa.idl` は、`jade/src/main/java` から `jade/src/main/resources` に移しています。内容は変えていません。
 - アプレット関係のクラス(`jade.AppletBoot`、`jade.tools.applet`、`jade.domain.DFGUIManagement`、DF のアプレット向けの処理)は削除しています。
 - JavaCC と IDL コンパイラの生成物はリポジトリに置かず、ビルドのときに `.jj` と `fipa.idl` から生成します。
+- 分割コンテナーの FrontEnd がつなぎ直したときに、BackEnd が固まったり、同じメッセージが 2 回届いたりしないように、`jade.imtp.leap.JICP.BIBEDispatcher`、`jade.imtp.leap.nio.NIOBEDispatcher`、`jade.imtp.leap.MicroStub` を変えています。
 - Java 25 の既定の XML パーサーで HTTP の MTP が受信できるように、`jade.mtp.http.XMLCodec` のパーサーの作り方を変えています。
 - それ以外の Java のソースは、上の削除に伴う変更、IIOP を Java 25 で動かすための `jade.mtp.iiop.MessageTransportProtocol` の数行、使っている名前のエージェントの起動を手元で断る `jade.core.management.AgentManagementService` の変更と、分割コンテナーの BackEnd を作り直すときのデッドロックを直す `jade.imtp.leap.JICP.BIFEDispatcher` と `jade.imtp.leap.MicroStub` の変更のほかは、取得元から変更していません。
 
