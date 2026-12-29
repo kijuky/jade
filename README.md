@@ -31,6 +31,8 @@ val echoAgent = ScalaAgent {
   answer { case message @ Performative.Request(content) =>
     message.reply(Performative.Inform, content)
   }
+  // どれも受け付けないメッセージは、キューに溜まり続けます。ここでは捨てます
+  onUnhandled(_ => ())
 }
 
 val directory = Files.createTempDirectory("jade")

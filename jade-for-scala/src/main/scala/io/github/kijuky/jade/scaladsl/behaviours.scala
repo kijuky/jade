@@ -7,6 +7,7 @@ import jade.core.behaviours.OneShotBehaviour
 import jade.core.behaviours.TickerBehaviour
 import jade.core.behaviours.WakerBehaviour
 import jade.lang.acl.ACLMessage
+import jade.lang.acl.MessageTemplate
 import jade.proto.states.MsgReceiver
 
 import java.time.Clock
@@ -23,14 +24,37 @@ def send(message: ACLMessage)(using agent: JadeAgent): Unit = {
   agent.send(message)
 }
 
-/** `handler` が受け付けるメッセージが届くたびに呼びます。受け付けないメッセージは、キューに残します。 */
+/** `handler` が受け付けるメッセージが届くたびに呼びます。
+  *
+  * 受け付けないメッセージは、ほかの Behaviour が受け取れるように、キューに残します。どれも受け取らないメッセージは溜まり続けるので、
+  * [[onUnhandled]] で処理するか捨てます。
+  */
 def onMessage(
     handler: PartialFunction[ACLMessage, Unit]
 )(using agent: JadeAgent): Behaviour = {
   val template = Template.matching(handler.isDefinedAt)
-  cyclic(behaviour => {
-    Option(agent.receive(template)).fold(behaviour.block())(handler)
+  added(new CyclicBehaviour(agent) with Receiving {
+    override def awaited: MessageTemplate = template
+    override def action(): Unit = {
+      receiveOrBlock(this, template)(handler)
+    }
   })
+}
+
+/** どの `onMessage`、`answer`、`ask` も待っていないメッセージが届くたびに呼びます。捨てるには `onUnhandled(_ => ())` と書きます。
+  *
+  * 時間切れの後に届いた `ask` の返信も渡します。`addBehaviour` で足した JADE の Behaviour が待つメッセージは分からないので、
+  * それより先に受け取ることがあります。
+  */
+def onUnhandled(
+    handler: ACLMessage => Unit
+)(using agent: JadeAgent): Behaviour =
+  cyclic(receiveOrBlock(_, agent.unhandled)(handler))
+
+private def receiveOrBlock(behaviour: Behaviour, template: MessageTemplate)(
+    handler: ACLMessage => Unit
+)(using agent: JadeAgent): Unit = {
+  Option(agent.receive(template)).fold(behaviour.block())(handler)
 }
 
 /** `handler` が受け付けるメッセージに、返したメッセージを送り返します。 */
@@ -50,12 +74,21 @@ def ask(message: ACLMessage, timeout: FiniteDuration)(
   val deadline = clock.millis() + timeout.toMillis
   val template = Template.inReplyTo(replyWith)
   val store = DataStore()
-  added(new MsgReceiver(agent, template, deadline, store, replyWith) {
+  added(new ReplyReceiver(agent, template, deadline, store, replyWith) {
     override protected def handleMessage(reply: ACLMessage): Unit = {
       onReply(Option(reply))
     }
   })
 }
+
+private class ReplyReceiver(
+    agent: JadeAgent,
+    override val awaited: MessageTemplate,
+    deadline: Long,
+    store: DataStore,
+    replyWith: String
+) extends MsgReceiver(agent, awaited, deadline, store, replyWith)
+    with Receiving
 
 def oneShot(body: => Unit)(using agent: JadeAgent): Behaviour =
   added(new OneShotBehaviour(agent) {
