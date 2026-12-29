@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # 単体テストとカバレッジの計測、公開する成果物の作成
+  # 単体テストとカバレッジの計測と、公開する成果物をローカルに公開できるかの確認
   build:
     runs-on: ubuntu-latest
     steps:
@@ -24,7 +24,7 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: |
           sbt --server --batch coverage testFull coverageReport coverageOff
-          sbt --server --batch package packageSrc packageDoc makePom
+          sbt --server --batch publishLocal
       - name: 公開する jar のライセンスが、POM のとおりか確かめる
         run: |
           check() {

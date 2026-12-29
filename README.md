@@ -40,7 +40,11 @@ platform.start("echo", echoAgent)
 
 ## jade-common
 
-Pekko にも ZIO にも依存しない、メッセージの形と符号化の層です。`jade-on-pekko` と `jade-on-zio` が使います。
+Pekko にも ZIO にも依存しない、メッセージの形と符号化の層です。`jade-on-pekko` と `jade-on-zio` が使うので、ふつうは直接入れなくてもかまいません。
+
+```scala
+libraryDependencies += "io.github.kijuky" %% "jade-common" % "<version>"
+```
 
 | パッケージ | 内容 |
 |---|---|
@@ -234,6 +238,8 @@ sbt it/test   # 通信するテストと、本物の JADE や IIOP との結合�
 ## リリース
 
 `v2.0.0` の形式のタグを push すると、GitHub Actions が [sbt-ci-release](https://github.com/sbt/sbt-ci-release) で署名して Central に公開します。**確認の操作はなく、公開した版は取り消せません。**
+
+公開するのは、`jade-4.6.0`、`jade-for-scala`、`jade-common`、`jade-on-pekko`、`jade-on-pekko-iiop`、`jade-on-zio` で、どれも同じ版です。CI は、`publishLocal` が通ることを確かめます。
 
 リポジトリの Secrets に次の 4 つが必要です。
 
