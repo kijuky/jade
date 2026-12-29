@@ -5,6 +5,7 @@ import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.PlatformKeys
+import io.github.kijuky.jade.common.local.Registration
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ContainerName
@@ -93,6 +94,30 @@ final class ZioPlatform private[zio] (
       .find(localName)
       .flatMap(_.fold(ZIO.succeed(false))(_.mailbox.pause(on).as(true)))
 
+  /** このコンテナーの中で起きた中断と再開を反映して、メインコンテナーに知らせます。 */
+  private[zio] def stateChanged(
+      localName: LocalName,
+      suspended: Boolean
+  ): Task[Unit] =
+    suspend(localName, suspended).flatMap(found => {
+      ZIO.when(found)(
+        intra.fold(ZIO.unit)(owner => {
+          ZIO.fromFuture(_ => owner.stateChanged(localName, suspended))
+        })
+      )
+    }).unit
+
+  /** `localName` のエージェントを、トピックに登録するか、登録をやめて、メインコンテナーに知らせます。 */
+  private[zio] def subscribe(
+      localName: LocalName,
+      topic: AgentId,
+      registered: Boolean
+  ): Task[Unit] =
+    intra.fold(ZIO.unit)(owner => {
+      val registration = Registration(agentId(localName), topic.localName)
+      ZIO.fromFuture(_ => owner.subscription(registration, registered))
+    })
+
   /** すべてのエージェントを止め、参加していれば、メインコンテナーから外れます。待ち受けは、`Scope` を閉じるまで続けます。 */
   private[zio] def depart: UIO[Unit] =
     residents.stopAll *>
@@ -176,7 +201,7 @@ object ZioPlatform {
       http: Endpoint,
       security: Security
   ): ZIO[Scope, Throwable, ZioPlatform] =
-    Joining.join(leader, local, http, security, None)
+    Joining.join(leader, local, http, security, None, identity)
 
   /** JADE-S のメインコンテナーに、`login` の利用者として参加します。 */
   def join(
@@ -186,5 +211,5 @@ object ZioPlatform {
       security: Security,
       login: Login
   ): ZIO[Scope, Throwable, ZioPlatform] =
-    Joining.join(leader, local, http, security, Some(login))
+    Joining.join(leader, local, http, security, Some(login), identity)
 }

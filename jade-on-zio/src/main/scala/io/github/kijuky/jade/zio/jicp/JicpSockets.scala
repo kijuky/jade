@@ -87,7 +87,8 @@ private[zio] object JicpSockets {
       }
     )
 
-  private def listen(at: Endpoint, security: Security): ServerSocket = {
+  /** `at` で待ち受けます。`security.containers` があれば TLS です。 */
+  def listen(at: Endpoint, security: Security): ServerSocket = {
     val host = InetAddress.getByName(at.host.value)
     security.containers.fold(ServerSocket(at.port.number, 50, host))(
       context => {
@@ -119,36 +120,19 @@ private[zio] object JicpSockets {
       .scoped(
         ZIO
           .fromAutoCloseable(ZIO.succeed(socket))
-          .flatMap(_ => {
-            ZIO.iterate(Option(BitVector.empty))(_.nonEmpty)(rest => {
-              read(socket).flatMap(
-                _.fold(ZIO.none)(chunk => {
-                  JicpPacket.feed(
-                    rest.getOrElse(BitVector.empty),
-                    chunk
-                  ) match {
-                    case (left, packets) =>
-                      ZIO
-                        .foreachDiscard(packets)(answer(socket, handler, _))
-                        .as(Some(left))
-                  }
-                })
-              )
-            })
+          .flatMap(_ => PacketReader.make(socket))
+          .flatMap(reader => {
+            def loop: Task[Unit] =
+              reader.next.flatMap(_.fold(ZIO.unit)(request => {
+                answer(reader, handler, request) *> loop
+              }))
+            loop
           })
       )
-      .unit
       .catchAll(error => ZIO.logWarning(s"jicp connection failed: $error"))
 
-  private def read(socket: Socket): Task[Option[ByteVector]] =
-    ZIO.attemptBlockingCancelable({
-      val buffer = Array.ofDim[Byte](ChunkBytes)
-      val count = socket.getInputStream.read(buffer)
-      Option.when(count >= 0)(ByteVector(buffer, 0, count))
-    })(ZIO.succeed(socket.close()))
-
   private def answer(
-      socket: Socket,
+      reader: PacketReader,
       handler: Promise[Nothing, JicpLink.Handler],
       request: JicpPacket
   ): Task[Unit] =
@@ -162,12 +146,7 @@ private[zio] object JicpSockets {
           JicpExchange.error(error)
         )
       })
-      .flatMap(reply => {
-        ZIO.attemptBlocking({
-          socket.getOutputStream.write(reply.encode.toArray)
-          socket.getOutputStream.flush()
-        })
-      })
+      .flatMap(reader.write)
 
   /** 枠が 1 つそろうまで読みます。 */
   def next(input: InputStream): JicpPacket = {

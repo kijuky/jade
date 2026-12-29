@@ -17,14 +17,16 @@ private[jade] object ZioTesting {
 
   /** `effect` を動かし、結果を返します。30 秒で終わらなければ失敗します。`Scope` は、終わると閉じます。 */
   def run[A](effect: ZIO[Scope, Throwable, A]): A =
+    run(Duration.fromSeconds(30))(effect)
+
+  /** `within` で終わらなければ失敗します。 */
+  def run[A](within: Duration)(effect: ZIO[Scope, Throwable, A]): A =
     Unsafe.unsafely(
       Runtime.default.unsafe
         .run(
           ZIO
             .scoped(effect)
-            .timeoutFail(TimeoutException("test timed out"))(
-              Duration.fromSeconds(30)
-            )
+            .timeoutFail(TimeoutException("test timed out"))(within)
         )
         .getOrThrowFiberFailure()
     )

@@ -24,13 +24,15 @@ import scala.concurrent.Future
 /** ほかのコンテナーから、このコンテナーのエージェントに配り、操作するための口です。
   *
   * プラットフォームは、メインコンテナーに参加してからできあがるので、できあがるまで `platform` で待ちます。
+  * 分割コンテナーは、`adjust` で、エージェントの作成などを FrontEnd に回します。
   */
 private[zio] final class ContainerAgents(
     present: Residents,
     keyring: AtomicReference[Option[Keyring]],
     platform: Promise[Nothing, ZioPlatform],
     http: String,
-    engine: ZioEngine
+    engine: ZioEngine,
+    adjust: AgentControl => AgentControl
 ) extends LocalAgents {
   val topics: Topics = Topics()
 
@@ -76,7 +78,11 @@ private[zio] final class ContainerAgents(
     Future.successful(http)
 
   def control: Future[AgentControl] =
-    engine.future(platform.await.map(ContainerAgents.Control(_, engine)))
+    engine.future(
+      platform.await.map(found => {
+        adjust(ContainerAgents.Control(found, engine))
+      })
+    )
 }
 
 private[zio] object ContainerAgents {

@@ -3,6 +3,7 @@ package io.github.kijuky.jade.zio.jicp
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.jicp.member.MemberJoining
+import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.security.Login
 import io.github.kijuky.jade.common.security.crypto.Keyring
 import io.github.kijuky.jade.zio.Assembly
@@ -23,7 +24,8 @@ private[zio] object Joining {
       local: Endpoint,
       http: Endpoint,
       security: Security,
-      login: Option[Login]
+      login: Option[Login],
+      adjust: AgentControl => AgentControl
   ): ZIO[Scope, Throwable, ZioPlatform] =
     for {
       engine <- ZioEngine.make
@@ -33,7 +35,8 @@ private[zio] object Joining {
       ready <- Promise.make[Nothing, ZioPlatform]
       address <- Assembly.http(http, security, routed)
       opened <- JicpSockets.open(local, security, engine)
-      agents = ContainerAgents(residents, keyring, ready, address, engine)
+      agents =
+        ContainerAgents(residents, keyring, ready, address, engine, adjust)
       member <-
         ZIO.fromFuture(_ => {
           MemberJoining.join(
