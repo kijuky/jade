@@ -17,17 +17,24 @@ class RouterSuite extends munit.FunSuite {
   private val up = TransportAddress("http://up/acc")
 
   // このプラットフォームに居るのは送り主だけです。`up` だけが 200 を返します
-  private def route[A](to: AgentId)(
+  private def withRouter[A](send: Router => UIO[Unit])(
       check: (Queue[AclMessage], Queue[TransportAddress]) => UIO[A]
   ): A =
     ZioTesting.run(for {
       local <- Queue.unbounded[AclMessage]
       posted <- Queue.unbounded[TransportAddress]
       router <- router(local, posted)
-      message = AclMessage(Performative.Inform, Seq(to), "x")
-      _ <- router.route(message.copy(sender = Some(sender)))
+      _ <- send(router)
       result <- check(local, posted)
     } yield result)
+
+  private def inform(from: AgentId, to: AgentId): AclMessage =
+    AclMessage(Performative.Inform, Seq(to), "x").copy(sender = Some(from))
+
+  private def route[A](to: AgentId)(
+      check: (Queue[AclMessage], Queue[TransportAddress]) => UIO[A]
+  ): A =
+    withRouter(_.route(inform(sender, to)))(check)
 
   private def router(
       local: Queue[AclMessage],
@@ -84,5 +91,38 @@ class RouterSuite extends munit.FunSuite {
       (failure(got.head), got.last),
       ((Performative.Failure, Option("ams@zio")), 0)
     )
+  }
+
+  private def received(from: AgentId, to: AgentId): (Int, Int) =
+    withRouter(_.receive(inform(from, to), Seq(to)))((local, posted) => {
+      local.size.zip(posted.size)
+    })
+
+  test("外から届いた、このプラットフォームを名乗る送り主のものは配らない") {
+    assertEquals(received(AgentId("ams@zio"), sender), (0, 0))
+    assertEquals(received(AgentId("far@other"), sender), (1, 0))
+  }
+
+  test("外から届いた、別のプラットフォーム宛てのものは転送しない") {
+    val elsewhere = AgentId("far@elsewhere", Seq(up))
+    assertEquals(received(AgentId("far@other"), elsewhere), (0, 0))
+  }
+
+  test("送り終えた宛先は、残さない") {
+    val left =
+      ZioTesting.run(for {
+        outboxes <- ZIO.scope.flatMap(Outboxes.make)
+        done <- Queue.unbounded[Int]
+        _ <-
+          ZIO.foreachDiscard(1 to 100)(number => {
+            outboxes.execute(s"peer$number", _ => ZIO.unit)(
+              done.offer(number).unit
+            )
+          })
+        _ <- ZIO.foreachDiscard(1 to 100)(_ => done.take)
+        // 片付けは、task の後に動きます
+        remaining <- outboxes.destinations.repeatUntil(_ == 0)
+      } yield remaining)
+    assertEquals(left, 0)
   }
 }

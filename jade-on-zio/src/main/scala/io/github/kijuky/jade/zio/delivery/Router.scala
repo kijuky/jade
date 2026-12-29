@@ -28,7 +28,23 @@ private[zio] final class Router(
   def route(message: AclMessage): UIO[Unit] =
     deliver(message, message.receivers)
 
-  /** `receivers` に配ります。HTTP で届いたメッセージは、封筒の宛先に配ります。 */
+  /** HTTP で外から届いたメッセージを、封筒の宛先のうち、このプラットフォームのものに配ります。
+    *
+    * このプラットフォームのエージェントは MTP を通らないので、そう名乗る送り主は偽りです。配ると、その名前の持ち主の権限で AMS が操作します。
+    */
+  def receive(message: AclMessage, receivers: Seq[AgentId]): UIO[Unit] =
+    message.sender
+      .filter(_.claims(name))
+      .fold({
+        val (here, foreign) = receivers.partition(_.claims(name))
+        ZIO.foreachDiscard(foreign)(to => {
+          ZIO.logWarning(s"dropped a message for ${to.name}")
+        }) *> deliver(message, here)
+      })(sender => {
+        ZIO.logWarning(s"rejected a message from outside as ${sender.name}")
+      })
+
+  /** `receivers` に配ります。 */
   def deliver(message: AclMessage, receivers: Seq[AgentId]): UIO[Unit] =
     ZIO.foreachDiscard(receivers)(deliver(message, _))
 
@@ -45,8 +61,7 @@ private[zio] final class Router(
     } else if (to.addresses.isEmpty) fail(message, s"no address: ${to.name}")
     else {
       // 同じ相手への送信は、順番を保ちます
-      outboxes.execute(
-        to.name,
+      outboxes.execute(to.name, fail(message, _))(
         firstDelivered(to.addresses, to, message)
           .flatMap(_.fold(ZIO.unit)(fail(message, _)))
       )

@@ -76,7 +76,7 @@ private[zio] object Assembly {
     HttpReceiver.bind(
       at,
       security,
-      (message, to) => routed.await.flatMap(_.deliver(message, to))
+      (message, to) => routed.await.flatMap(_.receive(message, to))
     )
 
   // 後から足した終了処理が先に動くので、エージェントは待ち受けより先に止まります
