@@ -40,7 +40,7 @@ platform.start("echo", echoAgent)
 
 ## jade-common
 
-Pekko に依存しない、メッセージの形と符号化の層です。`jade-on-pekko` が使います。
+Pekko にも ZIO にも依存しない、メッセージの形と符号化の層です。`jade-on-pekko` と `jade-on-zio` が使います。
 
 | パッケージ | 内容 |
 |---|---|
@@ -150,6 +150,50 @@ FrontEnd の接続は、JADE と同じく `mediator-id` でコンテナーを指
 
 参加するコンテナーは、`join` に `Login` を渡します。署名と暗号化は、`platform.useKeys(Algorithms.standard)` の後に、`context.send(message, Protection(true, true))` で送ります。JADE-S のコンテナーが署名や暗号化を使う場合は、受ける側の Pekko でも `useKeys(Algorithms.jadeS)` を呼びます。呼んでいないと、署名の付いたメッセージは配られません。
 
+## jade-on-zio
+
+[ZIO](https://zio.dev/) の上で動く FIPA のプラットフォームです。JADE に依存せず、HTTP の MTP で JADE や `jade-on-pekko` と通信します。符号化は `jade-common` を `jade-on-pekko` と共有しています。実験的なモジュールです。
+
+```scala
+libraryDependencies += "io.github.kijuky" %% "jade-on-zio" % "<version>"
+```
+
+エージェントは、メールボックスと状態を持つ ZIO のファイバーです。`ZioAgent` に渡す関数が返す ZIO を、エージェントのファイバーで動かします。
+
+```scala
+import io.github.kijuky.jade.common.*
+import io.github.kijuky.jade.common.model.*
+import io.github.kijuky.jade.zio.*
+import zio.*
+
+val echoAgent = ZioAgent(context => {
+  Behaviour.cyclic(
+    context
+      .receive(MessageTemplate.performative(Performative.Request))
+      .flatMap(message => {
+        context.send(message.reply(Performative.Inform, message.content))
+      })
+  )
+})
+
+val program: ZIO[Scope, Throwable, AgentId] =
+  ZioPlatform
+    .start(PlatformName("zio"), Endpoint.loopback(Port(7779)))
+    .flatMap(_.spawn(LocalName("echo"), echoAgent))
+```
+
+| JADE | jade-on-zio |
+|---|---|
+| `receive(MessageTemplate)` | `context.receive(template)`。合うメッセージが届くまで待ちます。合わないメッセージは残ります（STM の `retry` で待つ選択受信です） |
+| `blockingReceive(template, millis)` | `context.receive(template, within)`。届かなければ `None` です |
+| `CyclicBehaviour`、`TickerBehaviour`、`WakerBehaviour` | `Behaviour.cyclic`、`Behaviour.ticker`、`Behaviour.waker`。`<&>` で並べると、1 つのエージェントで同時に動きます |
+| `reply-with` を付けて返事を待つ | `context.ask(message, within)` |
+| エージェントの再起動 | `agent.restarting(schedule)`。メールボックスを引き継いで、`run` をやり直します |
+
+プラットフォームは `Scope` に結ばれています。`Scope` を閉じると、すべてのエージェントが止まり、HTTP の待ち受けもやめます。居ない宛先や届かない宛先には、JADE と同じく AMS から FAILURE が返ります。`ZioPlatform.local(name)` は待ち受けないプラットフォームで、同じ JVM の中だけで使うときやテストに使います。
+
+今できるのは、1 つのコンテナーのプラットフォームと、HTTP の MTP（HTTP と、送る側の HTTPS）です。JADE のメインコンテナーへの参加（JICP）、分割コンテナー、AMS と DF の管理の操作、JADE-S、HTTPS での待ち受けは、まだありません。
+
 ## 由来
 
 - ソースは [dpsframework/jade-platform](https://github.com/dpsframework/jade-platform) の [`3f503ae`](https://github.com/dpsframework/jade-platform/commit/3f503ae) から、`jade/src/main/java/jade`、`jade/src/main/java/FIPA`、`jade/src/main/java/fipa.idl`、`LICENSE` を取り込んだものです。
@@ -195,9 +239,9 @@ sbt it/test   # 通信するテストと、本物の JADE や IIOP との結合�
 
 | 対象 | ライセンス |
 |---|---|
-| `jade`、`jade-common`、`jade-on-pekko`、`jade-on-pekko-iiop` | [GNU Lesser General Public License 2.1](jade/src/main/resources/META-INF/LICENSE) |
+| `jade`、`jade-common`、`jade-on-pekko`、`jade-on-pekko-iiop`、`jade-on-zio` | [GNU Lesser General Public License 2.1](jade/src/main/resources/META-INF/LICENSE) |
 | それ以外 | [Apache License 2.0](LICENSE) |
 
-`jade-common` と `jade-on-pekko` は JADE に依存しませんが、JADE のソースを参照して書いた部分があるので LGPL です。
+`jade-common` と `jade-on-pekko` は JADE に依存しませんが、JADE のソースを参照して書いた部分があるので LGPL です。`jade-on-zio` は、その `jade-common` の上に作っているので LGPL です。
 
 `jade-for-scala` は JADE を依存として使います。組み合わせて配るときは、JADE の LGPL の条件も満たしてください。

@@ -57,6 +57,18 @@ private[jade] object HttpMessage {
       case _ => Left("expected an envelope and a message")
     }
 
+  /** HTTP の要求の `Content-Type` と本文から、メッセージと、封筒の宛先を取り出します。 */
+  def decode(
+      contentType: Option[String],
+      body: Array[Byte]
+  ): Either[String, (AclMessage, Seq[AgentId])] =
+    for {
+      kind <- contentType.toRight("no content type")
+      boundary <- Multipart.boundaryOf(kind).toRight(s"not multipart: $kind")
+      parts <- Multipart.decode(boundary, body)
+      received <- decode(parts)
+    } yield received
+
   // 封筒に `X-security` があれば、本文は読まず、配るときに確かめて開きます
   private def message(
       envelope: Envelope,
