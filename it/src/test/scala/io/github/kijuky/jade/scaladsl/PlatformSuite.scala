@@ -1,5 +1,6 @@
 package io.github.kijuky.jade.scaladsl
 
+import io.github.kijuky.jade.pekko.cluster.JadeTools
 import io.github.kijuky.jade.scaladsl.TestClock.given
 
 import java.net.ServerSocket
@@ -69,6 +70,7 @@ class PlatformSuite extends munit.FunSuite {
   test("エージェント同士が DF で相手を見つけて通信する") {
     // JADE は起動と終了をログに出すので、テストの間は止めます
     Logger.getLogger("").setLevel(Level.OFF)
+    JadeTools.awaitClosed()
     Using.resource(Platform.start(freePort, Files.createTempDirectory("jade")))(
       platform => {
         // 同じ定義から 2 つ起動し、クラス名でも起動します
