@@ -1,5 +1,6 @@
 package io.github.kijuky.jade.common
 
+import io.github.kijuky.jade.common.security.Login
 import io.github.kijuky.jade.common.security.Transport
 
 import javax.net.ssl.SSLContext
@@ -24,6 +25,21 @@ final case class Security(
       case Transport.MutualTls   =>
         containers.isDefined && requireClientCertificate
     }
+
+  /** FrontEnd のコンテナーが、`login` でメインコンテナーに参加するときの暗号化です。参加できない指定なら `Left` です。 */
+  private[jade] def joining(login: Option[Login]): Either[String, Security] = {
+    // 権限を確かめないプラットフォームには、これまでどおり平文で参加します
+    val chosen =
+      login.map(_.transport) match {
+        case Some(Transport.MutualTls)          => this
+        case Some(Transport.Unprotected) | None => Security.none
+      }
+    Either.cond(
+      login.forall(found => chosen.satisfies(found.transport)),
+      chosen,
+      Security.NeedsMutualTls
+    )
+  }
 
   private[jade] def engine(context: SSLContext, client: Boolean): SSLEngine = {
     val engine = context.createSSLEngine()

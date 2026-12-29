@@ -3,114 +3,79 @@
 
 package io.github.kijuky.jade.pekko.jicp.frontend
 
-import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.jicp.codec.JicpPacket
 import io.github.kijuky.jade.common.jicp.codec.PacketType
+import io.github.kijuky.jade.common.jicp.frontend.Downstream
+import io.github.kijuky.jade.common.jicp.frontend.FrontEndReplies
+import io.github.kijuky.jade.common.jicp.frontend.FrontEndSession
 import io.github.kijuky.jade.common.model.MediatorId
-import io.github.kijuky.jade.common.model.SessionId
 import io.github.kijuky.jade.pekko.jicp.codec.frame
 import io.github.kijuky.jade.pekko.jicp.codec.framing
 import org.apache.pekko.actor.typed.ActorSystem
+import org.apache.pekko.stream.BoundedSourceQueue
+import org.apache.pekko.stream.QueueOfferResult
 import org.apache.pekko.stream.scaladsl.Flow
 import org.apache.pekko.stream.scaladsl.Sink
 import org.apache.pekko.stream.scaladsl.Source
 import org.apache.pekko.util.ByteString
+import scodec.bits.ByteVector
 
-import java.nio.charset.StandardCharsets
 import scala.concurrent.ExecutionContext
-import scala.concurrent.Future
 
-/** FrontEnd との 1 本の接続の、やりとりです。 */
-private[jicp] final class FrontEndFlows(
-    host: Host,
-    sessions: FrontEndSessions
-)(using system: ActorSystem[?]) {
+/** FrontEnd との 1 本の接続の、やりとりです。何を返すかは [[FrontEndReplies]] が決めます。 */
+private[jicp] final class FrontEndFlows(replies: FrontEndReplies)(using
+    system: ActorSystem[?]
+) {
   private given ExecutionContext = system.executionContext
 
-  /** JADE の `JICPProtocol.NOT_FOUND_ERROR` です。 */
-  private val NotFound = "Not-found"
-
-  // 命令を送る側の接続です。応答は SYNCH のものだけを見ます。切れたら、つなぎ直されるのを待ちます
+  // 命令を送る側の接続です。切れたら、つなぎ直されるのを待ちます
   private def downward(
       id: MediatorId,
-      session: FrontEndSession,
-      ack: ByteString
+      session: FrontEndSession
   ): Flow[JicpPacket, ByteString, ?] = {
     val (queue, commands) = Source.queue[ByteString](1000).preMaterialize()
-    session.downstream.attach(queue)
+    val pipe = FrontEndFlows.Pipe(queue)
+    session.downstream.attach(pipe)
     val closed =
-      Sink.onComplete[JicpPacket](_ => {
-        session.downstream.detach(queue)
-        // SYNCH の返事は届かないかもしれないので、送り直します
-        if (session.synch.getAndSet(None).isDefined)
-          sessions.synchLater(id, session)
-        val disconnection = session.disconnections.incrementAndGet()
-        system.classicSystem.scheduler.scheduleOnce(session.grace)({
-          // 作り直されたコンテナーは、閉じません
-          if (
-            session.disconnections.get() == disconnection &&
-            !session.downstream.attached &&
-            sessions.get(id).contains(session)
-          ) sessions.end(id)
-        })
-        ()
-      })
+      Sink.onComplete[JicpPacket](_ => replies.detached(id, session, pipe))
     Flow.fromSinkAndSourceCoupled(
-      Flow[JicpPacket].wireTap(sessions.answered(id, session, _)).to(closed),
-      Source.single(ack).concat(commands)
+      Flow[JicpPacket]
+        .wireTap(replies.sessions.answered(id, session, _))
+        .to(closed),
+      Source.single(replies.ack.frame).concat(commands)
     )
   }
 
   // 依頼に答えたあとも、同じ接続で FrontEnd の命令を受けます
-  // 接続の始めの応答に付ける番号です
-  private val HandshakeSession = SessionId(31)
+  private def upward(
+      id: MediatorId,
+      first: JicpPacket
+  ): Flow[JicpPacket, ByteString, ?] =
+    Flow[JicpPacket]
+      .mapAsync(1)(replies.serve(id, _))
+      .mapConcat(_.map(_.frame).toList)
+      .prepend(Source.single(first.frame))
 
   private def created(request: JicpPacket): Flow[JicpPacket, ByteString, ?] =
     Flow.futureFlow(
-      sessions.start(request).map((id, session) => {
-        val answer =
-          session.backEnd.properties :+ ("mediator-id" -> id) :+
-            ("local-host" -> host.value)
-        val text = answer.map((key, value) => s"$key=$value").mkString("#")
-        Flow[JicpPacket]
-          .mapAsync(1)(serve(id, _))
-          .mapConcat(_.toList)
-          .prepend(Source.single(response(HandshakeSession, text).frame))
-      })
+      replies.created(request).map(upward)
     )
 
   private def connected(
       request: JicpPacket
-  ): Flow[JicpPacket, ByteString, ?] = {
-    val id = request.recipient.getOrElse(MediatorId(""))
-    val ack = response(HandshakeSession, host.value).frame
-    sessions
-      .get(id)
-      .fold(
+  ): Flow[JicpPacket, ByteString, ?] =
+    replies.connected(request) match {
+      case FrontEndReplies.Connection.Unknown =>
         Flow.fromSinkAndSource(
           Sink.ignore,
-          // FrontEnd は、この文言で BackEnd の作り直しを始めます
-          Source.single(
-            JicpPacket(
-              PacketType.Error,
-              0,
-              NotFound.getBytes(StandardCharsets.ISO_8859_1)
-            ).frame
-          )
+          Source.single(replies.notFound.frame)
         )
-      )(session => {
-        if ((request.info & JicpPacket.Terminated) != 0) {
-          sessions.end(id)
-          Flow.fromSinkAndSource(Sink.ignore, Source.empty)
-        } else if (request.data.headOption.contains(1.toByte))
-          downward(id, session, ack)
-        else
-          Flow[JicpPacket]
-            .mapAsync(1)(serve(id, _))
-            .mapConcat(_.toList)
-            .prepend(Source.single(ack))
-      })
-  }
+      case FrontEndReplies.Connection.Ended =>
+        Flow.fromSinkAndSource(Sink.ignore, Source.empty)
+      case FrontEndReplies.Connection.Downward(id, session) =>
+        downward(id, session)
+      case FrontEndReplies.Connection.Upward(id) => upward(id, replies.ack)
+    }
 
   val flow: Flow[ByteString, ByteString, ?] =
     framing
@@ -128,38 +93,19 @@ private[jicp] final class FrontEndFlows(
         system.log.warn(s"a front end connection failed: $error")
         ByteString.empty
       })
+}
 
-  private def response(session: SessionId, text: String): JicpPacket =
-    JicpPacket(
-      PacketType.Response,
-      0,
-      text.getBytes(StandardCharsets.ISO_8859_1),
-      Some(session),
-      None
-    )
+private[jicp] object FrontEndFlows {
 
-  // 終了の知らせには、返事をしません
-  private def serve(
-      id: MediatorId,
-      request: JicpPacket
-  ): Future[Option[ByteString]] = {
-    def reply(data: Array[Byte]) =
-      Some(
-        JicpPacket(PacketType.Response, 0, data, request.session, None).frame
-      )
-    if ((request.info & JicpPacket.Terminated) != 0) {
-      sessions.end(id)
-      Future.successful(None)
-    } else if (request.packetType == PacketType.KeepAlive)
-      Future.successful(reply(Array.emptyByteArray))
-    else
-      sessions
-        .get(id)
-        .fold[Future[Option[ByteString]]](Future.successful(None))(session => {
-          Future
-            .delegate(session.backEnd.handle(FrontCommand.decode(request.data)))
-            .recover(error => FrontCommand.refused(error.toString))
-            .map(answer => reply(FrontCommand.encode(answer)))
-        })
+  /** Pekko Streams の送る口です。 */
+  private final class Pipe(queue: BoundedSourceQueue[ByteString])
+      extends Downstream.Pipe {
+
+    def offer(frame: ByteVector): Boolean =
+      queue.offer(ByteString(frame.toArray)) == QueueOfferResult.Enqueued
+
+    def complete(): Unit = {
+      queue.complete()
+    }
   }
 }

@@ -1,36 +1,26 @@
 // Written with reference to JADE 4.6.0. Notice added on 2026-12-29.
 // Copyright (C) 2000 CSELT S.p.A. and Telecom Italia S.p.A. (JADE), 2026 kijuky. LGPL 2.1.
 
-package io.github.kijuky.jade.pekko.jicp.frontend
+package io.github.kijuky.jade.common.jicp.frontend
 
-import io.github.kijuky.jade.common.Endpoint
-import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.jicp.protocol.NodeService
+import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ClassName
 import io.github.kijuky.jade.common.model.LocalName
-import io.github.kijuky.jade.common.security.Login
-import io.github.kijuky.jade.pekko.PekkoPlatform
-import io.github.kijuky.jade.pekko.PlatformEntries
-import io.github.kijuky.jade.pekko.jicp.frontend.BackEnd
-import io.github.kijuky.jade.pekko.jicp.frontend.FrontCode
-import io.github.kijuky.jade.pekko.jicp.frontend.FrontCommand
-import io.github.kijuky.jade.pekko.jicp.frontend.FrontValue
 
-import java.time.Clock
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
-import scala.concurrent.Promise
 
 /** FrontEnd のエージェントの代わりを持つ、1 つのコンテナーです。
   *
   * 代わりのエージェントは、受け取ったメッセージを FrontEnd に渡し、FrontEnd からの送信を代わりに行います。
   */
-private[pekko] final class SplitContainer private (
-    member: PekkoPlatform,
+private[jade] final class SplitContainer private (
+    member: SplitMember,
     toFrontEnd: FrontCommand => Unit
 ) extends BackEnd {
   private given ExecutionContext = ExecutionContext.parasitic
@@ -54,7 +44,7 @@ private[pekko] final class SplitContainer private (
   override def properties: Seq[(String, String)] = {
     val names =
       proxies.welcomed.map((asked, actual) => s"$asked:$actual").mkString(";")
-    Seq("platform-id" -> member.name, "addresses" -> member.address) ++
+    Seq("platform-id" -> member.platformName, "addresses" -> member.address) ++
       Option.when(names.nonEmpty)("agents" -> names)
   }
 
@@ -81,8 +71,8 @@ private[pekko] final class SplitContainer private (
               if (hold(message, LocalName(sender))) done
               else FrontCommand.refused(s"no agent $sender")
             )
-          )(_.map(context => {
-            context.send(message)
+          )(_.map(proxy => {
+            proxy.send(message)
             done
           }))
       case (
@@ -117,14 +107,11 @@ private[pekko] final class SplitContainer private (
     proxies
       .context(LocalName(actor))
       .fold(Future.failed(IllegalStateException(s"no agent $actor")))(
-        _.flatMap(context => {
-          if (registered) context.register(topic)
-          else context.deregister(topic)
-        })
+        _.flatMap(_.subscribe(topic, registered))
       )
 
   /** AMS の create-agent は、FrontEnd に起動させます。起動すると、FrontEnd が知らせてきます。 */
-  private def create(
+  def create(
       name: LocalName,
       className: ClassName,
       arguments: Seq[String]
@@ -143,7 +130,7 @@ private[pekko] final class SplitContainer private (
   }
 
   /** ほかのコンテナーからの中断と再開を、FrontEnd のエージェントにも行わせます。 */
-  private def changed(name: LocalName, suspended: Boolean): Unit = {
+  def changed(name: LocalName, suspended: Boolean): Unit = {
     val code =
       if (suspended) FrontCode.SuspendAgent else FrontCode.ResumeAgent
     toFrontEnd(FrontCommand(code, Seq(FrontValue.Text(name))))
@@ -151,53 +138,42 @@ private[pekko] final class SplitContainer private (
 
   override def close(): Unit = {
     if (closing.compareAndSet(false, true)) {
-      // PekkoPlatform の close は待つので、呼んだスレッドを止めないようにします
-      Future(member.close())(using ExecutionContext.global)
-      ()
+      member.close()
     }
   }
 }
 
-private[pekko] object SplitContainer {
+private[jade] object SplitContainer {
 
-  def join(
-      entries: PlatformEntries,
-      leader: Endpoint,
+  /** AMS からの、エージェントの作成と、中断と再開を、できあがる `made` から FrontEnd に回します。
+    *
+    * 参加し終える前には、このコンテナーへの依頼は来ません。
+    */
+  def forwardTo(
+      made: Future[SplitContainer]
+  )(control: AgentControl): AgentControl = {
+    given ExecutionContext = ExecutionContext.parasitic
+    control.forwarding(
+      (name, className, arguments) => {
+        made.flatMap(_.create(LocalName(name), ClassName(className), arguments))
+      },
+      (name, suspended) => {
+        made.foreach(_.changed(LocalName(name), suspended))
+      }
+    )
+  }
+
+  /** 参加した `member` を BackEnd にして、依頼にあった最初のエージェントの代わりを起動します。 */
+  def welcome(
+      member: SplitMember,
       asked: Map[String, String],
-      toFrontEnd: FrontCommand => Unit,
-      security: Security,
-      login: Option[Login]
-  )(using Clock): Future[SplitContainer] = {
-    // 参加し終える前には、このコンテナーへの依頼は来ません
-    val made = Promise[SplitContainer]()
-    entries
-      .join(
-        leader,
-        security,
-        _.forwarding(
-          (name, className, arguments) => {
-            made.future.flatMap(
-              _.create(LocalName(name), ClassName(className), arguments)
-            )(using
-              ExecutionContext.parasitic
-            )
-          },
-          (name, suspended) => {
-            made.future.foreach(_.changed(LocalName(name), suspended))(using
-              ExecutionContext.parasitic
-            )
-          }
-        ),
-        login
-      )
-      .flatMap(member => {
-        val container = SplitContainer(member, toFrontEnd)
-        made.success(container)
-        val specifiers =
-          asked.get("agents").toSeq.flatMap(_.split(';')).filter(_.nonEmpty)
-        container.proxies
-          .welcome(specifiers)
-          .map(_ => container)(using ExecutionContext.parasitic)
-      })(using ExecutionContext.parasitic)
+      toFrontEnd: FrontCommand => Unit
+  ): Future[SplitContainer] = {
+    val container = SplitContainer(member, toFrontEnd)
+    val specifiers =
+      asked.get("agents").toSeq.flatMap(_.split(';')).filter(_.nonEmpty)
+    container.proxies
+      .welcome(specifiers)
+      .map(_ => container)(using ExecutionContext.parasitic)
   }
 }

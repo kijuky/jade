@@ -1,7 +1,7 @@
 // Written with reference to JADE 4.6.0. Notice added on 2026-12-29.
 // Copyright (C) 2000 CSELT S.p.A. and Telecom Italia S.p.A. (JADE), 2026 kijuky. LGPL 2.1.
 
-package io.github.kijuky.jade.pekko.jicp.frontend
+package io.github.kijuky.jade.common.jicp.frontend
 
 import io.github.kijuky.jade.common.jicp.codec.LeapAcl
 import io.github.kijuky.jade.common.jicp.codec.LeapAgent
@@ -14,7 +14,7 @@ import scodec.bits.BitVector
 import scodec.codecs
 
 /** FrontEnd と BackEnd の間の値です。型の番号は JADE の `jade.imtp.leap.SerializationEngine` にあります。 */
-private[pekko] enum FrontValue {
+private[jade] enum FrontValue {
   case Null
   case Text(value: String)
   case Message(payload: AclMessage)
@@ -25,7 +25,7 @@ private[pekko] enum FrontValue {
 }
 
 /** FrontEnd と BackEnd の間の、命令と応答の番号です。 */
-private[pekko] enum FrontCode(val number: Int) {
+private[jade] enum FrontCode(val number: Int) {
 
   // FrontEnd が受ける命令です
   case CreateAgent extends FrontCode(10)
@@ -49,12 +49,12 @@ private[pekko] enum FrontCode(val number: Int) {
 }
 
 /** FrontEnd と BackEnd の間の命令と応答です。 */
-private[pekko] final case class FrontCommand(
+private[jade] final case class FrontCommand(
     code: FrontCode,
     params: Seq[FrontValue]
 )
 
-private[pekko] object FrontCommand {
+private[jade] object FrontCommand {
 
   def ok(value: FrontValue): FrontCommand =
     FrontCommand(FrontCode.Ok, Seq(value))

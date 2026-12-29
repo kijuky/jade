@@ -1,14 +1,14 @@
 // Written with reference to JADE 4.6.0. Notice added on 2026-12-29.
 // Copyright (C) 2000 CSELT S.p.A. and Telecom Italia S.p.A. (JADE), 2026 kijuky. LGPL 2.1.
 
-package io.github.kijuky.jade.pekko.jicp.frontend
+package io.github.kijuky.jade.common.jicp.frontend
 
 import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.jicp.codec.JicpPacket
 import io.github.kijuky.jade.common.jicp.codec.PacketType
 import io.github.kijuky.jade.common.model.MediatorId
 import io.github.kijuky.jade.common.model.SessionId
-import org.apache.pekko.actor.typed.ActorSystem
+import io.github.kijuky.jade.common.runtime.Engine
 
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicInteger
@@ -21,7 +21,7 @@ import scala.concurrent.duration.*
 import scala.concurrent.duration.FiniteDuration
 
 /** 1 つの FrontEnd です。 */
-private[jicp] final case class FrontEndSession(
+private[jade] final case class FrontEndSession(
     backEnd: BackEnd,
     downstream: Downstream,
     grace: FiniteDuration,
@@ -37,11 +37,11 @@ private[jicp] final case class FrontEndSession(
   * @param create
   *   依頼の内容から BackEnd を作ります。渡す関数で、FrontEnd に命令を送ります
   */
-private[jicp] final class FrontEndSessions(
+private[jade] final class FrontEndSessions(
     host: Host,
     create: (Map[String, String], FrontCommand => Unit) => Future[BackEnd]
-)(using system: ActorSystem[?]) {
-  private given ExecutionContext = system.executionContext
+)(using engine: Engine) {
+  private given ExecutionContext = engine.executionContext
 
   private val sessions = TrieMap.empty[MediatorId, FrontEndSession]
   private val numbers = AtomicInteger()
@@ -110,12 +110,12 @@ private[jicp] final class FrontEndSessions(
 
   // 成功の返事が来るまで、SYNCH を送り直します
   def synchLater(id: MediatorId, session: FrontEndSession): Unit = {
-    system.classicSystem.scheduler.scheduleOnce(SynchDelay)({
+    engine.after(SynchDelay)(Future({
       if (sessions.get(id).contains(session))
         session.synch.set(
           Some(session.downstream.send(FrontCommand(FrontCode.Synch, Nil)))
         )
-    })
+    }))
     ()
   }
 

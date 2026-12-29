@@ -1,4 +1,4 @@
-package io.github.kijuky.jade.pekko.jicp.frontend
+package io.github.kijuky.jade.common.jicp.frontend
 
 import java.util.concurrent.atomic.AtomicBoolean
 import scala.concurrent.Future

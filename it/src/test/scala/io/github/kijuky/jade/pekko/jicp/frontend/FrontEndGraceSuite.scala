@@ -1,13 +1,18 @@
 package io.github.kijuky.jade.pekko.jicp.frontend
 
-import io.github.kijuky.jade.pekko.Host
-import io.github.kijuky.jade.pekko.jicp.codec.JicpPacket
-import io.github.kijuky.jade.pekko.jicp.codec.PacketType
-import io.github.kijuky.jade.pekko.model.MediatorId
+import io.github.kijuky.jade.common.Host
+import io.github.kijuky.jade.common.jicp.codec.JicpPacket
+import io.github.kijuky.jade.common.jicp.codec.PacketType
+import io.github.kijuky.jade.common.jicp.frontend.FakeBackEnd
+import io.github.kijuky.jade.common.jicp.frontend.FrontEndReplies
+import io.github.kijuky.jade.common.jicp.frontend.FrontEndSessions
+import io.github.kijuky.jade.common.model.MediatorId
+import io.github.kijuky.jade.pekko.assembly.PekkoEngine
 import org.apache.pekko.actor.typed.ActorSystem
 import org.apache.pekko.actor.typed.scaladsl.Behaviors
 import org.apache.pekko.stream.scaladsl.Sink
 import org.apache.pekko.stream.scaladsl.Source
+import org.apache.pekko.util.ByteString
 
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.TimeUnit
@@ -21,6 +26,7 @@ class FrontEndGraceSuite extends munit.FunSuite {
     val system = ActorSystem[Nothing](Behaviors.empty, "grace")
     try {
       given ActorSystem[?] = system
+      given PekkoEngine = PekkoEngine(system)
       val backEnd = FakeBackEnd()
       val host = Host("localhost")
       val sessions =
@@ -48,8 +54,8 @@ class FrontEndGraceSuite extends munit.FunSuite {
       def disconnect() =
         Await.result(
           Source
-            .single(connect.encode)
-            .via(FrontEndFlows(host, sessions).flow)
+            .single(ByteString(connect.encode.toArray))
+            .via(FrontEndFlows(FrontEndReplies(host, sessions)).flow)
             .runWith(Sink.ignore),
           10.seconds
         )
