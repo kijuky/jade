@@ -40,6 +40,7 @@ Boston, MA  02111-1307, USA.
  * @version 1.0
  */
 
+// Modified on 2026-12-27 from the original JADE 4.6.0 source: create the XML parser through JAXP so that it works on Java 25.
 
 package jade.mtp.http;
 

@@ -1,5 +1,7 @@
 package io.github.kijuky.jade.scaladsl
 
+import io.github.kijuky.jade.scaladsl.TestClock.given
+
 import java.net.ServerSocket
 import java.nio.file.Files
 import java.util.logging.Level
@@ -7,7 +9,7 @@ import java.util.logging.Logger
 import scala.collection.mutable
 import scala.concurrent.Await
 import scala.concurrent.Promise
-import scala.concurrent.duration.DurationInt
+import scala.concurrent.duration.*
 import scala.util.Using
 
 val echoAgent =
@@ -22,20 +24,27 @@ val echoAgent =
 /** クラス名で起動するときの形です。 */
 class EchoJadeAgent extends JadeAgent(echoAgent)
 
-/** DF で echo を探して、見つけた順によらず全部に 1 回ずつ尋ねます。 */
-def askingAgent(result: Promise[Set[String]]): ScalaAgent =
+/** DF で echo を `expected` 件見つけるまで探して、見つけた順によらず全部に 1 回ずつ尋ねます。 */
+def askingAgent(expected: Int, result: Promise[Set[String]]): ScalaAgent =
   ScalaAgent {
     val replies = mutable.Set.empty[String]
-    after(10.millis) {
-      val receivers = search("echo")
-      receivers.foreach(receiver => {
-        val request = Message(Performative.Request, Seq(receiver), "hello")
-        ask(request, 10.seconds)(reply => {
-          replies ++= reply.flatMap(_.content)
-          if (replies.size == receivers.size) result.success(replies.toSet)
-        })
-      })
+    // ほかのエージェントの登録は、いつ終わるか分かりません
+    def searchAndAsk(): Unit = {
+      after(10.millis) {
+        val receivers = search("echo")
+        if (receivers.size < expected) searchAndAsk()
+        else {
+          receivers.foreach(receiver => {
+            val request = Message(Performative.Request, Seq(receiver), "hello")
+            ask(request, 10.seconds)(reply => {
+              replies ++= reply.flatMap(_.content)
+              if (replies.size == receivers.size) result.success(replies.toSet)
+            })
+          })
+        }
+      }
     }
+    searchAndAsk()
   }
 
 /** 返事をしない相手（自分）に尋ねます。 */
@@ -67,7 +76,7 @@ class PlatformSuite extends munit.FunSuite {
         platform.start("echo2", echoAgent, "prefix=2:")
         platform.startClass[EchoJadeAgent]("echo3", "prefix=3:")
         val answered = Promise[Set[String]]()
-        platform.start("asking", askingAgent(answered))
+        platform.start("asking", askingAgent(3, answered))
         assertEquals(
           Await.result(answered.future, 30.seconds),
           Set("1:hello", "2:hello", "3:hello")

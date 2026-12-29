@@ -7,7 +7,9 @@ class MessageSuite extends munit.FunSuite {
 
   test("指定した項目だけを設定する") {
     val message =
-      Message(Performative.Request, Seq(alice), "hello", Some(Protocol.Request))
+      Message(Performative.Request, Seq(alice), "hello").withProtocol(
+        Protocol.Request
+      )
 
     assertEquals(message.performative, Some(Performative.Request))
     assertEquals(message.protocol, Some(Protocol.Request))
@@ -22,12 +24,9 @@ class MessageSuite extends munit.FunSuite {
 
   test("返信は会話の ID を引き継ぎ、宛先が送り主になる") {
     val message =
-      Message(
-        Performative.Request,
-        conversationId = "c1",
-        ontology = "o",
-        language = "l"
-      )
+      Message(Performative.Request).withConversationId("c1").withOntology(
+        "o"
+      ).withLanguage("l")
     message.setSender(alice)
 
     val reply = message.reply(Performative.Agree, "ok")
@@ -42,7 +41,7 @@ class MessageSuite extends munit.FunSuite {
   test("パフォーマティブと内容でパターンマッチする") {
     val received =
       Seq(
-        Message(Performative.Request, content = "a"),
+        Message(Performative.Request).withContent("a"),
         Message(Performative.Inform)
       )
 
@@ -77,11 +76,9 @@ class MessageSuite extends munit.FunSuite {
   // match は Scala の予約語ですが、JADE のメソッド名なのでバッククォートで呼びます
   test("条件を組み合わせる") {
     val message =
-      Message(
-        Performative.Inform,
-        protocol = Some(Protocol.Query),
-        conversationId = "c1"
-      )
+      Message(Performative.Inform).withProtocol(
+        Protocol.Query
+      ).withConversationId("c1")
     message.setSender(alice)
     val inform = Template.performative(Performative.Inform)
     val request = Template.performative(Performative.Request)

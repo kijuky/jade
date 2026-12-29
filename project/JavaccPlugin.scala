@@ -1,3 +1,4 @@
+import JavaccPlugin.autoImport.*
 import sbt.*
 import sbt.Keys.*
 
@@ -16,8 +17,6 @@ object JavaccPlugin extends AutoPlugin {
     val javaccGenerate =
       taskKey[Seq[File]]("Generate Java sources from .jj files")
   }
-  import autoImport.*
-
   override def projectConfigurations: Seq[Configuration] = Seq(Javacc)
 
   override def projectSettings: Seq[Setting[?]] =

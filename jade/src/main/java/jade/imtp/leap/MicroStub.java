@@ -21,6 +21,8 @@
  Boston, MA  02111-1307, USA.
  *****************************************************************/
 
+// Modified on 2026-12-29 from the original JADE 4.6.0 source: added flush(Runnable) for BIFEDispatcher.
+
 package jade.imtp.leap;
 
 import jade.core.IMTPException;
@@ -154,6 +156,18 @@ public class MicroStub {
 		}
 		else {
 			return false;
+		}
+	}
+	
+	/**
+	   Flush the postponed commands. If there are none, run nothingToFlush before any
+	   new dispatch can start
+	 */
+	public void flush(Runnable nothingToFlush) {
+		synchronized (pendingCommands) {
+			if (!flush()) {
+				nothingToFlush.run();
+			}
 		}
 	}
 	

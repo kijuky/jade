@@ -1,3 +1,4 @@
+import IdljPlugin.autoImport.*
 import sbt.*
 import sbt.Keys.*
 
@@ -17,8 +18,6 @@ object IdljPlugin extends AutoPlugin {
       taskKey[Seq[File]]("Generate Java sources from .idl files")
     val idljOptions = settingKey[Seq[String]]("Options passed to idlj")
   }
-  import autoImport.*
-
   override def projectConfigurations: Seq[Configuration] = Seq(Idlj)
 
   override def projectSettings: Seq[Setting[?]] =

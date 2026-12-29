@@ -5,27 +5,17 @@ import jade.lang.acl.ACLMessage
 
 object Message {
 
-  /** メッセージを作ります。空文字列と `None` の項目は設定しません。 */
+  /** どの項目も設定していないメッセージを作ります。ほかの項目は `with` で始まるメソッドで入れます。 */
+  def apply(performative: Performative): ACLMessage =
+    ACLMessage(performative.code)
+
+  def apply(performative: Performative, receivers: Seq[AID]): ACLMessage =
+    Message(performative).withReceivers(receivers)
+
   def apply(
       performative: Performative,
-      receivers: Seq[AID] = Nil,
-      content: String = "",
-      protocol: Option[Protocol] = None,
-      ontology: String = "",
-      language: String = "",
-      conversationId: String = ""
-  ): ACLMessage = {
-    val message = ACLMessage(performative.code)
-    receivers.foreach(message.addReceiver)
-    protocol.foreach(p => message.setProtocol(p.fipaName))
-    set(content, message.setContent)
-    set(ontology, message.setOntology)
-    set(language, message.setLanguage)
-    set(conversationId, message.setConversationId)
-    message
-  }
-
-  private def set(value: String, setter: String => Unit): Unit = {
-    if (value.nonEmpty) setter(value)
-  }
+      receivers: Seq[AID],
+      content: String
+  ): ACLMessage =
+    Message(performative, receivers).withContent(content)
 }
