@@ -192,7 +192,13 @@ val program: ZIO[Scope, Throwable, AgentId] =
 
 プラットフォームは `Scope` に結ばれています。`Scope` を閉じると、すべてのエージェントが止まり、HTTP の待ち受けもやめます。居ない宛先や届かない宛先には、JADE と同じく AMS から FAILURE が返ります。`ZioPlatform.local(name)` は待ち受けないプラットフォームで、同じ JVM の中だけで使うときやテストに使います。
 
-今できるのは、1 つのコンテナーのプラットフォームと、HTTP の MTP（HTTP と、送る側の HTTPS）です。JADE のメインコンテナーへの参加（JICP）、分割コンテナー、AMS と DF の管理の操作、JADE-S、HTTPS での待ち受けは、まだありません。
+今できるのは、次のことです。
+
+- 1 つのコンテナーのプラットフォームと、AMS と DF です。AMS は、エージェントの作成（`ZioAgentProvider` を実装したクラス）と停止を受けます
+- HTTP の MTP です。`ZioPlatform.start(name, at, security)` で、HTTPS で待ち受け、相手の証明書も確かめます
+- `ZioPlatform.join(leader)` で、JADE や `jade-on-pekko` のメインコンテナーに、JICP でコンテナーとして参加します。メインコンテナーの AMS から、エージェントの中断、再開、作成、停止と、コンテナーの終了を受けます
+
+JICP のメインコンテナー、分割コンテナー、JADE-S は、まだありません。
 
 ## 由来
 

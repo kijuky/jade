@@ -1,0 +1,55 @@
+package io.github.kijuky.jade.zio.jicp
+
+import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.jicp.member.MemberJoining
+import io.github.kijuky.jade.zio.Assembly
+import io.github.kijuky.jade.zio.Residents
+import io.github.kijuky.jade.zio.ZioPlatform
+import io.github.kijuky.jade.zio.delivery.Router
+import zio.Promise
+import zio.Scope
+import zio.ZIO
+
+/** JADE のメインコンテナーに参加するコンテナーを組み立てます。参加の手続きは jade-on-pekko と共有します。 */
+private[zio] object Joining {
+
+  def join(
+      leader: Endpoint,
+      local: Endpoint,
+      http: Endpoint,
+      security: Security
+  ): ZIO[Scope, Throwable, ZioPlatform] =
+    for {
+      runtime <- ZIO.runtime[Any]
+      executor <- ZIO.executor
+      engine = ZioEngine(runtime, executor)
+      residents <- Residents.make
+      routed <- Promise.make[Nothing, Router]
+      ready <- Promise.make[Nothing, ZioPlatform]
+      address <- Assembly.http(http, security, routed)
+      opened <- JicpSockets.open(local, security, engine)
+      agents = ContainerAgents(residents, ready, address, engine)
+      member <-
+        ZIO.fromFuture(_ => {
+          MemberJoining.join(
+            leader,
+            opened.head.address,
+            agents,
+            None,
+            opened.last
+          )(using engine)
+        })
+      _ <- ZIO.addFinalizer(ZIO.fromFuture(_ => member.close()).ignore)
+      platform <-
+        Assembly.assemble(
+          member.platformName,
+          Seq(address),
+          security,
+          residents,
+          Some(member)
+        )
+      _ <- routed.succeed(platform.router)
+      _ <- ready.succeed(platform)
+    } yield platform
+}

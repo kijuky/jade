@@ -1,6 +1,5 @@
 package io.github.kijuky.jade.pekko.interop.agents
 
-import io.github.kijuky.jade.pekko.EchoProvider
 import io.github.kijuky.jade.pekko.interop.JadeRequests
 import jade.core.AID
 import jade.core.Agent
@@ -13,9 +12,17 @@ import jade.domain.JADEAgentManagement.KillContainer
 
 import scala.concurrent.Promise
 
-/** JADE の AMS を通して、別のコンテナーのエージェントを操作し、結果を知らせます。 */
-class JadeAdminAgent(container: String, report: Promise[String])
-    extends JadeRequests {
+/** JADE の AMS を通して、別のコンテナーのエージェントを操作し、結果を知らせます。
+  *
+  * @param echo 中断と再開を試す、そのコンテナーのエージェントです
+  * @param provider "made" として起動させる、エージェントのクラスです
+  */
+class JadeAdminAgent(
+    container: String,
+    echo: String,
+    provider: Class[?],
+    report: Promise[String]
+) extends JadeRequests {
   // アドレスは要らないので、名前だけを入れます
   private def target: ContainerID = {
     val id = ContainerID()
@@ -34,18 +41,18 @@ class JadeAdminAgent(container: String, report: Promise[String])
 
   // 止めると返事が無く、再開すると取っておいた依頼に返事があります
   private def suspension: String = {
-    state("pekko-echo", AMSAgentDescription.SUSPENDED)
-    greet("pekko-echo")
-    val silent = answer("pekko-echo", 2000).isEmpty
-    state("pekko-echo", AMSAgentDescription.ACTIVE)
-    val resumed = answer("pekko-echo", 10000).getOrElse("none")
+    state(echo, AMSAgentDescription.SUSPENDED)
+    greet(echo)
+    val silent = answer(echo, 2000).isEmpty
+    state(echo, AMSAgentDescription.ACTIVE)
+    val resumed = answer(echo, 10000).getOrElse("none")
     s"suspended=$silent,$resumed"
   }
 
   private def creation: String = {
     val create = CreateAgent()
     create.setAgentName("made")
-    create.setClassName(classOf[EchoProvider].getName)
+    create.setClassName(provider.getName)
     create.addArguments("made")
     create.setContainer(target)
     val done = request(create)
@@ -72,8 +79,8 @@ class JadeAdminAgent(container: String, report: Promise[String])
     kill.setContainer(target)
     val done = request(kill)
     doWait(4000)
-    greet("pekko-echo")
-    val silent = answer("pekko-echo", 2000).isEmpty
+    greet(echo)
+    val silent = answer(echo, 2000).isEmpty
     s"exited=$done,$silent"
   }
 }

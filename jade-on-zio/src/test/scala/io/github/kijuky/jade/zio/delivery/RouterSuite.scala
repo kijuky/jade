@@ -45,6 +45,7 @@ class RouterSuite extends munit.FunSuite {
               _.isDefined
             )
           },
+          None,
           (url, _, _) => posted.offer(url).as(if (url == up) 200 else 500),
           outboxes
         )

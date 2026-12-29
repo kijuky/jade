@@ -14,6 +14,8 @@ import jade.wrapper.AgentContainer
 
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
+import java.util.logging.Level
+import java.util.logging.Logger
 import scala.concurrent.Await
 import scala.concurrent.Promise
 import scala.concurrent.duration.*
@@ -43,6 +45,17 @@ private[jade] object JadeTools {
     )
     profile.setParameter("nomtp", "true")
     profile
+  }
+
+  /** jade-echo の居る、本物の JADE のメインコンテナーを、JICP で `mainPort` に待ち受けて、同じ JVM で起動します。 */
+  def echoMain(mainPort: Port): AgentContainer = {
+    // JADE は起動と終了をログに出すので、テストの間は止めます
+    Logger.getLogger("").setLevel(Level.OFF)
+    val runtime = JadeRuntime.instance()
+    runtime.setCloseVM(false)
+    val main = runtime.createMainContainer(profile(true, mainPort))
+    main.acceptNewAgent("jade-echo", JadeAgent(jadeEcho)).start()
+    main
   }
 
   /** HTTP の MTP を `address` で待ち受ける、本物の JADE のメインコンテナーを、同じ JVM で起動します。 */
