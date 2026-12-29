@@ -21,6 +21,8 @@ Free Software Foundation, Inc., 59 Temple Place - Suite 330,
 Boston, MA  02111-1307, USA.
 *****************************************************************/
 
+// Modified on 2026-12-27 from the original JADE 4.6.0 source: removed the applet support.
+
 package jade.tools.dfgui;
 
 // Import required Java classes 
