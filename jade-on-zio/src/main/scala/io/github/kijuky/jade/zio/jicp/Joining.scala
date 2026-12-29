@@ -3,6 +3,8 @@ package io.github.kijuky.jade.zio.jicp
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.jicp.member.MemberJoining
+import io.github.kijuky.jade.common.security.Login
+import io.github.kijuky.jade.common.security.crypto.Keyring
 import io.github.kijuky.jade.zio.Assembly
 import io.github.kijuky.jade.zio.Residents
 import io.github.kijuky.jade.zio.ZioPlatform
@@ -11,6 +13,8 @@ import zio.Promise
 import zio.Scope
 import zio.ZIO
 
+import java.util.concurrent.atomic.AtomicReference
+
 /** JADE のメインコンテナーに参加するコンテナーを組み立てます。参加の手続きは jade-on-pekko と共有します。 */
 private[zio] object Joining {
 
@@ -18,25 +22,25 @@ private[zio] object Joining {
       leader: Endpoint,
       local: Endpoint,
       http: Endpoint,
-      security: Security
+      security: Security,
+      login: Option[Login]
   ): ZIO[Scope, Throwable, ZioPlatform] =
     for {
-      runtime <- ZIO.runtime[Any]
-      executor <- ZIO.executor
-      engine = ZioEngine(runtime, executor)
+      engine <- ZioEngine.make
       residents <- Residents.make
+      keyring = AtomicReference(Option.empty[Keyring])
       routed <- Promise.make[Nothing, Router]
       ready <- Promise.make[Nothing, ZioPlatform]
       address <- Assembly.http(http, security, routed)
       opened <- JicpSockets.open(local, security, engine)
-      agents = ContainerAgents(residents, ready, address, engine)
+      agents = ContainerAgents(residents, keyring, ready, address, engine)
       member <-
         ZIO.fromFuture(_ => {
           MemberJoining.join(
             leader,
             opened.head.address,
             agents,
-            None,
+            login,
             opened.last
           )(using engine)
         })
@@ -47,7 +51,9 @@ private[zio] object Joining {
           Seq(address),
           security,
           residents,
-          Some(member)
+          Some(member),
+          keyring,
+          engine
         )
       _ <- routed.succeed(platform.router)
       _ <- ready.succeed(platform)

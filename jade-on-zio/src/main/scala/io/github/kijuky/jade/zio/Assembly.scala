@@ -6,6 +6,7 @@ import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.ams.AmsRegistry
 import io.github.kijuky.jade.common.jicp.protocol.ContainerId
 import io.github.kijuky.jade.common.local.IntraPlatform
+import io.github.kijuky.jade.common.local.PlatformKeys
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
@@ -13,11 +14,14 @@ import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.common.security.crypto.Keyring
+import io.github.kijuky.jade.common.security.crypto.Unsealing
 import io.github.kijuky.jade.zio.agents.AgentControl
 import io.github.kijuky.jade.zio.agents.Directory
 import io.github.kijuky.jade.zio.agents.Management
 import io.github.kijuky.jade.zio.delivery.Outboxes
 import io.github.kijuky.jade.zio.delivery.Router
+import io.github.kijuky.jade.zio.jicp.ZioEngine
 import io.github.kijuky.jade.zio.mtp.HttpPost
 import io.github.kijuky.jade.zio.mtp.HttpReceiver
 import zio.Promise
@@ -25,6 +29,8 @@ import zio.Scope
 import zio.Task
 import zio.UIO
 import zio.ZIO
+
+import java.util.concurrent.atomic.AtomicReference
 
 /** コンテナーを組み立てます。 */
 private[zio] object Assembly {
@@ -36,10 +42,13 @@ private[zio] object Assembly {
       security: Security
   ): ZIO[Scope, Throwable, ZioPlatform] =
     for {
+      engine <- ZioEngine.make
       residents <- Residents.make
       routed <- Promise.make[Nothing, Router]
       addresses <- ZIO.foreach(at.toSeq)(http(_, security, routed))
-      platform <- assemble(name, addresses, security, residents, None)
+      keyring = AtomicReference(Option.empty[Keyring])
+      platform <-
+        assemble(name, addresses, security, residents, None, keyring, engine)
       _ <- routed.succeed(platform.router)
       _ <- services(platform, at.fold(Host.Loopback)(_.host))
     } yield platform
@@ -62,24 +71,40 @@ private[zio] object Assembly {
       addresses: Seq[TransportAddress],
       security: Security,
       residents: Residents,
-      intra: Option[IntraPlatform]
+      intra: Option[IntraPlatform],
+      keyring: AtomicReference[Option[Keyring]],
+      engine: ZioEngine
   ): ZIO[Scope, Nothing, ZioPlatform] =
     for {
       scope <- ZIO.scope
       _ <- ZIO.addFinalizer(residents.stopAll)
       outboxes <- Outboxes.make(scope)
+      routed <- Promise.make[Nothing, Router]
       ams = AgentId(s"${AgentName.Ams}@$name", addresses)
-      elsewhere = intra.map(sendThrough)
       router =
         Router(
           name,
           ams,
-          deliverLocally(residents),
-          elsewhere,
+          deliverLocally(residents, keyring, bounceVia(routed)),
+          intra.map(sendThrough),
           HttpPost(security.mtp),
           outboxes
         )
-    } yield ZioPlatform(name, addresses, residents, router, intra, scope)
+      _ <- routed.succeed(router)
+      names = () => engine.now(residents.names).map(LocalName.apply)
+      keys =
+        PlatformKeys(name, keyring, names, intra)(using engine.executionContext)
+      sending = Sending(router, intra, keyring, engine)
+    } yield ZioPlatform(
+      name,
+      addresses,
+      residents,
+      router,
+      intra,
+      scope,
+      keys,
+      sending
+    )
 
   // このコンテナーに居ない宛先は、参加しているプラットフォームの、ほかのコンテナーへ送ります
   private def sendThrough(
@@ -87,13 +112,37 @@ private[zio] object Assembly {
   )(message: AclMessage, to: AgentId): UIO[Unit] =
     ZIO.succeed(intra.send(message, to))
 
-  /** このコンテナーのエージェントに渡します。居なければ `false` です。 */
+  private def bounceVia(
+      routed: Promise[Nothing, Router]
+  )(message: AclMessage, to: AgentId, reason: String): UIO[Unit] =
+    routed.await.flatMap(_.bounce(message, to, reason))
+
+  /** このコンテナーのエージェントに渡します。居なければ `false` です。
+    *
+    * 保護されたメッセージは、確かめて元に戻してから渡します。戻せなければ、`bounce` で送り主に知らせます。
+    */
   def deliverLocally(
-      residents: Residents
-  )(localName: LocalName, message: AclMessage): UIO[Boolean] =
+      residents: Residents,
+      keyring: AtomicReference[Option[Keyring]],
+      bounce: (AclMessage, AgentId, String) => UIO[Unit]
+  )(receiver: AgentId, message: AclMessage): UIO[Boolean] =
     residents
-      .find(localName)
-      .flatMap(_.fold(ZIO.succeed(false))(_.mailbox.offer(message).as(true)))
+      .find(receiver.localName)
+      .flatMap(_.fold(ZIO.succeed(false))(resident => {
+        Unsealing
+          .open(keyring.get(), message, receiver)
+          .fold(
+            problem => {
+              // 失敗の理由で暗号文を探れないように、送り主には同じ文面を返します
+              ZIO.logWarning(
+                s"cannot open a message to ${receiver.name}: $problem"
+              ) *>
+                bounce(message, receiver, "cannot open the message")
+            },
+            resident.mailbox.offer
+          )
+          .as(true)
+      }))
 
   // AMS と DF を起動します。DF の検索は 100 件までです
   private def services(platform: ZioPlatform, host: Host): Task[Unit] = {

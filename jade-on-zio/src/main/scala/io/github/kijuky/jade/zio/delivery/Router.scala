@@ -3,7 +3,6 @@ package io.github.kijuky.jade.zio.delivery
 import io.github.kijuky.jade.common.delivery.DeliveryFailure
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
-import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
 import zio.Task
@@ -19,7 +18,7 @@ import zio.ZIO
 private[zio] final class Router(
     name: PlatformName,
     ams: AgentId,
-    local: (LocalName, AclMessage) => UIO[Boolean],
+    local: (AgentId, AclMessage) => UIO[Boolean],
     elsewhere: Option[(AclMessage, AgentId) => UIO[Unit]],
     post: (TransportAddress, AgentId, AclMessage) => Task[Int],
     outboxes: Outboxes
@@ -35,7 +34,7 @@ private[zio] final class Router(
 
   private def deliver(message: AclMessage, to: AgentId): UIO[Unit] =
     if (to.claims(name)) {
-      local(to.localName, message).flatMap(found => {
+      local(to, message).flatMap(found => {
         if (found) ZIO.unit
         else {
           elsewhere.fold(fail(message, s"agent not found: ${to.name}"))(

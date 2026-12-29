@@ -197,8 +197,9 @@ val program: ZIO[Scope, Throwable, AgentId] =
 - 1 つのコンテナーのプラットフォームと、AMS と DF です。AMS は、エージェントの作成（`ZioAgentProvider` を実装したクラス）と停止を受けます
 - HTTP の MTP です。`ZioPlatform.start(name, at, security)` で、HTTPS で待ち受け、相手の証明書も確かめます
 - `ZioPlatform.join(leader)` で、JADE や `jade-on-pekko` のメインコンテナーに、JICP でコンテナーとして参加します。メインコンテナーの AMS から、エージェントの中断、再開、作成、停止と、コンテナーの終了を受けます
+- JADE-S です。`join` に `Login` を渡すと、利用者を確かめるメインコンテナーに参加し、その利用者の権限で起動して送ります。署名と暗号化は、`platform.useKeys(Algorithms.standard)` の後に、`context.send(message, Protection(true, true))` で送ります
 
-JICP のメインコンテナー、分割コンテナー、JADE-S は、まだありません。
+JICP のメインコンテナーと、分割コンテナーは、まだありません。
 
 ## 由来
 

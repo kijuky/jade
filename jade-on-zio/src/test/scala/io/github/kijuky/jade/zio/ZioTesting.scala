@@ -1,7 +1,10 @@
 package io.github.kijuky.jade.zio
 
+import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.Performative
+import io.github.kijuky.jade.common.security.crypto.Protection
 import zio.Duration
+import zio.Queue
 import zio.Runtime
 import zio.Scope
 import zio.Unsafe
@@ -25,6 +28,21 @@ private[jade] object ZioTesting {
         )
         .getOrThrowFiberFailure()
     )
+
+  /** 届いたメッセージを、すべて `got` に入れます。 */
+  def recorder(got: Queue[AclMessage]): ZioAgent =
+    ZioAgent(context => Behaviour.cyclic(context.receive.flatMap(got.offer)))
+
+  /** 起動したら `messages` を `protection` を付けて送り、届いた返事を `got` に入れます。 */
+  def sender(
+      messages: Seq[AclMessage],
+      protection: Protection,
+      got: Queue[AclMessage]
+  ): ZioAgent =
+    ZioAgent(context => {
+      ZIO.foreachDiscard(messages)(context.send(_, protection)) *>
+        Behaviour.cyclic(context.receive.flatMap(got.offer))
+    })
 
   /** REQUEST に、`prefix:` を付けた内容の INFORM で答えます。 */
   def echo(prefix: String): ZioAgent =

@@ -3,6 +3,7 @@ package io.github.kijuky.jade.zio
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ReplyId
+import io.github.kijuky.jade.common.security.crypto.Protection
 import zio.Duration
 import zio.Random
 import zio.UIO
@@ -11,12 +12,16 @@ import zio.UIO
 final class AgentContext private[zio] (
     val id: AgentId,
     mailbox: Mailbox,
-    route: AclMessage => UIO[Unit]
+    route: (AclMessage, Protection) => UIO[Unit]
 ) {
 
   /** 自分を送り主にして、すべての宛先に送ります。届かなかった宛先は、JADE と同じく AMS の FAILURE で知らせます。 */
   def send(message: AclMessage): UIO[Unit] =
-    route(message.copy(sender = Some(id)))
+    send(message, Protection.none)
+
+  /** 署名や暗号化をして送ります。[[ZioPlatform.useKeys]] を済ませてから使います。 */
+  def send(message: AclMessage, protection: Protection): UIO[Unit] =
+    route(message.copy(sender = Some(id)), protection)
 
   /** 次のメッセージを受け取ります。届くまで待ちます。 */
   def receive: UIO[AclMessage] =

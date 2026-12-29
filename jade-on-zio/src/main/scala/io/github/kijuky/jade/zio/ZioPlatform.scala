@@ -4,12 +4,15 @@ import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.local.IntraPlatform
+import io.github.kijuky.jade.common.local.PlatformKeys
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.common.security.Login
+import io.github.kijuky.jade.common.security.crypto.Algorithms
 import io.github.kijuky.jade.zio.delivery.Router
 import io.github.kijuky.jade.zio.jicp.Joining
 import zio.Promise
@@ -17,6 +20,8 @@ import zio.Scope
 import zio.Task
 import zio.UIO
 import zio.ZIO
+
+import java.security.PublicKey
 
 /** ZIO の上で動く、FIPA のプラットフォームのコンテナーです。ほかのプラットフォームとは HTTP の MTP で通信します。
   *
@@ -29,7 +34,9 @@ final class ZioPlatform private[zio] (
     residents: Residents,
     private[zio] val router: Router,
     intra: Option[IntraPlatform],
-    scope: Scope
+    scope: Scope,
+    keys: PlatformKeys,
+    sending: Sending
 ) {
 
   /** JADE のメインコンテナーに参加していれば、メインコンテナーが付けたこのコンテナーの名前です。 */
@@ -51,7 +58,7 @@ final class ZioPlatform private[zio] (
         )
       mailbox <- Mailbox.make
       stop <- Promise.make[Nothing, Unit]
-      resident = Resident(mailbox, stop)
+      resident = Resident(localName, mailbox, stop)
       claimed <- residents.claim(localName, resident)
       _ <-
         ZIO.unless(claimed)(
@@ -59,7 +66,12 @@ final class ZioPlatform private[zio] (
         )
       id = agentId(localName)
       _ <- announce(id).tapError(_ => residents.release(localName, resident))
-      context = AgentContext(id, mailbox, router.route)
+      // 鍵の証明に失敗したら、メインに登録した名前も返します
+      _ <-
+        ZIO
+          .fromFuture(_ => keys.registered(localName))
+          .tapError(_ => leave(id) *> residents.release(localName, resident))
+      context = AgentContext(id, mailbox, sending.from(id))
       _ <-
         ZIO
           .scoped(agent.run(context))
@@ -85,6 +97,21 @@ final class ZioPlatform private[zio] (
   private[zio] def depart: UIO[Unit] =
     residents.stopAll *>
       intra.fold(ZIO.unit)(found => ZIO.fromFuture(_ => found.close()).ignore)
+
+  /** JADE-S と同じ形の、署名と暗号化を始めます。このコンテナーの、今と後から起動するエージェントに、鍵の組を作ります。
+    *
+    * JADE-S のメインコンテナーに参加しているなら、鍵の証明はメインコンテナーがします。メインコンテナーが先に始めておきます。
+    */
+  def useKeys(algorithms: Algorithms): Task[Unit] =
+    ZIO.fromFuture(_ => keys.use(algorithms))
+
+  /** `localName` のエージェントの公開鍵です。鍵を使っていないか、居なければ `None` です。 */
+  def publicKey(localName: LocalName): Option[PublicKey] =
+    keys.publicKey(localName)
+
+  /** ほかのプラットフォームの `agent` の公開鍵を信頼して、その署名を確かめ、暗号化に使います。 */
+  def trust(agent: AgentId, key: PublicKey): UIO[Unit] =
+    ZIO.succeed(keys.trust(agent, key))
 
   /** このコンテナーで動いているエージェントの名前です。 */
   def agentNames: UIO[Seq[String]] =
@@ -149,5 +176,15 @@ object ZioPlatform {
       http: Endpoint,
       security: Security
   ): ZIO[Scope, Throwable, ZioPlatform] =
-    Joining.join(leader, local, http, security)
+    Joining.join(leader, local, http, security, None)
+
+  /** JADE-S のメインコンテナーに、`login` の利用者として参加します。 */
+  def join(
+      leader: Endpoint,
+      local: Endpoint,
+      http: Endpoint,
+      security: Security,
+      login: Login
+  ): ZIO[Scope, Throwable, ZioPlatform] =
+    Joining.join(leader, local, http, security, Some(login))
 }

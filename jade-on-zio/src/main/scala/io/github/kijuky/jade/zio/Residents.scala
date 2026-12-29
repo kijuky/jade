@@ -9,9 +9,11 @@ import zio.stm.TMap
 
 /** このプラットフォームで動いているエージェントです。
   *
+  * @param localName 起動したときの名前です。大文字と小文字も、そのまま持ちます
   * @param stop 完了すると、エージェントのファイバーを止めます
   */
 private[zio] final case class Resident(
+    localName: LocalName,
     mailbox: Mailbox,
     stop: Promise[Nothing, Unit]
 )
@@ -45,7 +47,7 @@ private[zio] final class Residents private (
       .commit
 
   def names: UIO[Seq[String]] =
-    entries.keys.commit
+    entries.values.map(_.map(_.localName.toString)).commit
 
   /** すべてのエージェントを止めます。 */
   def stopAll: UIO[Unit] =

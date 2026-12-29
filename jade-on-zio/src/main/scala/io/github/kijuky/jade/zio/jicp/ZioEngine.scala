@@ -5,6 +5,7 @@ import zio.Duration
 import zio.Executor
 import zio.Runtime
 import zio.Task
+import zio.UIO
 import zio.Unsafe
 import zio.ZIO
 
@@ -34,4 +35,11 @@ private[zio] final class ZioEngine(runtime: Runtime[Any], executor: Executor)
   /** `effect` を、終わるまで待って動かします。短い処理だけに使います。 */
   def now[A](effect: Task[A]): A =
     Unsafe.unsafely(runtime.unsafe.run(effect).getOrThrowFiberFailure())
+}
+
+private[zio] object ZioEngine {
+
+  /** 今のファイバーの実行環境で作ります。 */
+  def make: UIO[ZioEngine] =
+    ZIO.runtime[Any].zipWith(ZIO.executor)(ZioEngine(_, _))
 }

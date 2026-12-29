@@ -8,14 +8,17 @@ import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ClassName
 import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.security.crypto.Keyring
 import io.github.kijuky.jade.zio.Assembly
 import io.github.kijuky.jade.zio.Residents
 import io.github.kijuky.jade.zio.ZioAgentProvider
 import io.github.kijuky.jade.zio.ZioPlatform
 import zio.Duration
 import zio.Promise
+import zio.UIO
 import zio.ZIO
 
+import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.Future
 
 /** ほかのコンテナーから、このコンテナーのエージェントに配り、操作するための口です。
@@ -24,6 +27,7 @@ import scala.concurrent.Future
   */
 private[zio] final class ContainerAgents(
     present: Residents,
+    keyring: AtomicReference[Option[Keyring]],
     platform: Promise[Nothing, ZioPlatform],
     http: String,
     engine: ZioEngine
@@ -31,16 +35,23 @@ private[zio] final class ContainerAgents(
   val topics: Topics = Topics()
 
   def deliver(message: AclMessage, receiver: AgentId): Boolean =
-    engine.now(Assembly.deliverLocally(present)(receiver.localName, message))
+    engine.now(
+      Assembly.deliverLocally(present, keyring, bounce)(receiver, message)
+    )
+
+  private def bounce(
+      message: AclMessage,
+      receiver: AgentId,
+      reason: String
+  ): UIO[Unit] =
+    platform.await.flatMap(_.router.bounce(message, receiver, reason))
 
   def undeliverable(
       message: AclMessage,
       receiver: AgentId,
       reason: String
   ): Unit = {
-    engine.future(
-      platform.await.flatMap(_.router.bounce(message, receiver, reason))
-    )
+    engine.future(bounce(message, receiver, reason))
     ()
   }
 

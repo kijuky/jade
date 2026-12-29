@@ -41,7 +41,9 @@ class RouterSuite extends munit.FunSuite {
           PlatformName("zio"),
           AgentId("ams@zio"),
           (name, message) => {
-            ZIO.when(name == sender.localName)(local.offer(message)).map(
+            ZIO.when(name.localName == sender.localName)(
+              local.offer(message)
+            ).map(
               _.isDefined
             )
           },
