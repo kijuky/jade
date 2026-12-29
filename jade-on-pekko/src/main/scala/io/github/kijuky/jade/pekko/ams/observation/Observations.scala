@@ -4,13 +4,13 @@ import io.github.kijuky.jade.common.acl.AclCodec
 import io.github.kijuky.jade.common.acl.AgentIdentifier
 import io.github.kijuky.jade.common.acl.Expression
 import io.github.kijuky.jade.common.local.Observation
+import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
 import io.github.kijuky.jade.common.model.ConversationId
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
-import io.github.kijuky.jade.pekko.local.PlatformEvent
 
 /** Sniffer と Introspector が、このコンテナーのどのエージェントを見ているかと、道具への知らせです。
   *

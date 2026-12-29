@@ -1,5 +1,6 @@
 package io.github.kijuky.jade.pekko.local
 
+import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
 import io.github.kijuky.jade.common.model.LocalName

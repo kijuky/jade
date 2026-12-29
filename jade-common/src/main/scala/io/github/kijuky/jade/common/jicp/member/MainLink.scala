@@ -1,9 +1,10 @@
 // Written with reference to JADE 4.6.0. Notice added on 2026-12-29.
 // Copyright (C) 2000 CSELT S.p.A. and Telecom Italia S.p.A. (JADE), 2026 kijuky. LGPL 2.1.
 
-package io.github.kijuky.jade.pekko.jicp.member
+package io.github.kijuky.jade.common.jicp.member
 
 import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.jicp.codec.JicpLink
 import io.github.kijuky.jade.common.jicp.protocol.Command
 import io.github.kijuky.jade.common.jicp.protocol.ManagerAddress
 import io.github.kijuky.jade.common.jicp.protocol.NodeRef
@@ -12,18 +13,17 @@ import io.github.kijuky.jade.common.jicp.protocol.PlatformCommand
 import io.github.kijuky.jade.common.jicp.protocol.Reply
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.jicp.registry.Services
 import io.github.kijuky.jade.common.model.NodeId
 import io.github.kijuky.jade.common.model.TransportAddress
-import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
-import io.github.kijuky.jade.pekko.jicp.registry.Services
 
 import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
 /** 参加しているメインコンテナーとのやりとりです。メインコンテナーが代わると、接続先が変わります。 */
-private[jicp] final class MainLink(
-    transport: JicpTransport,
+private[jade] final class MainLink(
+    transport: JicpLink,
     joinedTo: Endpoint
 )(using ExecutionContext) {
   private val main = AtomicReference(joinedTo)
@@ -75,9 +75,9 @@ private[jicp] final class MainLink(
     })
 }
 
-private[jicp] object MainLink {
+private[jade] object MainLink {
 
-  def platformCall(transport: JicpTransport, main: Endpoint)(
+  def platformCall(transport: JicpLink, main: Endpoint)(
       command: PlatformCommand,
       params: Value*
   )(using ExecutionContext): Future[Value] =

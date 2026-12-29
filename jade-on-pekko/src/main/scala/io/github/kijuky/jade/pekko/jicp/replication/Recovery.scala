@@ -10,13 +10,13 @@ import io.github.kijuky.jade.common.jicp.protocol.Command
 import io.github.kijuky.jade.common.jicp.protocol.NodeCommand
 import io.github.kijuky.jade.common.jicp.protocol.NodeRef
 import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.local.LocalAgents
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.NodeId
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
 import io.github.kijuky.jade.pekko.jicp.registry.ContainerRegistry
-import io.github.kijuky.jade.pekko.local.LocalAgents
 import org.apache.pekko.actor.typed.ActorSystem
 
 import java.nio.file.Files

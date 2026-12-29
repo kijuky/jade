@@ -1,14 +1,13 @@
 // Written with reference to JADE 4.6.0. Notice added on 2026-12-29.
 // Copyright (C) 2000 CSELT S.p.A. and Telecom Italia S.p.A. (JADE), 2026 kijuky. LGPL 2.1.
 
-package io.github.kijuky.jade.pekko.jicp.member
+package io.github.kijuky.jade.common.jicp.member
 
 import io.github.kijuky.jade.common.jicp.protocol.Command
 import io.github.kijuky.jade.common.jicp.protocol.NodeCommand
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.model.NodeId
-import org.apache.pekko.actor.typed.ActorSystem
-import org.apache.pekko.pattern
+import io.github.kijuky.jade.common.runtime.Engine
 
 import java.util.concurrent.ThreadLocalRandom
 import scala.concurrent.ExecutionContext
@@ -17,8 +16,8 @@ import scala.concurrent.Promise
 import scala.concurrent.duration.*
 
 /** こちらの JVM のノードです。ほかのコンテナーからの生存確認に答えます。 */
-private[jicp] final class LocalNode(using system: ActorSystem[?]) {
-  private given ExecutionContext = system.executionContext
+private[jade] final class LocalNode(using engine: Engine) {
+  private given ExecutionContext = engine.executionContext
 
   // 0 はプラットフォーム管理の番号なので、使いません
   val id: NodeId =
@@ -46,9 +45,7 @@ private[jicp] final class LocalNode(using system: ActorSystem[?]) {
 
   private def waitForExit: Future[Boolean] = {
     val timeout =
-      pattern.after(10.seconds, system.classicSystem.scheduler)(
-        Future.successful(false)
-      )
+      engine.after(10.seconds)(Future.successful(false))
     Future.firstCompletedOf(Seq(leaving.future, timeout))
   }
 

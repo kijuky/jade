@@ -1,4 +1,4 @@
-package io.github.kijuky.jade.pekko.local
+package io.github.kijuky.jade.common.local
 
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.model.AclMessage
@@ -13,7 +13,7 @@ import scala.annotation.unused
 import scala.concurrent.Future
 
 /** 1 つのプラットフォームを、複数のコンテナーに分けるときの相手側です。 */
-private[pekko] trait IntraPlatform {
+private[jade] trait IntraPlatform {
 
   /** ほかのコンテナーからの命令を受けるポートです。 */
   def port: Port
@@ -86,7 +86,7 @@ private[pekko] trait IntraPlatform {
 }
 
 /** このコンテナーに配るための口です。 */
-private[pekko] trait LocalAgents {
+private[jade] trait LocalAgents {
 
   /** 居なければ false を返します。 */
   def deliver(message: AclMessage, receiver: AgentId): Boolean

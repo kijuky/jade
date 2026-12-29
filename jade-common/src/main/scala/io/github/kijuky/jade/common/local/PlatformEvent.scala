@@ -1,4 +1,4 @@
-package io.github.kijuky.jade.pekko.local
+package io.github.kijuky.jade.common.local
 
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
@@ -7,7 +7,7 @@ import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.TransportAddress
 
 /** プラットフォームで起きた出来事です。AMS を購読している監視の道具に知らせます。 */
-private[pekko] enum PlatformEvent {
+private[jade] enum PlatformEvent {
   case ContainerAdded(name: ContainerName)
   case ContainerRemoved(name: ContainerName)
   case MtpAdded(address: TransportAddress, container: ContainerName)

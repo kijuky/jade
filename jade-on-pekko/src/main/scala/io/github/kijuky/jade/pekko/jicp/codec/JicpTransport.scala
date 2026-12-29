@@ -6,11 +6,10 @@ package io.github.kijuky.jade.pekko.jicp.codec
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.jicp.codec.JicpExchange
+import io.github.kijuky.jade.common.jicp.codec.JicpLink
 import io.github.kijuky.jade.common.jicp.codec.JicpPacket
-import io.github.kijuky.jade.common.jicp.codec.PacketType
-import io.github.kijuky.jade.common.jicp.codec.ValueCodecs
 import io.github.kijuky.jade.common.jicp.protocol.Command
-import io.github.kijuky.jade.common.jicp.protocol.NodeRef
 import io.github.kijuky.jade.pekko.Listening
 import io.github.kijuky.jade.pekko.assembly.Scope
 import org.apache.pekko.stream.IgnoreComplete
@@ -23,10 +22,8 @@ import org.apache.pekko.stream.scaladsl.Sink
 import org.apache.pekko.stream.scaladsl.Source
 import org.apache.pekko.stream.scaladsl.Tcp
 import org.apache.pekko.util.ByteString
-import scodec.bits.BitVector
 
 import java.net.InetSocketAddress
-import java.nio.charset.StandardCharsets
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.concurrent.duration.*
@@ -38,23 +35,15 @@ private[pekko] final class JicpTransport private (
     binding: Tcp.ServerBinding,
     connections: SharedKillSwitch,
     security: Security
-)(using scope: Scope) {
+)(using scope: Scope)
+    extends JicpLink {
   private val system = scope.system
   private given ExecutionContext = system.executionContext
   private given Materializer = scope.materializer
 
-  /** ノードのすべての宛先に命令を送ります。 */
-  def callAll(node: NodeRef, command: Command): Future[Seq[Command]] =
-    Future.traverse(node.addresses)(call(_, command))
-
   /** 命令を送ります。応答が届くと完了します。 */
   def call(to: Endpoint, command: Command): Future[Command] = {
-    val request =
-      JicpPacket(
-        PacketType.Command,
-        JicpPacket.Terminated,
-        JicpTransport.encode(command)
-      )
+    val request = JicpExchange.request(command)
     val remote = InetSocketAddress(to.host.value, to.port.number)
     val connection =
       security.containers.fold(
@@ -79,13 +68,7 @@ private[pekko] final class JicpTransport private (
       .via(framing)
       .completionTimeout(30.seconds)
       .runWith(Sink.head)
-      .map(reply => {
-        require(
-          reply.packetType == PacketType.Response,
-          String(reply.data, StandardCharsets.ISO_8859_1)
-        )
-        JicpTransport.decode(reply.data)
-      })
+      .map(JicpExchange.reply)
   }
 
   def close(): Future[Unit] = {
@@ -146,24 +129,11 @@ private[pekko] object JicpTransport {
       onError: String => Unit
   )(using ExecutionContext): Future[ByteString] =
     Future
-      .delegate(handle(decode(request.data)))
-      .map(response => {
-        JicpPacket(
-          PacketType.Response,
-          request.info & JicpPacket.Terminated,
-          encode(response)
-        )
-      })
+      .delegate(handle(JicpExchange.command(request)))
+      .map(JicpExchange.response(request, _))
       .recover(error => {
         onError(s"cannot handle a command: $error")
-        val reason = error.toString.getBytes(StandardCharsets.ISO_8859_1)
-        JicpPacket(PacketType.Error, 0, reason)
+        JicpExchange.error(error)
       })
       .map(_.frame)
-
-  private def encode(command: Command): Array[Byte] =
-    ValueCodecs.command.encode(command).require.toByteArray
-
-  private def decode(data: Array[Byte]): Command =
-    ValueCodecs.command.decodeValue(BitVector.view(data)).require
 }

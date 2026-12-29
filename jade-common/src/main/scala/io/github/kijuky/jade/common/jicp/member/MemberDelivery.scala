@@ -1,27 +1,27 @@
 // Written with reference to JADE 4.6.0. Notice added on 2026-12-29.
 // Copyright (C) 2000 CSELT S.p.A. and Telecom Italia S.p.A. (JADE), 2026 kijuky. LGPL 2.1.
 
-package io.github.kijuky.jade.pekko.jicp.member
+package io.github.kijuky.jade.common.jicp.member
 
+import io.github.kijuky.jade.common.delivery.Outboxes
+import io.github.kijuky.jade.common.jicp.codec.JicpLink
 import io.github.kijuky.jade.common.jicp.protocol.NodeRef
 import io.github.kijuky.jade.common.jicp.protocol.NodeService
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.jicp.registry.Services
+import io.github.kijuky.jade.common.local.LocalAgents
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.security.Login
-import io.github.kijuky.jade.pekko.delivery.Outboxes
-import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
-import io.github.kijuky.jade.pekko.jicp.registry.Services
-import io.github.kijuky.jade.pekko.local.LocalAgents
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
 /** 参加したコンテナーから、ほかのコンテナーのエージェントへ配送します。 */
-private[jicp] final class MemberDelivery(
+private[jade] final class MemberDelivery(
     link: MainLink,
-    transport: JicpTransport,
+    transport: JicpLink,
     outboxes: Outboxes,
     local: LocalAgents,
     login: Option[Login]

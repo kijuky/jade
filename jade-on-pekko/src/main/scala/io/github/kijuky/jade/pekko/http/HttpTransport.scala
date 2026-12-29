@@ -2,6 +2,7 @@ package io.github.kijuky.jade.pekko.http
 
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.delivery.Outboxes
 import io.github.kijuky.jade.common.http.HttpMessage
 import io.github.kijuky.jade.common.http.Multipart as MimeMultipart
 import io.github.kijuky.jade.common.model.AclMessage
@@ -9,7 +10,6 @@ import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.assembly.Addresses
 import io.github.kijuky.jade.pekko.assembly.Scope
-import io.github.kijuky.jade.pekko.delivery.Outboxes
 import org.apache.pekko.actor.typed.ActorSystem
 import org.apache.pekko.http.scaladsl.ConnectionContext
 import org.apache.pekko.http.scaladsl.Http
@@ -44,7 +44,7 @@ private[pekko] final class HttpTransport private (
   private given Materializer = scope.materializer
   private given ActorSystem[?] = system
 
-  private val outboxes = Outboxes(system)
+  private val outboxes = Outboxes(scope.engine)
 
   /** `urls` を順に試し、どれにも送れなければ、理由を `onFailure` に渡します。 */
   def send(urls: Seq[TransportAddress], to: AgentId, message: AclMessage)(

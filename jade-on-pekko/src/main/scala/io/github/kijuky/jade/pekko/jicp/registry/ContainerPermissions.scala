@@ -5,6 +5,7 @@ package io.github.kijuky.jade.pekko.jicp.registry
 
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.jicp.registry.Services
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.UserName
 import io.github.kijuky.jade.common.security.Access

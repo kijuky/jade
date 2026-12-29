@@ -3,11 +3,11 @@
 
 package io.github.kijuky.jade.pekko.jicp.main
 
+import io.github.kijuky.jade.common.local.LocalAgents
+import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.pekko.jicp.replication.Recovery
 import io.github.kijuky.jade.pekko.jicp.replication.Replicas
-import io.github.kijuky.jade.pekko.local.LocalAgents
-import io.github.kijuky.jade.pekko.local.PlatformEvent
 import io.github.kijuky.jade.pekko.security.Guard
 
 /** 状態の変化を受けて、それぞれが自分の後始末をします。 */

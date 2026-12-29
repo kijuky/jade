@@ -4,8 +4,10 @@
 package io.github.kijuky.jade.pekko.jicp.main
 
 import io.github.kijuky.jade.common.jicp.codec.RequestDecoder
+import io.github.kijuky.jade.common.jicp.member.LocalNode
 import io.github.kijuky.jade.common.jicp.protocol.AgentRequest
 import io.github.kijuky.jade.common.jicp.protocol.Command
+import io.github.kijuky.jade.common.jicp.protocol.Dispatch
 import io.github.kijuky.jade.common.jicp.protocol.HorizontalCommand
 import io.github.kijuky.jade.common.jicp.protocol.JadeException
 import io.github.kijuky.jade.common.jicp.protocol.MessagingRequest
@@ -13,12 +15,10 @@ import io.github.kijuky.jade.common.jicp.protocol.ReplicationRequest
 import io.github.kijuky.jade.common.jicp.protocol.SecurityRequest
 import io.github.kijuky.jade.common.jicp.protocol.UnsupportedRequest
 import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.local.LocalAgents
 import io.github.kijuky.jade.common.model.NodeId
-import io.github.kijuky.jade.pekko.jicp.member.LocalNode
-import io.github.kijuky.jade.pekko.jicp.protocol.Dispatch
 import io.github.kijuky.jade.pekko.jicp.registry.Membership
 import io.github.kijuky.jade.pekko.jicp.replication.Replicas
-import io.github.kijuky.jade.pekko.local.LocalAgents
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future

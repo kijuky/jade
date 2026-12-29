@@ -5,13 +5,13 @@ package io.github.kijuky.jade.pekko.jicp.main
 
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.jicp.registry.Services
+import io.github.kijuky.jade.common.local.LocalAgents
+import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
 import io.github.kijuky.jade.pekko.jicp.registry.ContainerRegistry
-import io.github.kijuky.jade.pekko.jicp.registry.Services
-import io.github.kijuky.jade.pekko.local.LocalAgents
-import io.github.kijuky.jade.pekko.local.PlatformEvent
 import org.apache.pekko.actor.typed.ActorSystem
 
 import scala.concurrent.ExecutionContext

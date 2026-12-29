@@ -3,8 +3,8 @@
 
 package io.github.kijuky.jade.pekko.jicp.replication
 
+import io.github.kijuky.jade.common.local.LocalAgents
 import io.github.kijuky.jade.pekko.jicp.registry.NodeMonitor
-import io.github.kijuky.jade.pekko.local.LocalAgents
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future

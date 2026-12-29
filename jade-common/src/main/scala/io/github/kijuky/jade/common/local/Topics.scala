@@ -1,4 +1,4 @@
-package io.github.kijuky.jade.pekko.local
+package io.github.kijuky.jade.common.local
 
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
@@ -10,10 +10,10 @@ import java.util.concurrent.atomic.AtomicReference
   *
   * @param topic トピックの名前です
   */
-private[pekko] final case class Registration(agent: AgentId, topic: String)
+private[jade] final case class Registration(agent: AgentId, topic: String)
 
 /** このコンテナーが持つ、トピックの登録の表です。JADE と同じく、すべてのコンテナーが同じ内容を持ちます。 */
-private[pekko] final class Topics {
+private[jade] final class Topics {
   // 鍵は、エージェントの名前の鍵と、トピックの名前です
   private val table = AtomicReference(Map.empty[(String, String), Registration])
 

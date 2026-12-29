@@ -1,7 +1,7 @@
 // Written with reference to JADE 4.6.0. Notice added on 2026-12-29.
 // Copyright (C) 2000 CSELT S.p.A. and Telecom Italia S.p.A. (JADE), 2026 kijuky. LGPL 2.1.
 
-package io.github.kijuky.jade.pekko.jicp.registry
+package io.github.kijuky.jade.common.jicp.registry
 
 import io.github.kijuky.jade.common.jicp.protocol.Command
 import io.github.kijuky.jade.common.jicp.protocol.HorizontalCommand
@@ -20,7 +20,7 @@ import io.github.kijuky.jade.common.security.serialization.SecurityObjects
 import scodec.bits.ByteVector
 
 /** JADE のコンテナー間の命令と、ノードの説明を作ります。 */
-private[jicp] object Services {
+private[jade] object Services {
 
   /** こちらの HTTP の MTP の説明です。クラス名は JADE のものを名乗ります。 */
   def httpMtp(address: TransportAddress): MtpDescriptor =

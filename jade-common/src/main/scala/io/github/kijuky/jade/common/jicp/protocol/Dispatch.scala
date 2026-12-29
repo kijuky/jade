@@ -1,22 +1,22 @@
 // Written with reference to JADE 4.6.0. Notice added on 2026-12-29.
 // Copyright (C) 2000 CSELT S.p.A. and Telecom Italia S.p.A. (JADE), 2026 kijuky. LGPL 2.1.
 
-package io.github.kijuky.jade.pekko.jicp.protocol
+package io.github.kijuky.jade.common.jicp.protocol
 
 import io.github.kijuky.jade.common.jicp.protocol.Command
 import io.github.kijuky.jade.common.jicp.protocol.HorizontalCommand
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.local.LocalAgents
+import io.github.kijuky.jade.common.local.Registration
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
-import io.github.kijuky.jade.pekko.local.LocalAgents
-import io.github.kijuky.jade.pekko.local.Registration
 
 import scala.PartialFunction
 import scala.concurrent.Future
 
 /** ほかのコンテナーから届いた、トピックの登録と解除の命令です。 */
-private[jicp] object Subscription {
+private[jade] object Subscription {
 
   def unapply(command: HorizontalCommand): Option[(Registration, Boolean)] =
     PartialFunction.condOpt(
@@ -31,7 +31,7 @@ private[jicp] object Subscription {
 }
 
 /** ほかのコンテナーから届いた、メッセージの配送の命令です。 */
-private[jicp] object Dispatch {
+private[jade] object Dispatch {
 
   def unapply(command: HorizontalCommand): Option[(AclMessage, AgentId)] =
     PartialFunction.condOpt(

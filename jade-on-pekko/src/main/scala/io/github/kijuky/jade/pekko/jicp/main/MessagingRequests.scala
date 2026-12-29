@@ -8,9 +8,9 @@ import io.github.kijuky.jade.common.jicp.codec.MessageCodecs
 import io.github.kijuky.jade.common.jicp.protocol.ContainerId
 import io.github.kijuky.jade.common.jicp.protocol.MessagingRequest
 import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.local.LocalAgents
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.pekko.jicp.registry.ContainerRegistry
-import io.github.kijuky.jade.pekko.local.LocalAgents
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future

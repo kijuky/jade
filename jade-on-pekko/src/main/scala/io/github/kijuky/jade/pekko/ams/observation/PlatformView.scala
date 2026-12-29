@@ -2,12 +2,12 @@ package io.github.kijuky.jade.pekko.ams.observation
 
 import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.acl.Expression
+import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.model.AgentName
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
-import io.github.kijuky.jade.pekko.local.PlatformEvent
 
 import scala.collection.immutable.VectorMap
 

@@ -1,26 +1,26 @@
 // Written with reference to JADE 4.6.0. Notice added on 2026-12-29.
 // Copyright (C) 2000 CSELT S.p.A. and Telecom Italia S.p.A. (JADE), 2026 kijuky. LGPL 2.1.
 
-package io.github.kijuky.jade.pekko.jicp.member
+package io.github.kijuky.jade.common.jicp.member
 
 import io.github.kijuky.jade.common.jicp.codec.RequestDecoder
 import io.github.kijuky.jade.common.jicp.protocol.AgentRequest
 import io.github.kijuky.jade.common.jicp.protocol.AgentState
 import io.github.kijuky.jade.common.jicp.protocol.Command
+import io.github.kijuky.jade.common.jicp.protocol.Dispatch
 import io.github.kijuky.jade.common.jicp.protocol.HorizontalCommand
 import io.github.kijuky.jade.common.jicp.protocol.JadeException
 import io.github.kijuky.jade.common.jicp.protocol.MessagingRequest
 import io.github.kijuky.jade.common.jicp.protocol.SecurityRequest
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.local.AgentControl
+import io.github.kijuky.jade.common.local.LocalAgents
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.PermissionAction
 import io.github.kijuky.jade.common.security.Access
 import io.github.kijuky.jade.common.security.PermissionKind
 import io.github.kijuky.jade.common.security.Policy
-import io.github.kijuky.jade.pekko.jicp.protocol.Dispatch
-import io.github.kijuky.jade.pekko.local.AgentControl
-import io.github.kijuky.jade.pekko.local.LocalAgents
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
@@ -29,7 +29,7 @@ import scala.concurrent.Future
   *
   * @param report 状態が変わったことを、メインコンテナーに知らせます
   */
-private[jicp] final class MemberCommands(
+private[jade] final class MemberCommands(
     policy: Option[Policy],
     local: LocalAgents,
     report: (Verb, AgentId) => Future[Unit]

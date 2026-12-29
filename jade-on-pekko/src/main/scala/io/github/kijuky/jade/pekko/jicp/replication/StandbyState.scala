@@ -12,14 +12,14 @@ import io.github.kijuky.jade.common.jicp.protocol.NodeService
 import io.github.kijuky.jade.common.jicp.protocol.PlatformCommand
 import io.github.kijuky.jade.common.jicp.protocol.ReplicationRequest
 import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.local.Registration
+import io.github.kijuky.jade.common.local.Topics
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.NodeId
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.jicp.registry.Registry
-import io.github.kijuky.jade.pekko.local.Registration
-import io.github.kijuky.jade.pekko.local.Topics
 
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference

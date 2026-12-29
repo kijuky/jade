@@ -1,10 +1,10 @@
 package io.github.kijuky.jade.pekko.delivery
 
+import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.security.crypto.Keyring
 import io.github.kijuky.jade.common.security.crypto.Protection
-import io.github.kijuky.jade.pekko.local.IntraPlatform
 import io.github.kijuky.jade.pekko.local.LocalDirectory
 
 import java.security.PublicKey

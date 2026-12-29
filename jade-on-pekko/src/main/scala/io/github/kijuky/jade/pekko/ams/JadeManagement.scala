@@ -6,12 +6,12 @@ import io.github.kijuky.jade.common.acl.ManagementContent
 import io.github.kijuky.jade.common.ams.AmsCodec
 import io.github.kijuky.jade.common.ams.ManagementRequest
 import io.github.kijuky.jade.common.jicp.protocol.ContainerId
+import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.pekko.ams.observation.AgentObserving
 import io.github.kijuky.jade.pekko.ams.observation.Introspection
-import io.github.kijuky.jade.pekko.local.AgentControl
 import io.github.kijuky.jade.pekko.security.Guard
 
 import scala.concurrent.ExecutionContext

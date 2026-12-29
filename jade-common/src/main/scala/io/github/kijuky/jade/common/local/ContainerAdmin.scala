@@ -1,4 +1,4 @@
-package io.github.kijuky.jade.pekko.local
+package io.github.kijuky.jade.common.local
 
 import io.github.kijuky.jade.common.jicp.protocol.ContainerId
 import io.github.kijuky.jade.common.local.Observation
@@ -13,7 +13,7 @@ import io.github.kijuky.jade.common.security.Access
 import scala.concurrent.Future
 
 /** メインコンテナーから、ほかのコンテナーを操作する口です。相手が居ないか、断られたら false を返します。 */
-private[pekko] trait ContainerAdmin {
+private[jade] trait ContainerAdmin {
 
   /** メインコンテナーを含む、すべてのコンテナーです。 */
   def containers: Future[Seq[ContainerId]]

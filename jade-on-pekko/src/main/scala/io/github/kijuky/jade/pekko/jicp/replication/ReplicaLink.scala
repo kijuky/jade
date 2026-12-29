@@ -9,10 +9,10 @@ import io.github.kijuky.jade.common.jicp.protocol.NodeRef
 import io.github.kijuky.jade.common.jicp.protocol.PlatformCommand
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.jicp.registry.Services
+import io.github.kijuky.jade.common.local.LocalAgents
 import io.github.kijuky.jade.common.model.NodeId
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
-import io.github.kijuky.jade.pekko.jicp.registry.Services
-import io.github.kijuky.jade.pekko.local.LocalAgents
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future

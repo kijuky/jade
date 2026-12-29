@@ -8,21 +8,21 @@ import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.jicp.codec.RequestDecoder
+import io.github.kijuky.jade.common.jicp.member.LocalNode
+import io.github.kijuky.jade.common.jicp.member.ManagerDead
 import io.github.kijuky.jade.common.jicp.protocol.Command
 import io.github.kijuky.jade.common.jicp.protocol.HorizontalCommand
 import io.github.kijuky.jade.common.jicp.protocol.NodeCommand
 import io.github.kijuky.jade.common.jicp.protocol.NodeRef
 import io.github.kijuky.jade.common.jicp.protocol.PlatformCommand
 import io.github.kijuky.jade.common.jicp.protocol.ReplicationRequest
+import io.github.kijuky.jade.common.jicp.protocol.Subscription
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.model.NodeId
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.assembly.Scope
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
-import io.github.kijuky.jade.pekko.jicp.member.LocalNode
-import io.github.kijuky.jade.pekko.jicp.member.ManagerDead
-import io.github.kijuky.jade.pekko.jicp.protocol.Subscription
 import org.apache.pekko.actor.typed.ActorSystem
 import org.apache.pekko.pattern
 
@@ -170,7 +170,7 @@ private[pekko] object Follower {
   )(using scope: Scope): Future[Follower.Watching] = {
     given system: ActorSystem[?] = scope.system
     given ExecutionContext = system.executionContext
-    val node = LocalNode()
+    val node = LocalNode(using scope.engine)
     val ready = Promise[Follower]()
     JicpTransport
       .bind(Endpoint(host, Port.Any), security, system.log.warn)(command => {

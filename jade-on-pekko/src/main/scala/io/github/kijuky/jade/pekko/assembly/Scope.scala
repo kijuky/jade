@@ -1,5 +1,6 @@
 package io.github.kijuky.jade.pekko.assembly
 
+import io.github.kijuky.jade.common.runtime.Engine
 import org.apache.pekko.actor.typed.ActorRef
 import org.apache.pekko.actor.typed.ActorSystem
 import org.apache.pekko.actor.typed.Behavior
@@ -25,6 +26,9 @@ import scala.jdk.CollectionConverters.*
   */
 private[pekko] final class Scope(val system: ActorSystem[?], owned: Boolean) {
   val materializer: Materializer = Materializer(system)
+
+  /** jade-common の処理を、この `ActorSystem` で動かします。 */
+  given engine: Engine = PekkoEngine(system)
 
   private val actors = ConcurrentLinkedQueue[ActorRef[Nothing]]()
 

@@ -3,10 +3,10 @@
 
 package io.github.kijuky.jade.pekko.jicp.main
 
+import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.security.crypto.Algorithms
-import io.github.kijuky.jade.pekko.local.IntraPlatform
 import io.github.kijuky.jade.pekko.security.Guard
 
 import scala.concurrent.Future

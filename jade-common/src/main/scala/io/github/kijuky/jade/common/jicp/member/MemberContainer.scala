@@ -1,42 +1,42 @@
 // Written with reference to JADE 4.6.0. Notice added on 2026-12-29.
 // Copyright (C) 2000 CSELT S.p.A. and Telecom Italia S.p.A. (JADE), 2026 kijuky. LGPL 2.1.
 
-package io.github.kijuky.jade.pekko.jicp.member
+package io.github.kijuky.jade.common.jicp.member
 
+import io.github.kijuky.jade.common.jicp.codec.JicpLink
 import io.github.kijuky.jade.common.jicp.protocol.ContainerId
 import io.github.kijuky.jade.common.jicp.protocol.NodeRef
 import io.github.kijuky.jade.common.jicp.protocol.NodeService
 import io.github.kijuky.jade.common.jicp.protocol.PlatformCommand
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.jicp.registry.Services
+import io.github.kijuky.jade.common.local.LocalAgents
+import io.github.kijuky.jade.common.local.Registration
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.common.runtime.Engine
 import io.github.kijuky.jade.common.security.Login
 import io.github.kijuky.jade.common.security.crypto.Algorithms
-import io.github.kijuky.jade.pekko.assembly.Scope
-import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
-import io.github.kijuky.jade.pekko.jicp.registry.Services
-import io.github.kijuky.jade.pekko.local.LocalAgents
-import io.github.kijuky.jade.pekko.local.Registration
 
 import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.Future
 
 /** 本物の JADE か、このライブラリのメインコンテナーに参加するコンテナーです。 */
-private[jicp] final class MemberContainer(
+private[jade] final class MemberContainer(
     val platformName: PlatformName,
     self: NodeRef,
     joinedAs: ContainerId,
     link: MainLink,
-    transport: JicpTransport,
+    transport: JicpLink,
     node: LocalNode,
     local: LocalAgents,
     login: Option[Login]
-)(using scope: Scope)
+)(using engine: Engine)
     extends JicpContainer(transport, node) {
   // メインコンテナーが代わると、まれに名前が変わります
   private val container = AtomicReference(joinedAs)
@@ -169,7 +169,11 @@ private[jicp] final class MemberContainer(
   override def send(message: AclMessage, receiver: AgentId): Unit =
     delivery.send(message, receiver)
 
-  override def close(): Future[Unit] = {
+  // メインコンテナーの命令で閉じた後に、作った側がもう一度閉じても、外れるのは 1 回です
+  override def close(): Future[Unit] =
+    closing
+
+  private lazy val closing: Future[Unit] = {
     // 先に生存確認へ終了を返すと、メインコンテナーが外した後で、もう一度外すことになります
     val description = Value.NodeDescription(self, container.get(), None)
     for {

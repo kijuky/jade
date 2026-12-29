@@ -9,15 +9,16 @@ import io.github.kijuky.jade.common.jicp.protocol.NodeRef
 import io.github.kijuky.jade.common.jicp.protocol.NodeService
 import io.github.kijuky.jade.common.jicp.protocol.PlatformCommand
 import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.jicp.registry.Services
+import io.github.kijuky.jade.common.local.LocalAgents
+import io.github.kijuky.jade.common.local.PlatformEvent
+import io.github.kijuky.jade.common.local.Registration
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.common.model.UserName
 import io.github.kijuky.jade.pekko.jicp.replication.Recovery
 import io.github.kijuky.jade.pekko.jicp.replication.Replicas
-import io.github.kijuky.jade.pekko.local.LocalAgents
-import io.github.kijuky.jade.pekko.local.PlatformEvent
-import io.github.kijuky.jade.pekko.local.Registration
 import io.github.kijuky.jade.pekko.security.Guard
 
 import scala.concurrent.ExecutionContext

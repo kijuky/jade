@@ -1,5 +1,9 @@
 package io.github.kijuky.jade.pekko.local
 
+import io.github.kijuky.jade.common.local.AgentControl
+import io.github.kijuky.jade.common.local.LocalAgents
+import io.github.kijuky.jade.common.local.PlatformEvent
+import io.github.kijuky.jade.common.local.Topics
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName

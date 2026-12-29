@@ -1,4 +1,4 @@
-package io.github.kijuky.jade.pekko.local
+package io.github.kijuky.jade.common.local
 
 import io.github.kijuky.jade.common.model.ClassName
 import io.github.kijuky.jade.common.model.LocalName
@@ -7,7 +7,7 @@ import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
 /** ほかのコンテナーからの管理の命令を、このコンテナーのエージェントに反映する口です。対象が居なければ false を返します。 */
-private[pekko] trait AgentControl {
+private[jade] trait AgentControl {
   def kill(localName: LocalName): Future[Boolean]
 
   /** メッセージを配るのを止めます。届いたメッセージは、再開まで取っておきます。 */
@@ -61,7 +61,7 @@ private[pekko] trait AgentControl {
   }
 }
 
-private[pekko] object AgentControl {
+private[jade] object AgentControl {
 
   /** ローカル名、クラス名、引数からエージェントを起動します。 */
   private type Creator = (String, String, Seq[String]) => Future[Unit]

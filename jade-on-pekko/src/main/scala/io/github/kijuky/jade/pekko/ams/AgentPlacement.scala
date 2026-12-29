@@ -2,6 +2,7 @@ package io.github.kijuky.jade.pekko.ams
 
 import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.jicp.protocol.ContainerId
+import io.github.kijuky.jade.common.local.ContainerAdmin
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
 import io.github.kijuky.jade.common.model.ContainerName
@@ -9,7 +10,6 @@ import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.UserName
 import io.github.kijuky.jade.common.security.Access
-import io.github.kijuky.jade.pekko.local.ContainerAdmin
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future

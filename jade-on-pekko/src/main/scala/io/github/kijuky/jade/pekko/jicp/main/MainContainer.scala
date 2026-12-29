@@ -6,7 +6,13 @@ package io.github.kijuky.jade.pekko.jicp.main
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.jicp.member.JicpContainer
+import io.github.kijuky.jade.common.jicp.member.LocalNode
 import io.github.kijuky.jade.common.jicp.protocol.NodeRef
+import io.github.kijuky.jade.common.jicp.registry.Services
+import io.github.kijuky.jade.common.local.ContainerAdmin
+import io.github.kijuky.jade.common.local.LocalAgents
+import io.github.kijuky.jade.common.local.Registration
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ContainerName
@@ -15,22 +21,16 @@ import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.assembly.Scope
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
-import io.github.kijuky.jade.pekko.jicp.member.JicpContainer
-import io.github.kijuky.jade.pekko.jicp.member.LocalNode
 import io.github.kijuky.jade.pekko.jicp.registry.ContainerRegistry
 import io.github.kijuky.jade.pekko.jicp.registry.MemberAdmin
 import io.github.kijuky.jade.pekko.jicp.registry.Membership
 import io.github.kijuky.jade.pekko.jicp.registry.NodeMonitor
 import io.github.kijuky.jade.pekko.jicp.registry.Registry
 import io.github.kijuky.jade.pekko.jicp.registry.Routes
-import io.github.kijuky.jade.pekko.jicp.registry.Services
 import io.github.kijuky.jade.pekko.jicp.replication.Recovery
 import io.github.kijuky.jade.pekko.jicp.replication.Replicas
 import io.github.kijuky.jade.pekko.jicp.replication.Snapshot
 import io.github.kijuky.jade.pekko.jicp.replication.Succession
-import io.github.kijuky.jade.pekko.local.ContainerAdmin
-import io.github.kijuky.jade.pekko.local.LocalAgents
-import io.github.kijuky.jade.pekko.local.Registration
 import io.github.kijuky.jade.pekko.security.Guard
 import org.apache.pekko.actor.typed.ActorSystem
 
@@ -48,7 +48,7 @@ private[pekko] final class MainContainer private (
     restored: Option[Snapshot],
     protected val guard: Option[Guard]
 )(using scope: Scope)
-    extends JicpContainer(transport, node)
+    extends JicpContainer(transport, node)(using scope.engine)
     with MainSecurity {
   private given system: ActorSystem[?] = scope.system
   private val registry: ContainerRegistry =
@@ -201,7 +201,7 @@ private[pekko] object MainContainer {
       guard: Option[Guard]
   )(using scope: Scope): Future[MainContainer] = {
     given system: ActorSystem[?] = scope.system
-    val node = LocalNode()
+    val node = LocalNode(using scope.engine)
     // 受け付けを始めた直後に届く命令は、コンテナーができるまで待たせます
     val ready = Promise[MainContainer]()
     JicpTransport

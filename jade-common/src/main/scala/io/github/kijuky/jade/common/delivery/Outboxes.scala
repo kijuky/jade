@@ -1,7 +1,6 @@
-package io.github.kijuky.jade.pekko.delivery
+package io.github.kijuky.jade.common.delivery
 
-import org.apache.pekko.Done
-import org.apache.pekko.actor.typed.ActorSystem
+import io.github.kijuky.jade.common.runtime.Engine
 
 import java.util.concurrent.atomic.AtomicBoolean
 import scala.collection.mutable
@@ -10,8 +9,8 @@ import scala.concurrent.Future
 import scala.util.Success
 
 /** 送り先ごとの順番を保って、呼び出し元を待たせずに送るためのものです。 */
-private[pekko] final class Outboxes(system: ActorSystem[?]) {
-  private given ExecutionContext = system.executionContext
+private[jade] final class Outboxes(engine: Engine) {
+  private given ExecutionContext = engine.executionContext
 
   private val Capacity = 1024
 
@@ -29,7 +28,7 @@ private[pekko] final class Outboxes(system: ActorSystem[?]) {
   ): Unit =
     if (!accept(destination, task)) {
       val reason = s"cannot queue a message to $destination"
-      system.log.warn(reason)
+      engine.warn(reason)
       dropped(reason)
     }
 
@@ -37,7 +36,7 @@ private[pekko] final class Outboxes(system: ActorSystem[?]) {
   def destinations: Int = synchronized(boxes.size)
 
   /** 受け付けた分を送り終えると完了します。 */
-  def close(): Future[Done] = {
+  def close(): Future[Unit] = {
     val tails =
       synchronized({
         closed.set(true)
@@ -48,7 +47,7 @@ private[pekko] final class Outboxes(system: ActorSystem[?]) {
       tails.map(tail => {
         tail.transform(_ => Success(()))
       })
-    Future.sequence(finished).map(_ => Done)
+    Future.sequence(finished).map(_ => ())
   }
 
   private def accept(destination: String, task: () => Future[Unit]): Boolean =

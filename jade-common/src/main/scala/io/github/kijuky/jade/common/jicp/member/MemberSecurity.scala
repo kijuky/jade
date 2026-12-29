@@ -1,7 +1,7 @@
 // Written with reference to JADE 4.6.0. Notice added on 2026-12-29.
 // Copyright (C) 2000 CSELT S.p.A. and Telecom Italia S.p.A. (JADE), 2026 kijuky. LGPL 2.1.
 
-package io.github.kijuky.jade.pekko.jicp.member
+package io.github.kijuky.jade.common.jicp.member
 
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.jicp.protocol.Verb
@@ -18,7 +18,7 @@ import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
 /** 参加したコンテナーの、権限の確認と鍵の問い合わせです。 */
-private[jicp] final class MemberSecurity(
+private[jade] final class MemberSecurity(
     platformName: PlatformName,
     link: MainLink,
     login: Option[Login]
