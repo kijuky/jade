@@ -14,6 +14,12 @@ trait ZioAgentProvider {
 
 private[zio] object ZioAgentProvider {
 
+  /** `className` が、このトレイトを実装したクラスなら `true` です。クラスは初期化しません。 */
+  def provides(className: ClassName, loader: ClassLoader): Boolean =
+    Try(Class.forName(className, false, loader))
+      .filter(classOf[ZioAgentProvider].isAssignableFrom)
+      .isSuccess
+
   // 型を確かめるまでは、クラスを初期化しません。名前は、ネットワークの向こうから届きます
   def create(
       className: ClassName,

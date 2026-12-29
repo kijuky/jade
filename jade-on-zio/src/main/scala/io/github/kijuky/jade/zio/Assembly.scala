@@ -3,24 +3,26 @@ package io.github.kijuky.jade.zio
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.Security
-import io.github.kijuky.jade.common.ams.AmsRegistry
-import io.github.kijuky.jade.common.jicp.protocol.ContainerId
+import io.github.kijuky.jade.common.ams.AgentPlacement
+import io.github.kijuky.jade.common.ams.JadeManagement
+import io.github.kijuky.jade.common.ams.Origins
+import io.github.kijuky.jade.common.ams.observation.Introspection
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.PlatformKeys
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
-import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.common.security.Guard
 import io.github.kijuky.jade.common.security.crypto.Keyring
 import io.github.kijuky.jade.common.security.crypto.Unsealing
-import io.github.kijuky.jade.zio.agents.AgentControl
 import io.github.kijuky.jade.zio.agents.Directory
 import io.github.kijuky.jade.zio.agents.Management
 import io.github.kijuky.jade.zio.delivery.Outboxes
 import io.github.kijuky.jade.zio.delivery.Router
+import io.github.kijuky.jade.zio.jicp.ContainerAgents
 import io.github.kijuky.jade.zio.jicp.ZioEngine
 import io.github.kijuky.jade.zio.mtp.HttpPost
 import io.github.kijuky.jade.zio.mtp.HttpReceiver
@@ -31,6 +33,8 @@ import zio.UIO
 import zio.ZIO
 
 import java.util.concurrent.atomic.AtomicReference
+import scala.concurrent.ExecutionContext
+import scala.concurrent.Future
 
 /** コンテナーを組み立てます。 */
 private[zio] object Assembly {
@@ -50,7 +54,7 @@ private[zio] object Assembly {
       platform <-
         assemble(name, addresses, security, residents, None, keyring, engine)
       _ <- routed.succeed(platform.router)
-      _ <- services(platform, at.fold(Host.Loopback)(_.host))
+      _ <- services(platform, at.fold(Host.Loopback)(_.host), None, engine)
     } yield platform
 
   /** HTTP の MTP の受け口です。届いたメッセージは、できあがった `routed` で配ります。 */
@@ -144,20 +148,37 @@ private[zio] object Assembly {
           .as(true)
       }))
 
-  // AMS と DF を起動します。DF の検索は 100 件までです
-  private def services(platform: ZioPlatform, host: Host): Task[Unit] = {
-    val control =
-      new AgentControl {
-        val container: ContainerId = ContainerId(ContainerName.Main, host)
-        def id(name: LocalName): AgentId = AgentId(s"$name@${platform.name}")
-        def names: UIO[Seq[String]] = platform.agentNames
-        def spawn(name: LocalName, agent: ZioAgent): Task[AgentId] =
-          platform.spawn(name, agent)
-        def kill(name: LocalName): UIO[Boolean] = platform.kill(name)
-      }
+  /** AMS と DF を起動します。DF の検索は 100 件までです。`guard` があれば、AMS への依頼の権限を確かめます。 */
+  def services(
+      platform: ZioPlatform,
+      host: Host,
+      guard: Option[Guard],
+      engine: ZioEngine
+  ): Task[Unit] = {
+    given ExecutionContext = engine.executionContext
+    val loader = getClass.getClassLoader
     val address = platform.addresses.headOption.getOrElse(TransportAddress(""))
-    val registry = AmsRegistry(platform.name, address, (_, _, _) => true)
-    val ams = Management(registry, control, getClass.getClassLoader)
+    val placement =
+      AgentPlacement(
+        platform.name,
+        host,
+        () => engine.future(platform.platformNames),
+        platform.admin
+      )
+    val management =
+      JadeManagement(
+        placement,
+        Future.successful(ContainerAgents.Control(platform, engine)),
+        Introspection(
+          platform.name,
+          host,
+          message => engine.now(platform.send(message))
+        ),
+        Origins(ZioAgentProvider.provides(_, loader)),
+        guard
+      )
+    val names = platform.platformNames.map(_.map(_.toString))
+    val ams = Management(platform.name, address, names, management)
     platform.spawn(LocalName(AgentName.Ams), ams.agent) *>
       platform.spawn(Directory.localName, Directory.agent(100)).unit
   }

@@ -83,7 +83,12 @@ object ZioFrontEnds {
       _ <- ZIO.addFinalizer(ZIO.succeed(sessions.endAll()))
       sockets =
         FrontEndSockets(FrontEndReplies(at.host, sessions)(using engine))
-      _ <- sockets.accept(server).forkScoped
+      connections <- ZIO.acquireRelease(Scope.make)(_.close(Exit.unit))
+      _ <-
+        sockets
+          .accept(server)
+          .provideEnvironment(ZEnvironment(connections))
+          .forkScoped
     } yield ZioFrontEnds(Port(server.getLocalPort))
 
   // FrontEnd ごとの Scope で参加して、BackEnd を閉じると、その Scope を閉じます

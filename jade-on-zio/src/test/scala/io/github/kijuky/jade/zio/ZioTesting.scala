@@ -1,9 +1,12 @@
 package io.github.kijuky.jade.zio
 
 import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.common.security.crypto.Protection
 import zio.Duration
+import zio.Promise
 import zio.Queue
 import zio.Runtime
 import zio.Scope
@@ -45,6 +48,27 @@ private[jade] object ZioTesting {
       ZIO.foreachDiscard(messages)(context.send(_, protection)) *>
         Behaviour.cyclic(context.receive.flatMap(got.offer))
     })
+
+  /** `asker` から `to` に REQUEST で尋ね、返事の中身を返します。10 秒で返らなければ `None` です。 */
+  def asks(
+      platform: ZioPlatform,
+      asker: String,
+      to: AgentId
+  ): ZIO[Any, Throwable, Option[String]] =
+    for {
+      got <- Promise.make[Nothing, Option[AclMessage]]
+      agent =
+        ZioAgent(context => {
+          context
+            .ask(
+              AclMessage(Performative.Request, Seq(to), "hello"),
+              Duration.fromSeconds(10)
+            )
+            .flatMap(got.succeed)
+        })
+      _ <- platform.spawn(LocalName(asker), agent)
+      reply <- got.await
+    } yield reply.map(_.content)
 
   /** REQUEST に、`prefix:` を付けた内容の INFORM で答えます。 */
   def echo(prefix: String): ZioAgent =

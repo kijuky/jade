@@ -1,16 +1,12 @@
 package io.github.kijuky.jade.zio
 
 import io.github.kijuky.jade.common.Endpoint
-import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.LocalName
-import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
 import io.github.kijuky.jade.pekko.cluster.JadeTools
 import io.github.kijuky.jade.pekko.interop.agents.JadeAdminAgent
 import jade.wrapper.AgentContainer
-import zio.Duration
-import zio.Promise
 import zio.ZIO
 
 import scala.concurrent.Promise as FuturePromise
@@ -31,7 +27,8 @@ class ZioContainerSuite extends munit.FunSuite {
           ZIO.attemptBlocking(
             JadeTools.jadeAsks(main, "asker1", "zio-echo")
           )
-        toJade <- asks(zio, AgentId(s"jade-echo@${zio.name}"))
+        toJade <-
+          ZioTesting.asks(zio, "asker2", AgentId(s"jade-echo@${zio.name}"))
         report <- administer(main, zio)
       } yield (zio.name.toString, toZio, toJade, report))
     main.getPlatformController.kill()
@@ -64,20 +61,4 @@ class ZioContainerSuite extends munit.FunSuite {
       _ <- ZIO.attemptBlocking(main.acceptNewAgent("admin", admin).start())
       done <- ZIO.fromFuture(_ => report.future)
     } yield done
-
-  private def asks(platform: ZioPlatform, to: AgentId) =
-    for {
-      got <- Promise.make[Nothing, Option[AclMessage]]
-      asker =
-        ZioAgent(context => {
-          context
-            .ask(
-              AclMessage(Performative.Request, Seq(to), "hello"),
-              Duration.fromSeconds(10)
-            )
-            .flatMap(got.succeed)
-        })
-      _ <- platform.spawn(LocalName("asker2"), asker)
-      reply <- got.await
-    } yield reply.map(_.content)
 }

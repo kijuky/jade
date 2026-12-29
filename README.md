@@ -199,8 +199,9 @@ val program: ZIO[Scope, Throwable, AgentId] =
 - `ZioPlatform.join(leader)` で、JADE や `jade-on-pekko` のメインコンテナーに、JICP でコンテナーとして参加します。メインコンテナーの AMS から、エージェントの中断、再開、作成、停止と、コンテナーの終了を受けます
 - JADE-S です。`join` に `Login` を渡すと、利用者を確かめるメインコンテナーに参加し、その利用者の権限で起動して送ります。署名と暗号化は、`platform.useKeys(Algorithms.standard)` の後に、`context.send(message, Protection(true, true))` で送ります
 - `ZioFrontEnds.serve(leader, at)` で、JADE の分割コンテナーの FrontEnd（`jade.MicroBoot`）の接続を受けます。FrontEnd ごとに、ZIO のコンテナーとしてメインコンテナーに参加します
+- `ZioPlatform.main(name, containers, http)` で、JADE や `jade-on-pekko` のコンテナーが参加できるメインコンテナーになります。AMS は、参加したコンテナーのエージェントの作成、停止、場所の問い合わせにも答えます。`realm` を渡すと JADE-S のメインコンテナーになり、参加するコンテナーの利用者を確かめます
 
-JICP のメインコンテナーになることは、まだできません。
+予備のメインコンテナー（引き継ぎ）と、監視の道具（RMA、Sniffer）への出来事の知らせは、まだありません。
 
 ## 由来
 

@@ -9,9 +9,11 @@ import io.github.kijuky.jade.common.jicp.codec.JicpPacket
 import io.github.kijuky.jade.common.jicp.protocol.Command
 import scodec.bits.BitVector
 import scodec.bits.ByteVector
+import zio.Exit
 import zio.Promise
 import zio.Scope
 import zio.Task
+import zio.ZEnvironment
 import zio.ZIO
 
 import java.io.InputStream
@@ -19,6 +21,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketException
 import javax.net.ssl.SSLServerSocket
 import scala.concurrent.Future
 
@@ -77,7 +80,13 @@ private[zio] object JicpSockets {
     for {
       handler <- Promise.make[Nothing, JicpLink.Handler]
       server <- ZIO.fromAutoCloseable(ZIO.attemptBlocking(listen(at, security)))
-      _ <- accept(server, handler).forever.forkScoped
+      // 接続ごとのファイバーは、閉じ始めた Scope には足せないので、受け付けをやめるまで開いている Scope に入れます
+      connections <- ZIO.acquireRelease(Scope.make)(_.close(Exit.unit))
+      _ <-
+        accept(server, handler)
+          .provideEnvironment(ZEnvironment(connections))
+          .forever
+          .forkScoped
       address = Endpoint(at.host, Port(server.getLocalPort))
       link = JicpSockets(address, security, engine)
     } yield (
@@ -129,7 +138,12 @@ private[zio] object JicpSockets {
             loop
           })
       )
-      .catchAll(error => ZIO.logWarning(s"jicp connection failed: $error"))
+      // 相手が接続を切っただけなら、記録するほどではありません
+      .catchAll({
+        case closed: SocketException =>
+          ZIO.logDebug(s"jicp connection closed: $closed")
+        case error => ZIO.logWarning(s"jicp connection failed: $error")
+      })
 
   private def answer(
       reader: PacketReader,

@@ -3,6 +3,7 @@ package io.github.kijuky.jade.zio
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.local.ContainerAdmin
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.PlatformKeys
 import io.github.kijuky.jade.common.local.Registration
@@ -12,9 +13,12 @@ import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.common.security.Guard
 import io.github.kijuky.jade.common.security.Login
+import io.github.kijuky.jade.common.security.Realm
 import io.github.kijuky.jade.common.security.crypto.Algorithms
 import io.github.kijuky.jade.zio.delivery.Router
+import io.github.kijuky.jade.zio.jicp.Hosting
 import io.github.kijuky.jade.zio.jicp.Joining
 import zio.Promise
 import zio.Scope
@@ -40,8 +44,11 @@ final class ZioPlatform private[zio] (
     sending: Sending
 ) {
 
-  /** JADE のメインコンテナーに参加していれば、メインコンテナーが付けたこのコンテナーの名前です。 */
+  /** JADE のメインコンテナーに参加していれば、メインコンテナーが付けたこのコンテナーの名前です。メインコンテナーなら `Main-Container` です。 */
   val containerName: Option[ContainerName] = intra.map(_.name)
+
+  /** JICP の命令を受けるポートです。1 つのコンテナーだけのプラットフォームには、ありません。 */
+  val containerPort: Option[Port] = intra.map(_.port)
 
   /** このプラットフォームの `localName` のエージェントの ID です。アドレスは、ほかのプラットフォームから届けるための MTP のアドレスです。 */
   def agentId(localName: LocalName): AgentId =
@@ -138,6 +145,18 @@ final class ZioPlatform private[zio] (
   def trust(agent: AgentId, key: PublicKey): UIO[Unit] =
     ZIO.succeed(keys.trust(agent, key))
 
+  /** プラットフォーム全体で動いているエージェントの名前です。参加していなければ、このコンテナーのものです。 */
+  private[zio] def platformNames: UIO[Seq[LocalName]] = {
+    val here = residents.names.map(_.map(LocalName.apply))
+    intra.fold(here)(found => {
+      ZIO.fromFuture(_ => found.agentNames).orElse(here)
+    })
+  }
+
+  /** メインコンテナーなら、参加しているコンテナーの操作です。 */
+  private[zio] def admin: Option[ContainerAdmin] =
+    intra.flatMap(_.admin)
+
   /** このコンテナーで動いているエージェントの名前です。 */
   def agentNames: UIO[Seq[String]] =
     residents.names
@@ -176,6 +195,36 @@ object ZioPlatform {
   /** 待ち受けないプラットフォームです。ほかのプラットフォームへは送れますが、受け取れません。同じ JVM の中だけで使うときや、テストに使います。 */
   def local(name: PlatformName): ZIO[Scope, Throwable, ZioPlatform] =
     Assembly.standalone(name, None, Security.none)
+
+  /** JADE や jade-on-pekko のコンテナーが参加できる、メインコンテナーです。AMS と DF を持ちます。
+    *
+    * `containers` で、参加するコンテナーからの JICP の命令を受けます。`http` で、ほかのプラットフォームと HTTP の MTP で送受信します。
+    */
+  def main(
+      name: PlatformName,
+      containers: Endpoint,
+      http: Endpoint
+  ): ZIO[Scope, Throwable, ZioPlatform] =
+    Hosting.main(name, containers, http, Security.none, None)
+
+  /** 通信を暗号化したメインコンテナーです。`security.containers` があれば、コンテナー間を TLS にします。 */
+  def main(
+      name: PlatformName,
+      containers: Endpoint,
+      http: Endpoint,
+      security: Security
+  ): ZIO[Scope, Throwable, ZioPlatform] =
+    Hosting.main(name, containers, http, security, None)
+
+  /** JADE-S のメインコンテナーです。参加するコンテナーの利用者を `realm` で確かめ、その権限で起動と送信を許します。 */
+  def main(
+      name: PlatformName,
+      containers: Endpoint,
+      http: Endpoint,
+      security: Security,
+      realm: Realm
+  ): ZIO[Scope, Throwable, ZioPlatform] =
+    Hosting.main(name, containers, http, security, Some(Guard(name, realm)))
 
   /** `leader` の JADE のメインコンテナーに参加します。命令の待ち受けと HTTP の MTP は、127.0.0.1 の空いているポートです。 */
   def join(leader: Endpoint): ZIO[Scope, Throwable, ZioPlatform] = {

@@ -88,7 +88,7 @@ private[zio] final class ContainerAgents(
 private[zio] object ContainerAgents {
 
   /** メインコンテナーからの管理の命令を、このコンテナーのエージェントに反映します。 */
-  private final class Control(platform: ZioPlatform, engine: ZioEngine)
+  final class Control(platform: ZioPlatform, engine: ZioEngine)
       extends AgentControl {
 
     def kill(localName: LocalName): Future[Boolean] =
