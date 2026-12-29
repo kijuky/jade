@@ -158,6 +158,7 @@ sbt package
 
 ```shell
 sbt test      # 単体テスト。ネットワークも別のプロセスも使いません
+sbt it/test   # 通信するテストと、本物の JADE や IIOP との結合テスト。数分かかります
 ```
 
 ## リリース

@@ -205,3 +205,19 @@ lazy val `jade-on-pekko-iiop` =
         "io.github.kijuky.jade.pekko.iiop.wire"
       )
     )
+
+// 本物の JADE や IIOP との通信を確かめる結合テストです。`sbt it/test` で動かします。
+// 別の JVM を起動して時間がかかるので、root には含めません
+lazy val it =
+  project
+    .in(file("it"))
+    .dependsOn(
+      `jade-for-scala` % "compile->compile;test->test",
+      `jade-on-pekko` % "compile->compile;test->test",
+      `jade-on-pekko-iiop` % "compile->compile;test->test"
+    )
+    .settings(
+      scala3Settings,
+      name := "jade-it",
+      publish / skip := true
+    )
