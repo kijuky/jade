@@ -1,8 +1,8 @@
 package io.github.kijuky.jade
 
-import jade.imtp.leap.JICP.Connection
 import jade.imtp.leap.JICP.JICPPacket
 import jade.imtp.leap.JICP.JICPProtocol
+import jade.imtp.leap.nio.NIOJICPConnection
 
 import java.io.IOException
 import java.nio.charset.StandardCharsets
@@ -10,8 +10,10 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** 分割コンテナーの FrontEnd が、BackEnd からのコマンドを受け取る接続です。通信はせず、メモリーの中で受け渡します。 */
-class InpConnection extends Connection {
+/** 分割コンテナーの FrontEnd が、BackEnd からのコマンドを受け取る接続です。通信はせず、メモリーの中で受け渡します。
+  * NIOBEDispatcher が求めるので、NIOJICPConnection を継承します。
+  */
+class InpConnection extends NIOJICPConnection {
   private val commands = LinkedBlockingQueue[JICPPacket]()
   // 閉じると None が入ります
   private val responses = LinkedBlockingQueue[Option[JICPPacket]]()
