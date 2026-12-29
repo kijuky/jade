@@ -1,11 +1,10 @@
-package io.github.kijuky.jade.pekko.delivery
+package io.github.kijuky.jade.common.delivery
 
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.security.crypto.Keyring
 import io.github.kijuky.jade.common.security.crypto.Protection
-import io.github.kijuky.jade.pekko.local.LocalDirectory
 
 import java.security.PublicKey
 import java.util.concurrent.atomic.AtomicReference
@@ -17,10 +16,9 @@ import scala.concurrent.Promise
   *
   * 確認を待つ間も、送った順を保ちます。
   */
-private[pekko] final class Outgoing(
+private[jade] final class Outgoing(
     sender: AgentId,
-    local: LocalDirectory,
-    router: Router,
+    local: Outgoing.Sink,
     intra: Option[IntraPlatform],
     keyring: () => Option[Keyring]
 ) {
@@ -32,7 +30,7 @@ private[pekko] final class Outgoing(
     val secured = intra.exists(_.secured)
     if (!secured && keyring().isEmpty && protection.isEmpty) {
       local.sent(message)
-      router.route(message)
+      local.route(message)
     } else {
       val done = Promise[Unit]()
       last
@@ -72,7 +70,7 @@ private[pekko] final class Outgoing(
   ): Future[Unit] =
     if (protection.isEmpty) {
       local.sent(message)
-      router.route(message, receivers)
+      local.route(message, receivers)
       Future.unit
     } else {
       receivers.foldLeft(Future.unit)((previous, receiver) => {
@@ -101,7 +99,7 @@ private[pekko] final class Outgoing(
             local.undeliverable(message, receiver, _),
             made => {
               local.sent(made)
-              router.route(made, Seq(receiver))
+              local.route(made, Seq(receiver))
             }
           )
       })
@@ -120,4 +118,28 @@ private[pekko] final class Outgoing(
             .map(_.map(ring.cryptography.publicKey))
         )
       )(found => Future.successful(Some(found)))
+}
+
+private[jade] object Outgoing {
+
+  /** 確かめたメッセージを渡す先です。 */
+  trait Sink {
+
+    /** 送ったことを記録します。 */
+    def sent(message: AclMessage): Unit
+
+    /** メッセージに書いた宛先のすべてに配ります。 */
+    def route(message: AclMessage): Unit
+
+    def route(message: AclMessage, receivers: Seq[AgentId]): Unit
+
+    /** 配れなかったことを、送り主に知らせます。 */
+    def undeliverable(
+        message: AclMessage,
+        receiver: AgentId,
+        reason: String
+    ): Unit
+
+    def warn(problem: String): Unit
+  }
 }

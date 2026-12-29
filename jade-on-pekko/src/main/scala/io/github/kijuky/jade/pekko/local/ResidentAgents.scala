@@ -1,7 +1,9 @@
 package io.github.kijuky.jade.pekko.local
 
+import io.github.kijuky.jade.common.delivery.Outgoing
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.PlatformEvent
+import io.github.kijuky.jade.common.local.PlatformKeys
 import io.github.kijuky.jade.common.local.Registration
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
@@ -10,7 +12,6 @@ import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.Topic
 import io.github.kijuky.jade.pekko.AgentContext
 import io.github.kijuky.jade.pekko.PekkoAgent
-import io.github.kijuky.jade.pekko.delivery.Outgoing
 import io.github.kijuky.jade.pekko.delivery.Router
 import org.apache.pekko.actor.typed.ActorRef
 import org.apache.pekko.actor.typed.ActorSystem
@@ -43,8 +44,7 @@ private[pekko] final class ResidentAgents(
     val outgoing =
       Outgoing(
         agentId(localName),
-        local,
-        router,
+        ResidentAgents.sink(local, router),
         intra,
         () => local.keyring.get()
       )
@@ -106,4 +106,35 @@ private[pekko] final class ResidentAgents(
       registered: Boolean
   ): Future[Unit] =
     intra.fold(Future.unit)(_.subscription(registration, registered))
+}
+
+private[pekko] object ResidentAgents {
+
+  /** 確かめたメッセージを、このコンテナーの記録と配達に渡します。 */
+  def sink(local: LocalDirectory, router: Router): Outgoing.Sink =
+    new Outgoing.Sink {
+      def sent(message: AclMessage): Unit = {
+        local.sent(message)
+      }
+
+      def route(message: AclMessage): Unit = {
+        router.route(message)
+      }
+
+      def route(message: AclMessage, receivers: Seq[AgentId]): Unit = {
+        router.route(message, receivers)
+      }
+
+      def undeliverable(
+          message: AclMessage,
+          receiver: AgentId,
+          reason: String
+      ): Unit = {
+        local.undeliverable(message, receiver, reason)
+      }
+
+      def warn(problem: String): Unit = {
+        local.warn(problem)
+      }
+    }
 }

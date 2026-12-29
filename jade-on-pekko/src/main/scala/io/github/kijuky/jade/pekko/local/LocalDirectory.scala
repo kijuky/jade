@@ -9,7 +9,7 @@ import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.security.crypto.Keyring
-import io.github.kijuky.jade.common.security.crypto.Sealed
+import io.github.kijuky.jade.common.security.crypto.Unsealing
 import io.github.kijuky.jade.pekko.ams.observation.Introspection
 import org.apache.pekko.actor.typed.ActorRef
 import org.apache.pekko.actor.typed.ActorSystem
@@ -106,12 +106,9 @@ private[pekko] final class LocalDirectory(
   // 保護されたメッセージは、確かめて元に戻してから渡します
   override def deliver(message: AclMessage, receiver: AgentId): Boolean =
     if (!contains(receiver.localName)) false
-    else if (!Sealed.isSealed(message))
-      pass(Keyring.unmarked(message), receiver)
     else {
-      keyring.get()
-        .toRight("this container has no keys")
-        .flatMap(_.opening.open(message, receiver))
+      Unsealing
+        .open(keyring.get(), message, receiver)
         .fold(
           problem => {
             // 失敗の理由で暗号文を探れないように、送り主には同じ文面を返します

@@ -1,4 +1,4 @@
-package io.github.kijuky.jade.pekko.local
+package io.github.kijuky.jade.common.local
 
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.model.AgentId
@@ -9,7 +9,6 @@ import io.github.kijuky.jade.common.security.crypto.Algorithms
 import io.github.kijuky.jade.common.security.crypto.Cryptography
 import io.github.kijuky.jade.common.security.crypto.KeyAuthority
 import io.github.kijuky.jade.common.security.crypto.Keyring
-import org.apache.pekko.actor.typed.ActorSystem
 
 import java.security.PublicKey
 import java.util.concurrent.atomic.AtomicReference
@@ -18,13 +17,12 @@ import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
 /** このコンテナーのエージェントの鍵を扱います。 */
-private[pekko] final class PlatformKeys(
+private[jade] final class PlatformKeys(
     name: PlatformName,
-    system: ActorSystem[?],
-    local: LocalDirectory,
+    keyring: AtomicReference[Option[Keyring]],
+    residents: () => Seq[LocalName],
     intra: Option[IntraPlatform]
-) {
-  private val keyring = local.keyring
+)(using executionContext: ExecutionContext) {
 
   // useKeys より前の登録と、呼び直す前の登録も残すので、Keyring の外に持ちます
   private val trusted = TrieMap.empty[String, PublicKey]
@@ -32,8 +30,7 @@ private[pekko] final class PlatformKeys(
   // 1 つのコンテナーだけのプラットフォームは、自分で保証します
   private val authority = AtomicReference(Option.empty[KeyAuthority])
 
-  def use(algorithms: Algorithms): Future[Unit] = {
-    given ExecutionContext = system.executionContext
+  def use(algorithms: Algorithms): Future[Unit] =
     for {
       authority <-
         intra
@@ -48,9 +45,8 @@ private[pekko] final class PlatformKeys(
           Keyring(name, algorithms, own, trusted)
         })
       _ = keyring.set(Some(ring))
-      _ <- Future.traverse(local.residents)(register(ring, _))
+      _ <- Future.traverse(residents())(register(ring, _))
     } yield ()
-  }
 
   /** 鍵を使っていれば、起動するエージェントの鍵の組を作ります。 */
   def registered(localName: LocalName): Future[Unit] =
@@ -70,8 +66,7 @@ private[pekko] final class PlatformKeys(
     made.publicKey
   }
 
-  private def register(ring: Keyring, localName: LocalName): Future[Unit] = {
-    given ExecutionContext = system.executionContext
+  private def register(ring: Keyring, localName: LocalName): Future[Unit] =
     Future(ring.cryptography.keyPair()).flatMap(keys => {
       val encoded = keys.getPublic.getEncoded
       // 自分で鍵の証明をするのは、単独のときと、JADE-S のプラットフォームに参加したときです
@@ -84,5 +79,4 @@ private[pekko] final class PlatformKeys(
         )(identity)
         .map(ring.add(localName, keys, _))
     })
-  }
 }

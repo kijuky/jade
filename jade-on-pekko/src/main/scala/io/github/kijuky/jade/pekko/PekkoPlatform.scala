@@ -4,6 +4,7 @@ import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.PlatformEvent
+import io.github.kijuky.jade.common.local.PlatformKeys
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
@@ -23,7 +24,6 @@ import io.github.kijuky.jade.pekko.http.HttpTransport
 import io.github.kijuky.jade.pekko.local.ActorNames
 import io.github.kijuky.jade.pekko.local.Guardian
 import io.github.kijuky.jade.pekko.local.LocalDirectory
-import io.github.kijuky.jade.pekko.local.PlatformKeys
 import io.github.kijuky.jade.pekko.local.ResidentAgents
 import io.github.kijuky.jade.pekko.mtp.MtpProvider
 import io.github.kijuky.jade.pekko.mtp.Mtps
@@ -118,7 +118,10 @@ final class PekkoPlatform private[pekko] (
   def agentId(localName: LocalName): AgentId =
     AgentId(s"$localName@$name", Seq(address))
 
-  private val keys = PlatformKeys(name, system, local, intra)
+  private val keys =
+    PlatformKeys(name, local.keyring, () => local.residents, intra)(using
+      system.executionContext
+    )
 
   private val residents =
     ResidentAgents(
