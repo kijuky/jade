@@ -1,0 +1,134 @@
+package io.github.kijuky.jade.pekko.assembly
+
+import io.github.kijuky.jade.pekko.Endpoint
+import io.github.kijuky.jade.pekko.PekkoPlatform
+import io.github.kijuky.jade.pekko.Port
+import io.github.kijuky.jade.pekko.Security
+import io.github.kijuky.jade.pekko.ams.AgentManagementSystem
+import io.github.kijuky.jade.pekko.df.DirectoryFacilitator
+import io.github.kijuky.jade.pekko.jicp.main.MainContainer
+import io.github.kijuky.jade.pekko.jicp.member.MemberJoining
+import io.github.kijuky.jade.pekko.jicp.replication.Snapshot
+import io.github.kijuky.jade.pekko.local.AgentControl
+import io.github.kijuky.jade.pekko.model.AgentName
+import io.github.kijuky.jade.pekko.model.LocalName
+import io.github.kijuky.jade.pekko.model.PlatformName
+import io.github.kijuky.jade.pekko.security.Guard
+import io.github.kijuky.jade.pekko.security.Login
+
+import java.time.Clock
+import scala.concurrent.ExecutionContext
+import scala.concurrent.Future
+
+/** コンテナーを組み立てます。 */
+private[pekko] object PlatformAssembly {
+
+  def standalone(
+      scopes: Scopes,
+      name: PlatformName,
+      http: Endpoint,
+      maxSearchResults: Int,
+      security: Security
+  )(using clock: Clock): Future[PekkoPlatform] = {
+    val created =
+      PlatformWiring.create(
+        scopes,
+        (_, _) => Future.successful((name, None)),
+        http,
+        security,
+        identity,
+        None
+      )
+    withServices(created, maxSearchResults)
+  }
+
+  def hosting(
+      scopes: Scopes,
+      name: PlatformName,
+      containers: Endpoint,
+      httpPort: Port,
+      maxSearchResults: Int,
+      security: Security,
+      restored: Option[Snapshot],
+      guard: Option[Guard]
+  )(using clock: Clock): Future[PekkoPlatform] = {
+    val connect: PlatformWiring.Connect =
+      (local, scope) => {
+        MainContainer
+          .start(name, containers, security, local, restored, guard)(using
+            scope
+          )
+          .map(container => (name, Some(container)))(using
+            scope.system.executionContext
+          )
+      }
+    val created =
+      PlatformWiring.create(
+        scopes,
+        connect,
+        Endpoint(containers.host, httpPort),
+        security,
+        identity,
+        guard
+      )
+    withServices(created, maxSearchResults)
+  }
+
+  // FIPA のプラットフォームには AMS と DF が要ります
+  private def withServices(
+      created: Future[PekkoPlatform],
+      maxSearchResults: Int
+  )(using clock: Clock): Future[PekkoPlatform] =
+    created.flatMap(platform => {
+      val ams =
+        AgentManagementSystem(
+          platform.name,
+          platform.address,
+          () => platform.agentNames,
+          platform.management
+        )
+      platform
+        .spawn(LocalName(AgentName.Ams), ams.agent)
+        .flatMap(_ => {
+          platform
+            .spawn(
+              LocalName(DirectoryFacilitator.localName),
+              DirectoryFacilitator.agent(maxSearchResults)
+            )
+        })(using ExecutionContext.parasitic)
+        .map(_ => platform)(using ExecutionContext.parasitic)
+    })(using ExecutionContext.parasitic)
+
+  def joining(
+      scopes: Scopes,
+      leader: Endpoint,
+      local: Endpoint,
+      httpPort: Port,
+      security: Security,
+      control: AgentControl => AgentControl,
+      login: Option[Login]
+  )(using clock: Clock): Future[PekkoPlatform] = {
+    val connect: PlatformWiring.Connect =
+      (agents, scope) => {
+        MemberJoining
+          .join(leader, local, security, agents, login)(using scope)
+          .map(container => (container.platformName, Some(container)))(using
+            scope.system.executionContext
+          )
+      }
+    login
+      .filterNot(found => security.satisfies(found.transport))
+      .fold(
+        PlatformWiring.create(
+          scopes,
+          connect,
+          Endpoint(local.host, httpPort),
+          security,
+          control,
+          None
+        )
+      )(_ => {
+        Future.failed(IllegalArgumentException(Security.NeedsMutualTls))
+      })
+  }
+}

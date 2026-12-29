@@ -38,15 +38,112 @@ val platform = Platform.start(port = 1099, directory = directory)
 platform.start("echo", echoAgent)
 ```
 
+## jade-on-pekko
+
+[Apache Pekko](https://pekko.apache.org/) の上で動く FIPA のプラットフォームです。JADE に依存せず、JADE のネットワークに参加することも、JADE のコンテナーが参加できるネットワークを作ることもできます。
+
+```scala
+libraryDependencies += "io.github.kijuky" %% "jade-on-pekko" % "<version>"
+// IIOP を使う場合に足します
+libraryDependencies += "io.github.kijuky" %% "jade-on-pekko-iiop" % "<version>"
+```
+
+```scala
+import io.github.kijuky.jade.pekko.*
+import io.github.kijuky.jade.pekko.model.*
+import org.apache.pekko.actor.typed.scaladsl.Behaviors
+import java.time.Clock
+import scala.concurrent.ExecutionContext.Implicits.*
+
+given Clock = Clock.systemUTC()
+
+val echoAgent = PekkoAgent(context => {
+  Behaviors.receiveMessage[AclMessage](message => {
+    context.send(message.reply(Performative.Inform, message.content))
+    Behaviors.same
+  })
+})
+
+PekkoPlatform.start(PlatformName("pekko"), port = Port(7779)).flatMap(platform => {
+  platform.spawn(LocalName("echo"), echoAgent)
+})
+```
+
+プラットフォームの作り方は次のとおりです。どれも、`spawn` と同じく `Future` を返します。
+
+| 作り方 | 内容 |
+|---|---|
+| `PekkoPlatform.start(name, Port(7778))` | 1 つのコンテナーです。ほかのプラットフォームとは HTTP の MTP で通信します |
+| `PekkoPlatform.join(leader)` | JADE のメインコンテナーに参加します |
+| `PekkoPlatform.main(name, Port(1099))` | メインコンテナーです。JADE のコンテナーが参加できます。DF を持ちます |
+| `PekkoPlatform.standby(leader, Port(1100))` | 予備のメインコンテナーです。JADE か Pekko のメインが止まると引き継ぎます |
+
+どれも、指定が無ければ `ActorSystem` を自分で作り、閉じるときに止めます。Play Framework のように外で管理している `ActorSystem` を使う場合は、`on` で渡します。渡した `ActorSystem` は、閉じても止めません。`FrontEnds` も同じです。
+
+```scala
+PekkoPlatform.on(actorSystem).start(PlatformName("pekko"), port = Port(7779))
+```
+
+IIOP の MTP は `jade-on-pekko-iiop` にあります。依存に加えて、次のように足すと、IIOP の宛先と送受信できます。返るアドレスを相手に知らせます。
+
+```scala
+import io.github.kijuky.jade.pekko.iiop.Iiop
+
+platform.install(Iiop.at(Endpoint.loopback(Port(7780))))
+```
+
+JADE の分割コンテナーの FrontEnd（`jade.MicroBoot`）の接続は、`FrontEnds.serve(leader, at)` で受けます。引数に `Security` を足すと TLS になります。
+
+`leader` は参加するメインコンテナー、`at` は待ち受けで、どちらも `Endpoint(Host("host"), Port(1099))` のように書きます。
+
+JADE-S（セキュリティのアドオン）の認証、権限、署名、暗号化も使えます。
+
+```scala
+import io.github.kijuky.jade.pekko.security.*
+import io.github.kijuky.jade.pekko.security.crypto.*
+import java.nio.file.Path
+
+val realm =
+  Realm(
+    Authenticator.passwordFile(Path.of("passwords.txt")),
+    Credentials(UserName("alice"), password),
+    Policy.load(Path.of("policy.txt"))
+  )
+PekkoPlatform.main(
+  PlatformName("net"),
+  Endpoint.loopback(Port(1099)),
+  Port(7778),
+  100,
+  Security(None, Some(sslContext), true),
+  realm
+)
+```
+
+権限を使うときは、コンテナー間を相互 TLS にします。そうでないと起動しません。参加するコンテナーも同じです。JADE のコンテナーには `-icps jade.imtp.leap.JICP.JICPSPeer` と鍵の設定が要ります。コンテナー間の通信の命令には呼び出し元を示す情報が無いため、接続できる相手は、権限を確かめられずに命令を送れるからです。信頼できるネットワークで平文にする場合は、`Realm` と `Login` に `Transport.Unprotected` を指定します。
+権限は、**参加するコンテナーと、接続できる証明書を持つ相手をすべて信頼する**前提です。信頼できない相手は参加させないでください。証明書を持つコンテナーは、他のエージェントの名前を使えます。その名前の持ち主の権限で AMS を操作でき（停止など）、その名前の署名の証明も受けられます。
+
+外のプラットフォームは、この前提で信頼する相手ではありません。HTTP の MTP は `Security` の `mtp` を指定しなければ平文で、接続できる相手は誰でも送れます。`platform.install` で足した IIOP の受け口には `Security` が掛からず、こちらも接続できる相手は誰でも送れます。権限を有効にしても、外のプラットフォームには、どちらの受け口からも次のことができます。
+
+- どのエージェントにもメッセージを送れます。`send-to` の権限は、送る側のコンテナーだけで判定します。
+- DF の登録、変更、解除ができます。このプラットフォームのエージェントの登録も対象です。本家の JADE の DF と同じく、依頼元を問いません。
+- AMS と DF を検索して、エージェントやコンテナーの一覧を得られます。
+
+起動、停止、中断、AMS の登録の変更、監視、MTP の追加と削除は断ります。これらを防ぐ必要がある場合は、HTTP の MTP に接続できる相手をネットワークか証明書で限り、IIOP を足しているなら、その受け口に接続できる相手もネットワークで限ってください。HTTP だけを限っても防げません。
+
+FrontEnd の接続は、JADE と同じく `mediator-id` でコンテナーを指定して作り直せます。作り直しは認証より前に行うので、`mediator-id` を知る相手は、その FrontEnd の接続を切れます。`FrontEnds` の受け口は、信頼できるネットワークに置いてください。
+
+参加するコンテナーは、`join` に `Login` を渡します。署名と暗号化は、`platform.useKeys(Algorithms.standard)` の後に、`context.send(message, Protection(true, true))` で送ります。JADE-S のコンテナーが署名や暗号化を使う場合は、受ける側の Pekko でも `useKeys(Algorithms.jadeS)` を呼びます。呼んでいないと、署名の付いたメッセージは配られません。
+
 ## 由来
 
 - ソースは [dpsframework/jade-platform](https://github.com/dpsframework/jade-platform) の [`3f503ae`](https://github.com/dpsframework/jade-platform/commit/3f503ae) から、`jade/src/main/java/jade`、`jade/src/main/java/FIPA`、`jade/src/main/java/fipa.idl`、`LICENSE` を取り込んだものです。
+- `LICENSE` は、jar に入る `jade/src/main/resources/META-INF/LICENSE` に移しています。内容は変えていません。
 - 同梱されていた `org/omg` は取り込まず、[GlassFish CORBA](https://github.com/eclipse-ee4j/orb) への依存にしています。
 - 画像、ヘルプの HTML、`dfproxy.inf`、文法ファイル(`.jj`)、`fipa.idl` は、`jade/src/main/java` から `jade/src/main/resources` に移しています。内容は変えていません。
 - アプレット関係のクラス(`jade.AppletBoot`、`jade.tools.applet`、`jade.domain.DFGUIManagement`、DF のアプレット向けの処理)は削除しています。
 - JavaCC と IDL コンパイラの生成物はリポジトリに置かず、ビルドのときに `.jj` と `fipa.idl` から生成します。
 - Java 25 の既定の XML パーサーで HTTP の MTP が受信できるように、`jade.mtp.http.XMLCodec` のパーサーの作り方を変えています。
-- それ以外の Java のソースは、上の削除に伴う変更と、IIOP を Java 25 で動かすための `jade.mtp.iiop.MessageTransportProtocol` の数行のほかは、取得元から変更していません。
+- それ以外の Java のソースは、上の削除に伴う変更、IIOP を Java 25 で動かすための `jade.mtp.iiop.MessageTransportProtocol` の数行、使っている名前のエージェントの起動を手元で断る `jade.core.management.AgentManagementService` の変更と、分割コンテナーの BackEnd を作り直すときのデッドロックを直す `jade.imtp.leap.JICP.BIFEDispatcher` と `jade.imtp.leap.MicroStub` の変更のほかは、取得元から変更していません。
 
 ## ビルド
 
@@ -55,6 +152,12 @@ platform.start("echo", echoAgent)
 ```shell
 mise install
 sbt package
+```
+
+テストは 2 つに分かれています。どちらも CI で実行します。
+
+```shell
+sbt test      # 単体テスト。ネットワークも別のプロセスも使いません
 ```
 
 ## リリース
@@ -74,7 +177,9 @@ sbt package
 
 | 対象 | ライセンス |
 |---|---|
-| `jade` | [GNU Lesser General Public License 2.1](LICENSE) |
-| `jade-for-scala` | [Apache License 2.0](jade-for-scala/LICENSE) |
+| `jade`、`jade-on-pekko`、`jade-on-pekko-iiop` | [GNU Lesser General Public License 2.1](jade/src/main/resources/META-INF/LICENSE) |
+| それ以外 | [Apache License 2.0](LICENSE) |
+
+`jade-on-pekko` は JADE に依存しませんが、JADE のソースを参照して書いた部分があるので LGPL です。
 
 `jade-for-scala` は JADE を依存として使います。組み合わせて配るときは、JADE の LGPL の条件も満たしてください。

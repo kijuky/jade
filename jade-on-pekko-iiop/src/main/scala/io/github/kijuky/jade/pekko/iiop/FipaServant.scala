@@ -1,0 +1,25 @@
+package io.github.kijuky.jade.pekko.iiop
+
+import io.github.kijuky.jade.pekko.acl.AclCodec
+import io.github.kijuky.jade.pekko.iiop.wire.FIPA.FipaMessage
+import io.github.kijuky.jade.pekko.iiop.wire.FIPA._MTSImplBase
+import io.github.kijuky.jade.pekko.model.AclMessage
+import io.github.kijuky.jade.pekko.model.AgentId
+
+/** IIOP で届いたメッセージの受け口です。 */
+private[iiop] final class FipaServant(
+    marshalling: Marshalling,
+    inbound: (AclMessage, Seq[AgentId]) => Unit,
+    warn: String => Unit
+) extends _MTSImplBase {
+
+  override def message(sent: FipaMessage): Unit = {
+    val charset = marshalling.encoding(sent)
+    AclCodec
+      .decode(String(sent.messageBody, charset), charset)
+      .fold(
+        problem => warn(s"rejected a message: $problem"),
+        inbound(_, marshalling.receivers(sent))
+      )
+  }
+}
