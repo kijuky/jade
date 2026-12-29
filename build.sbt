@@ -70,7 +70,8 @@ lazy val root =
     // 実行環境ごとのプラットフォームです
     .aggregate(`jade-on-pekko`, `jade-on-pekko-iiop`, `jade-on-zio`)
     // WASM で書いたエージェントです
-    .aggregate(`jade-wasm-common`)
+    .aggregate(`jade-wasm-common`, `jade-wasm`)
+    .aggregate(`jade-on-pekko-wasm`, `jade-on-zio-wasm`)
     .settings(publish / skip := true)
 
 // JADE 本体です。取得元の Java のソースをビルドします
@@ -197,6 +198,30 @@ lazy val `jade-wasm-common` =
       libraryDependencies += "run.endive" % "runtime" % endiveVersion
     )
 
+// JADE に足す、WASM のエージェントです。JADE 本体は変えません
+lazy val `jade-wasm` =
+  lgplModule("jade-wasm")
+    .dependsOn(jade, `jade-wasm-common`)
+    .settings(
+      description := "WebAssembly agents that move between platforms, for JADE."
+    )
+
+// jade-on-pekko に足す、WASM のエージェントです
+lazy val `jade-on-pekko-wasm` =
+  lgplModule("jade-on-pekko-wasm")
+    .dependsOn(`jade-on-pekko`, `jade-wasm-common`)
+    .settings(
+      description := "WebAssembly agents that move between platforms, for jade-on-pekko."
+    )
+
+// jade-on-zio に足す、WASM のエージェントです
+lazy val `jade-on-zio-wasm` =
+  lgplModule("jade-on-zio-wasm")
+    .dependsOn(`jade-on-zio`, `jade-wasm-common`)
+    .settings(
+      description := "WebAssembly agents that move between platforms, for jade-on-zio."
+    )
+
 // 本物の JADE や IIOP との通信を確かめる結合テストです。`sbt it/test` で動かします。
 // 別の JVM を起動して時間がかかるので、root には含めません
 lazy val it =
@@ -206,7 +231,11 @@ lazy val it =
       `jade-for-scala` % "compile->compile;test->test",
       `jade-on-pekko` % "compile->compile;test->test",
       `jade-on-pekko-iiop` % "compile->compile;test->test",
-      `jade-on-zio` % "compile->compile;test->test"
+      `jade-on-zio` % "compile->compile;test->test",
+      `jade-wasm-common` % "test->test",
+      `jade-wasm`,
+      `jade-on-pekko-wasm`,
+      `jade-on-zio-wasm`
     )
     .settings(
       scala3Settings,
