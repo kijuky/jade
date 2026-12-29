@@ -2,10 +2,14 @@ package io.github.kijuky.jade.pekko
 
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Host
+import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.jicp.codec.JicpLink
+import io.github.kijuky.jade.common.jicp.replication.Follower
 import io.github.kijuky.jade.common.jicp.replication.Snapshot
+import io.github.kijuky.jade.common.runtime.Engine
 import io.github.kijuky.jade.pekko.assembly.Scopes
-import io.github.kijuky.jade.pekko.jicp.replication.Follower
+import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
@@ -40,8 +44,13 @@ private[pekko] object Standby {
       promote: Snapshot => Future[PekkoPlatform]
   ): Future[Standby] = {
     val scope = scopes.open("jade-standby")
+    given Engine = scope.engine
+    val bind: JicpLink.Bind =
+      JicpTransport.bind(Endpoint(host, Port.Any), security, scope.engine.warn)(
+        _
+      )(using scope)
     Follower
-      .watch(leader, host, security)(using scope)
+      .watch(leader, bind)
       .map(watching => {
         def leave(): Unit = {
           watching
