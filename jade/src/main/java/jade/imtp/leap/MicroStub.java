@@ -21,6 +21,8 @@
  Boston, MA  02111-1307, USA.
  *****************************************************************/
 
+// Modified on 2026-12-30 from the original JADE 4.6.0 source: a command cut before its response is flushed first and with the same session ID.
+
 package jade.imtp.leap;
 
 import jade.core.IMTPException;
@@ -124,7 +126,14 @@ public class MicroStub {
 			logger.log(Logger.FINE, Thread.currentThread().toString()+": Command "+c.getCode()+" postponed");
 		}
 		final PostponedCommand pc = new PostponedCommand(c, sessionId, icpe);
-		pendingCommands.addElement(pc);
+		if (sessionId != -1) {
+			// This command was sent before those refused in the meanwhile by other threads. It must be
+			// flushed before them. Otherwise the peer does not recognize it as duplicated
+			pendingCommands.insertElementAt(pc, 0);
+		}
+		else {
+			pendingCommands.addElement(pc);
+		}
 		if (timeout > 0) {
 			logger.log(Logger.INFO, Thread.currentThread().toString()+": Activating Timer for Command "+c.getCode());
 			pc.timer = TimerDispatcher.getTimerDispatcher().add(new Timer(System.currentTimeMillis()+timeout, new TimerListener() {
@@ -190,8 +199,10 @@ public class MicroStub {
 							logger.log(Logger.WARNING,"Exception in command asynchronous delivery. "+ex);
 							// We are disconnected again --> put the command back in the queue of postponed commands
 							// and stop flushing. If there was a Timer it is still there --> No need to do anything
-							if (ex instanceof ICPDispatchException) {
-								pc.sessionId = ((ICPDispatchException) ex).getSessionId();
+							// Note that executeRemotely() wraps the exception thrown by the Dispatcher
+							Throwable cause = (ex instanceof IMTPException ? ((IMTPException) ex).getNested() : ex);
+							if (cause instanceof ICPDispatchException) {
+								pc.sessionId = ((ICPDispatchException) cause).getSessionId();
 							}
 							pendingCommands.insertElementAt(pc, 0);
 							break;
