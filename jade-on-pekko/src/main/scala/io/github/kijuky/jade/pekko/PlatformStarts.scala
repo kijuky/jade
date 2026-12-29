@@ -4,10 +4,10 @@ import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.security.Guard
 import io.github.kijuky.jade.common.security.Realm
 import io.github.kijuky.jade.pekko.assembly.PlatformAssembly
 import io.github.kijuky.jade.pekko.assembly.Scopes
-import io.github.kijuky.jade.pekko.security.Guard
 
 import java.time.Clock
 import scala.concurrent.ExecutionContext

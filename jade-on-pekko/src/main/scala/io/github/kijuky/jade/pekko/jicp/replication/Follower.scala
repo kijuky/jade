@@ -18,9 +18,14 @@ import io.github.kijuky.jade.common.jicp.protocol.PlatformCommand
 import io.github.kijuky.jade.common.jicp.protocol.ReplicationRequest
 import io.github.kijuky.jade.common.jicp.protocol.Subscription
 import io.github.kijuky.jade.common.jicp.protocol.Value
+import io.github.kijuky.jade.common.jicp.replication.LeaderLink
+import io.github.kijuky.jade.common.jicp.replication.ReplicaRegistration
+import io.github.kijuky.jade.common.jicp.replication.Snapshot
+import io.github.kijuky.jade.common.jicp.replication.StandbyState
 import io.github.kijuky.jade.common.model.NodeId
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.common.runtime.Engine
 import io.github.kijuky.jade.pekko.assembly.Scope
 import io.github.kijuky.jade.pekko.jicp.codec.JicpTransport
 import org.apache.pekko.actor.typed.ActorSystem
@@ -170,7 +175,8 @@ private[pekko] object Follower {
   )(using scope: Scope): Future[Follower.Watching] = {
     given system: ActorSystem[?] = scope.system
     given ExecutionContext = system.executionContext
-    val node = LocalNode(using scope.engine)
+    given Engine = scope.engine
+    val node = LocalNode()
     val ready = Promise[Follower]()
     JicpTransport
       .bind(Endpoint(host, Port.Any), security, system.log.warn)(command => {

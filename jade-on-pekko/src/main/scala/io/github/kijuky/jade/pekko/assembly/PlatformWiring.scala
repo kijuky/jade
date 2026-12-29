@@ -2,6 +2,8 @@ package io.github.kijuky.jade.pekko.assembly
 
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.ams.Origins
+import io.github.kijuky.jade.common.ams.observation.Introspection
 import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.LocalAgents
@@ -11,15 +13,14 @@ import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.security.Guard
+import io.github.kijuky.jade.pekko.PekkoAgentProvider
 import io.github.kijuky.jade.pekko.PekkoPlatform
-import io.github.kijuky.jade.pekko.ams.Origins
-import io.github.kijuky.jade.pekko.ams.observation.Introspection
 import io.github.kijuky.jade.pekko.http.HttpTransport
 import io.github.kijuky.jade.pekko.local.Guardian
 import io.github.kijuky.jade.pekko.local.LocalControl
 import io.github.kijuky.jade.pekko.local.LocalDirectory
 import io.github.kijuky.jade.pekko.mtp.Mtps
-import io.github.kijuky.jade.pekko.security.Guard
 import org.apache.pekko.actor.typed.ActorRef
 
 import java.time.Clock
@@ -76,7 +77,9 @@ private[pekko] object PlatformWiring {
     val controlled = Promise[AgentControl]()
     // 出来事は、できあがる前にも起きるので、順番を保って後から渡します
     val watching = Promise[Introspection]()
-    val origins = Origins(system.dynamicAccess.classLoader)
+    val loader = system.dynamicAccess.classLoader
+    val origins =
+      Origins(className => PekkoAgentProvider.find(className, loader).nonEmpty)
     val local =
       LocalDirectory(
         agents,
@@ -129,8 +132,7 @@ private[pekko] object PlatformWiring {
             at.host,
             message => {
               whenReady(ready)(_.router.route(message))
-            },
-            scope
+            }
           )
         introspection.publish(
           PlatformEvent.MtpAdded(http.address, ContainerName.Main)

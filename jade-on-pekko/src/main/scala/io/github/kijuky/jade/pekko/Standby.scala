@@ -3,9 +3,9 @@ package io.github.kijuky.jade.pekko
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.jicp.replication.Snapshot
 import io.github.kijuky.jade.pekko.assembly.Scopes
 import io.github.kijuky.jade.pekko.jicp.replication.Follower
-import io.github.kijuky.jade.pekko.jicp.replication.Snapshot
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future

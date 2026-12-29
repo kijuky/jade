@@ -2,19 +2,18 @@ package io.github.kijuky.jade.pekko.ams
 
 import io.github.kijuky.jade.common.ams.AmsCodec
 import io.github.kijuky.jade.common.ams.AmsRegistry
+import io.github.kijuky.jade.common.ams.JadeManagement
+import io.github.kijuky.jade.common.ams.observation.Introspection
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.AgentContext
 import io.github.kijuky.jade.pekko.PekkoAgent
-import io.github.kijuky.jade.pekko.ams.observation.Introspection
-import io.github.kijuky.jade.pekko.concurrent.Conditions.*
 import org.apache.pekko.actor.typed.Behavior
 import org.apache.pekko.actor.typed.SupervisorStrategy
 import org.apache.pekko.actor.typed.scaladsl.Behaviors
 
-import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
 /** `ams` という名前で動かす、AMS（白いページ）のエージェントです。
@@ -79,7 +78,7 @@ private[pekko] final class AgentManagementSystem(
         case Input.Request(message) =>
           // 状態の変更は、実際のエージェントに反映してから答えます
           val ready =
-            changeState(message)
+            management.changeState(registry, message)
               .flatMap(allowed => {
                 living().map(allowed -> _)(using actor.executionContext)
               })(using actor.executionContext)
@@ -98,18 +97,4 @@ private[pekko] final class AgentManagementSystem(
           Behaviors.same
       }
     })
-
-  // 断るときは false です
-  private def changeState(message: AclMessage): Future[Boolean] =
-    registry
-      .stateChange(message)
-      .map((id, to) => {
-        def change() =
-          management.lifecycle
-            .changeState(id.localName, to)
-            .map(_ => true)(using ExecutionContext.parasitic)
-        management.permissions
-          .mayChangeState(message.sender, id.localName, to) && change()
-      })
-      .getOrElse(Future.successful(true))
 }

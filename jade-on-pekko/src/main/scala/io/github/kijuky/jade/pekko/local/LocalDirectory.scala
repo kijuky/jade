@@ -1,5 +1,6 @@
 package io.github.kijuky.jade.pekko.local
 
+import io.github.kijuky.jade.common.ams.observation.Introspection
 import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.local.LocalAgents
 import io.github.kijuky.jade.common.local.PlatformEvent
@@ -10,7 +11,6 @@ import io.github.kijuky.jade.common.model.AgentName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.security.crypto.Keyring
 import io.github.kijuky.jade.common.security.crypto.Unsealing
-import io.github.kijuky.jade.pekko.ams.observation.Introspection
 import org.apache.pekko.actor.typed.ActorRef
 import org.apache.pekko.actor.typed.ActorSystem
 
