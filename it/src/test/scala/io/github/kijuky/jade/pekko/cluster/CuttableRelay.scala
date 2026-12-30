@@ -9,6 +9,7 @@ import org.apache.pekko.stream.scaladsl.Sink
 import org.apache.pekko.stream.scaladsl.Tcp
 import org.apache.pekko.util.ByteString
 
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /** `target` への接続を中継して、途中で切れるようにします。 */
@@ -16,6 +17,11 @@ class CuttableRelay(target: Port) extends AutoCloseable {
   private given system: ActorSystem = ActorSystem("relay")
 
   private val switch = AtomicReference(KillSwitches.shared("first"))
+
+  private val connections = AtomicInteger()
+
+  /** 今ある接続の数です。 */
+  def open: Int = connections.get()
 
   private def through: Flow[ByteString, ByteString, ?] = {
     val current: SharedKillSwitch = switch.get()
@@ -30,8 +36,12 @@ class CuttableRelay(target: Port) extends AutoCloseable {
       Tcp(system)
         .bind("127.0.0.1", 0)
         .to(Sink.foreach(incoming => {
-          incoming.handleWith(through)
-          ()
+          connections.incrementAndGet()
+          incoming
+            .handleWith(through.watchTermination((_, ended) => ended))
+            .onComplete(_ => connections.decrementAndGet())(using
+              system.dispatcher
+            )
         }))
         .run()
     )

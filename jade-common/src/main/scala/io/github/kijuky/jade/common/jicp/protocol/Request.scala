@@ -44,6 +44,8 @@ private[jade] enum MessagingRequest {
   )
   case MtpInstalled(descriptor: MtpDescriptor, container: ContainerName)
   case MtpRemoved(descriptor: MtpDescriptor, container: ContainerName)
+  case InstallMtp(address: TransportAddress, className: ClassName)
+  case UninstallMtp(address: TransportAddress)
   case Locate(id: AgentId)
 
   /** 受け取るだけの通知です。 */

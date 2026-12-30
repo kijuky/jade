@@ -10,6 +10,7 @@ import io.github.kijuky.jade.common.jicp.protocol.NodeCommand
 import io.github.kijuky.jade.common.jicp.protocol.NodeService
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.local.MtpRequest
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ClassName
@@ -19,26 +20,24 @@ import io.github.kijuky.jade.common.model.UserName
 import io.github.kijuky.jade.common.security.serialization.SecurityObjects
 import scodec.bits.ByteVector
 
+import java.util.Locale
+
 /** JADE のコンテナー間のコマンドと、ノードの説明を作ります。 */
 private[jade] object Services {
 
-  /** こちらの HTTP の MTP の説明です。クラス名は JADE のものを名乗ります。 */
-  def httpMtp(address: TransportAddress): MtpDescriptor =
-    MtpDescriptor(
-      "fipa.mts.mtp.http.std",
-      ClassName("jade.mtp.http.MessageTransportProtocol"),
-      Seq(address),
-      Seq(address.takeWhile(_ != ':'))
-    )
-
-  /** こちらの IIOP の MTP の説明です。 */
-  def iiopMtp(address: TransportAddress): MtpDescriptor =
-    MtpDescriptor(
-      "fipa.mts.mtp.iiop.std",
-      ClassName("jade.mtp.iiop.MessageTransportProtocol"),
-      Seq(address),
-      Seq("IOR", "corbaloc")
-    )
+  /** こちらの MTP の説明です。HTTP と IIOP のクラス名は、JADE のものを名乗ります。 */
+  def mtp(address: TransportAddress): MtpDescriptor = {
+    val scheme = address.takeWhile(_ != ':')
+    val (name, className, protocols) =
+      scheme.toLowerCase(Locale.ROOT) match {
+        case "http" | "https" =>
+          ("fipa.mts.mtp.http.std", MtpRequest.Http, Seq(scheme))
+        case "ior" | "corbaloc" =>
+          ("fipa.mts.mtp.iiop.std", MtpRequest.Iiop, Seq("IOR", "corbaloc"))
+        case _ => (scheme, ClassName(""), Seq(scheme))
+      }
+    MtpDescriptor(name, className, Seq(address), protocols)
+  }
 
   val MainSlice = "$$$Main-Slice$$$"
 

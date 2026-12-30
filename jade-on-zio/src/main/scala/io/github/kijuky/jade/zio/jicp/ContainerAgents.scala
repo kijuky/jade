@@ -9,6 +9,7 @@ import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ClassName
 import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.common.security.crypto.Keyring
 import io.github.kijuky.jade.zio.Assembly
 import io.github.kijuky.jade.zio.Residents
@@ -77,7 +78,12 @@ private[zio] final class ContainerAgents(
   ): Unit = {
     // 通知する相手は送信者です。溜まりすぎたら、ログにだけ出力して捨てます
     outboxes.execute(message.sender.fold("")(_.name), _ => ())(() => {
-      engine.future(bounce(message, receiver, reason))
+      engine.future(
+        platform.await.flatMap(
+          _.router
+            .undelivered(message, receiver, s"${receiver.name}: $reason")
+        )
+      )
     })
   }
 
@@ -146,6 +152,15 @@ private[zio] object ContainerAgents {
           .flatMap(platform.spawn(localName, _))
           .unit
       )
+
+    def installMtp(
+        address: TransportAddress,
+        className: ClassName
+    ): Future[TransportAddress] =
+      engine.future(platform.installer.install(className, address))
+
+    def uninstallMtp(address: TransportAddress): Future[Boolean] =
+      engine.future(platform.installer.uninstall(address))
 
     // コマンドへの応答を返してから、エージェントを止めて外れます。コンテナーの Scope は、作った側が閉じます
     def shutdown(): Unit = {

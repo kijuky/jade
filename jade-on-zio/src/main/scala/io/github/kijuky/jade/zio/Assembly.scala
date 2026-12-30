@@ -3,6 +3,7 @@ package io.github.kijuky.jade.zio
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.delivery.KeptMessages
 import io.github.kijuky.jade.common.df.DfStore
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.PlatformEvent
@@ -20,7 +21,6 @@ import io.github.kijuky.jade.common.security.crypto.Unsealing
 import io.github.kijuky.jade.zio.delivery.Outboxes
 import io.github.kijuky.jade.zio.delivery.Router
 import io.github.kijuky.jade.zio.jicp.ZioEngine
-import io.github.kijuky.jade.zio.mtp.HttpPost
 import io.github.kijuky.jade.zio.mtp.HttpReceiver
 import io.github.kijuky.jade.zio.mtp.Mtps
 import zio.Clock
@@ -89,12 +89,15 @@ private[zio] object Assembly {
   ): ZIO[Scope, Nothing, ZioPlatform] =
     for {
       scope <- ZIO.scope
-      mtps <- Mtps.make(HttpPost(security.mtp))
+      mtps <- Mtps.make(security)
       _ <- ZIO.addFinalizer(residents.stopAll)
       outboxes <- Outboxes.make(scope)
+      clock <- Clock.javaClock
+      kept = KeptMessages(engine)(using clock)
+      _ <- ZIO.addFinalizer(ZIO.succeed(kept.close()))
       routed <- Promise.make[Nothing, Router]
       ams = AgentId(s"${AgentName.Ams}@$name", addresses)
-      observer = Observer.make(name, host, routed, engine)
+      observer = Observer.make(name, host, routed, engine, kept)
       router =
         Router(
           name,
@@ -105,10 +108,11 @@ private[zio] object Assembly {
             bounceVia(routed),
             posted(observer)
           ),
-          intra.map(sendThrough),
+          intra,
           topics.interested,
           mtps.send,
-          outboxes
+          outboxes,
+          kept
         )
       _ <- routed.succeed(router)
       names = () => engine.now(residents.names).map(LocalName.apply)
@@ -123,7 +127,6 @@ private[zio] object Assembly {
         ZIO.foreachDiscard(addresses)(address => {
           observer.publish(PlatformEvent.MtpAdded(address, container))
         })
-      clock <- Clock.javaClock
     } yield ZioPlatform(
       name,
       addresses,
@@ -136,12 +139,6 @@ private[zio] object Assembly {
       observer,
       DfStore(engine.warn)(using clock)
     )
-
-  // このコンテナーに居ない宛先は、参加しているプラットフォームの、ほかのコンテナーへ送ります
-  private def sendThrough(
-      intra: IntraPlatform
-  )(message: AclMessage, to: AgentId): UIO[Unit] =
-    ZIO.succeed(intra.send(message, to))
 
   private def posted(
       observer: Observer

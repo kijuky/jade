@@ -13,17 +13,19 @@ private[jade] object DeliveryFailure {
   /** このユーザー定義の項目が `true` のメッセージは、届かなくても通知しません。JADE の項目です。 */
   val IgnoreFailure = "JADE-ignore-failure"
 
-  /** 送信者の無いものと、AMS が送ったものには返しません。返し続けないためです。 */
+  /** 届かなければ通知するものです。送信者の無いものと、AMS が送ったものには返しません。返し続けないためです。 */
+  def notifies(message: AclMessage): Boolean =
+    !message.userParameters.get(IgnoreFailure).contains("true") &&
+      message.sender.exists(!_.localName.equalsIgnoreCase(AgentName.Ams))
+
+  /** [[notifies]] でないものには返しません。 */
   def of(
       message: AclMessage,
       ams: AgentId,
       reason: String
-  ): Option[AclMessage] = {
-    val quiet = message.userParameters.get(IgnoreFailure).contains("true")
+  ): Option[AclMessage] =
     message.sender
-      .filterNot(sender => {
-        quiet || sender.localName.equalsIgnoreCase(AgentName.Ams)
-      })
+      .filter(_ => notifies(message))
       .map(sender => {
         val failed =
           Expression.list(
@@ -47,5 +49,4 @@ private[jade] object DeliveryFailure {
             ontology = "FIPA-Agent-Management"
           )
       })
-  }
 }

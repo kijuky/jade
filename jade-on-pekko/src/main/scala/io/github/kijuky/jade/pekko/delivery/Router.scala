@@ -6,7 +6,7 @@ import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.Topic
-import io.github.kijuky.jade.pekko.http.HttpTransport
+import io.github.kijuky.jade.pekko.http.HttpEndpoint
 import io.github.kijuky.jade.pekko.local.LocalDirectory
 import io.github.kijuky.jade.pekko.mtp.Mtps
 
@@ -15,7 +15,7 @@ private[pekko] final class Router(
     platformName: PlatformName,
     local: LocalDirectory,
     intra: Option[IntraPlatform],
-    http: HttpTransport,
+    http: HttpEndpoint,
     mtps: Mtps
 ) {
 
@@ -35,7 +35,31 @@ private[pekko] final class Router(
   }
 
   /** `receivers` だけに配ります。メッセージの宛先は変えません。 */
-  def route(message: AclMessage, receivers: Seq[AgentId]): Unit = {
+  def route(message: AclMessage, receivers: Seq[AgentId]): Unit =
+    intra
+      .flatMap(_.gateway)
+      .fold(spread(message, receivers))(relay(message, receivers, _))
+
+  // このコンテナーに居る宛先に配り、残りがあれば、1 通のまま BackEnd に渡します。
+  // BackEnd は、ここで配った宛先には配りません
+  private def relay(
+      message: AclMessage,
+      receivers: Seq[AgentId],
+      gateway: AclMessage => Unit
+  ): Unit = {
+    val away =
+      receivers.filterNot(receiver => {
+        !Topic.isTopic(receiver) && receiver.claims(platformName) &&
+        local.deliver(message, receiver)
+      })
+    if (away.nonEmpty)
+      gateway(
+        if (receivers == message.receivers) message
+        else message.copy(receivers = away)
+      )
+  }
+
+  private def spread(message: AclMessage, receivers: Seq[AgentId]): Unit = {
     receivers.foreach(receiver => {
       if (Topic.isTopic(receiver)) publish(message, receiver)
       else if (receiver.platformName.forall(_.equalsIgnoreCase(platformName)))

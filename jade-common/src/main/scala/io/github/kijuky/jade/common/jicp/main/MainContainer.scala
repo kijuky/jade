@@ -166,12 +166,15 @@ private[jade] final class MainContainer private (
   override def persist(file: Path): Future[Unit] =
     recovery.persist(file)
 
-  override def mtpInstalled(address: TransportAddress): Unit =
+  override def mtpInstalled(address: TransportAddress): Future[Unit] =
     directory.mtpInstalled(
-      Services.iiopMtp(address),
+      Services.mtp(address),
       ContainerName.Main,
       Origin.Here
     )
+
+  override def mtpRemoved(address: TransportAddress): Future[Unit] =
+    directory.mtpRemoved(Services.mtp(address), ContainerName.Main)
 
   override def agentNames: Future[Seq[LocalName]] =
     registry.read(_.agentNames)

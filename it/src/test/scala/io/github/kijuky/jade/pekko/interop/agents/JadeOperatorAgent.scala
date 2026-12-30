@@ -25,6 +25,8 @@ import jade.lang.acl.ACLMessage
 
 import java.lang.Long as JLong
 import java.net.ServerSocket
+import java.net.Socket
+import scala.util.Try
 import scala.util.Using
 
 /** JADE の管理の操作を、Pekko の AMS に依頼して、結果を judge に通知します。最後にプラットフォームを終了させます。 */
@@ -133,18 +135,22 @@ class JadeOperatorAgent extends JadeRequests {
     s"killed=${results.mkString(",")}"
   }
 
-  private def mtp: String = {
+  private def mtp: String =
+    s"mtp=${mtp("Main-Container")},${mtp(own)}"
+
+  private def mtp(on: String): String = {
     val port = Using.resource(ServerSocket(0))(_.getLocalPort)
     val address = s"http://127.0.0.1:$port/acc"
     val install = InstallMTP()
-    install.setContainer(container(own))
+    install.setContainer(container(on))
     install.setAddress(address)
     install.setClassName("jade.mtp.http.MessageTransportProtocol")
     val installed = request(install)
+    val listening = Try(Socket("127.0.0.1", port).close()).isSuccess
     val uninstall = UninstallMTP()
-    uninstall.setContainer(container(own))
+    uninstall.setContainer(container(on))
     uninstall.setAddress(address)
-    s"mtp=$installed,${request(uninstall)}"
+    s"$installed,$listening,${request(uninstall)}"
   }
 
   private def create(

@@ -60,7 +60,7 @@ class StartupOrderSuite extends munit.FunSuite {
             ExecutionContext.global
           )
         },
-        any,
+        Some(any),
         Security.none,
         identity,
         None

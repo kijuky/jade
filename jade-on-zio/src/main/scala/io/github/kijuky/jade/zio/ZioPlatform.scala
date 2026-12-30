@@ -1,11 +1,12 @@
 package io.github.kijuky.jade.zio
 
 import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.FrontEndOptions
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.delivery.Retention
 import io.github.kijuky.jade.common.df.DfStore
 import io.github.kijuky.jade.common.local.IntraPlatform
-import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.local.PlatformKeys
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
@@ -18,10 +19,13 @@ import io.github.kijuky.jade.common.security.Login
 import io.github.kijuky.jade.common.security.Realm
 import io.github.kijuky.jade.common.security.crypto.Algorithms
 import io.github.kijuky.jade.zio.delivery.Router
+import io.github.kijuky.jade.zio.frontend.FrontEndJoining
 import io.github.kijuky.jade.zio.jicp.Hosting
 import io.github.kijuky.jade.zio.jicp.Joining
+import io.github.kijuky.jade.zio.jicp.ZioEngine
 import io.github.kijuky.jade.zio.mtp.MtpProvider
 import io.github.kijuky.jade.zio.mtp.Mtps
+import zio.Duration
 import zio.Scope
 import zio.Task
 import zio.UIO
@@ -52,7 +56,7 @@ final class ZioPlatform private[zio] (
   val containerName: Option[ContainerName] = intra.map(_.name)
 
   /** JICP のコマンドを受けるポートです。1 つのコンテナーだけのプラットフォームには、ありません。 */
-  val containerPort: Option[Port] = intra.map(_.port)
+  val containerPort: Option[Port] = intra.flatMap(_.port)
 
   /** このプラットフォームの `localName` のエージェントの ID です。アドレスは、ほかのプラットフォームから届けるための MTP のアドレスです。 */
   def agentId(localName: LocalName): AgentId =
@@ -63,13 +67,15 @@ final class ZioPlatform private[zio] (
     * @return 足した MTP のアドレス。相手に通知する [[io.github.kijuky.jade.common.model.AgentId]] のアドレスに使います
     */
   def install(provider: MtpProvider): Task[TransportAddress] =
-    mtps
-      .install(provider, router.receive)
-      .tap(address => {
-        val container = containerName.getOrElse(ContainerName.Main)
-        ZIO.succeed(intra.foreach(_.mtpInstalled(address))) *>
-          observer.publish(PlatformEvent.MtpAdded(address, container))
-      })
+    installer.install(provider, None)
+
+  /** [[install]] で足した MTP をやめます。`address` に無ければ `false` です。 */
+  def uninstall(address: TransportAddress): UIO[Boolean] =
+    installer.uninstall(address)
+
+  // AMS への install-mtp も使います
+  private[zio] val installer =
+    mtps.installer(observer, intra, router.receive)
 
   /** 参加しているコンテナーを `file` に残し、このメインコンテナーが落ちても、起動し直して呼び戻せるようにします。
     *
@@ -90,6 +96,19 @@ final class ZioPlatform private[zio] (
       .fail(UnsupportedOperationException("no DF in this container"))
       .unless(intra.forall(_.admin.nonEmpty)) *>
       ZIO.attemptBlocking(directory.persist(file))
+
+  /** 届かなかったメッセージを `file` に残し、`every` ごとと、宛先のエージェントが起動したときに送り直します。
+    *
+    * どれだけ残すかは `decide` で決めます。JADE の PersistentDeliveryService と同じ働きです。前に残したものも送り直します。
+    */
+  def keepMessages(file: Path, every: Duration)(
+      decide: AclMessage => Retention
+  ): Task[Unit] =
+    ZioEngine.make.flatMap(engine => {
+      def send(message: AclMessage, to: AgentId): Unit =
+        engine.now(router.deliver(message, Seq(to)))
+      ZIO.attemptBlocking(router.kept.start(file, every, decide, send))
+    })
 
   /** `localName` で `agent` を起動します。名前が使われていれば失敗します。
     *
@@ -262,4 +281,20 @@ object ZioPlatform {
       login: Login
   ): ZIO[Scope, Throwable, ZioPlatform] =
     Joining.join(leader, local, http, security, Some(login), identity)
+
+  /** 待ち受けをしないで参加します。JADE の分割コンテナーの FrontEnd で、`leader` に作らせた BackEnd が代わりに参加します。
+    *
+    * `leader` には、JADE のメインコンテナーか [[ZioFrontEnds]] のエンドポイントを渡します。接続が切れたら、つなぎ直します。
+    * 鍵、MTP、AMS、DF は使えません。
+    */
+  def frontEnd(leader: Endpoint): ZIO[Scope, Throwable, ZioPlatform] =
+    frontEnd(leader, FrontEndOptions.default, Security.none)
+
+  /** 接続の保ち方を決めて参加します。`security.containers` があれば TLS でつなぎます。 */
+  def frontEnd(
+      leader: Endpoint,
+      options: FrontEndOptions,
+      security: Security
+  ): ZIO[Scope, Throwable, ZioPlatform] =
+    FrontEndJoining.join(leader, options, security)
 }
