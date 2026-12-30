@@ -5,6 +5,7 @@ import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.ams.Origins
 import io.github.kijuky.jade.common.ams.observation.Introspection
 import io.github.kijuky.jade.common.concurrent.Gate
+import io.github.kijuky.jade.common.delivery.KeptMessages
 import io.github.kijuky.jade.common.df.DfStore
 import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.local.IntraPlatform
@@ -89,7 +90,8 @@ private[pekko] object PlatformWiring {
         event => {
           origins.observe(event)
           whenWatching.pass(_.publish(event))
-        }
+        },
+        KeptMessages(scope.engine)
       )
     // 外から届くメッセージも、エージェントが送るものと同じ経路で配ります
     // このプラットフォームのエージェントは MTP を通らないので、そう名乗る送信者は偽りです。
