@@ -27,6 +27,8 @@ private[jade] object JadeException {
   private val EndBlock = 0x78
   private val Serializable = 0x02
 
+  private val Security = ClassName("jade.security.JADESecurityException")
+
   /** 同じ名前のエージェントがあります。JADE はこの型のときだけ、元のエージェントを残します。 */
   def nameClash(agent: LocalName): Value =
     write(
@@ -35,11 +37,15 @@ private[jade] object JadeException {
       s"Name-clash $agent already exists"
     )
 
-  /** 命令の対象がありません。 */
-  /** JADE の `JADESecurityException` です。 */
+  /** 権限がありません。 */
   def security(problem: String): Value =
-    write(ClassName("jade.security.JADESecurityException"), 1L, problem)
+    write(Security, 5873789336675756258L, problem)
 
+  /** プラットフォーム管理の命令を、権限が無いので断る応答です。JADE は、この命令の例外を、直列化の形では読めません。 */
+  def unauthorised(problem: String): Command =
+    Command.error(Security, problem)
+
+  /** 命令の対象がありません。 */
   def notFound(problem: String): Value =
     write(
       ClassName("jade.core.NotFoundException"),

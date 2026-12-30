@@ -36,4 +36,5 @@ private[jade] object NodeCommand {
 /** 命令への応答の番号です。 */
 private[jade] enum Reply(val code: Int) {
   case Ok extends Reply(1)
+  case Error extends Reply(2)
 }

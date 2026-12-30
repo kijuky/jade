@@ -58,8 +58,8 @@ private[jade] final class Membership(
             .admit(owner)
             .fold(
               Future.successful(
-                Command.ok(
-                  JadeException.security(s"${added.name} is not authorised")
+                JadeException.unauthorised(
+                  s"${added.name} is not authorised"
                 )
               )
             )(user => {
