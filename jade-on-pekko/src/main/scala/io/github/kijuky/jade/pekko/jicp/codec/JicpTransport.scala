@@ -61,14 +61,18 @@ private[pekko] final class JicpTransport private (
         )
       })
     // 送る側を閉じると相手が接続を切るので、応答を受け取るまで開けておきます
-    Source
-      .single(request.frame)
-      .concat(Source.never[ByteString])
-      .via(connection)
-      .via(framing)
-      .completionTimeout(30.seconds)
-      .runWith(Sink.head)
-      .map(JicpExchange.reply)
+    val (answered, reply) =
+      Source
+        .single(request.frame)
+        .concatMat(Source.maybe[ByteString])(Keep.right)
+        .via(connection)
+        .via(framing)
+        .completionTimeout(30.seconds)
+        .toMat(Sink.head)(Keep.both)
+        .run()
+    // 閉じないと、受け取った後も接続が残ります
+    reply.onComplete(_ => answered.trySuccess(None))
+    reply.map(JicpExchange.reply)
   }
 
   def close(): Future[Unit] = {
