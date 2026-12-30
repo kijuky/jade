@@ -82,7 +82,7 @@ private[pekko] object PlatformAssembly {
   private def withServices(
       created: Future[PekkoPlatform],
       maxSearchResults: Int
-  )(using clock: Clock): Future[PekkoPlatform] =
+  ): Future[PekkoPlatform] =
     created.flatMap(platform => {
       val ams =
         AgentManagementSystem(
@@ -97,7 +97,7 @@ private[pekko] object PlatformAssembly {
           platform
             .spawn(
               LocalName(DirectoryFacilitator.localName),
-              DirectoryFacilitator.agent(maxSearchResults)
+              DirectoryFacilitator.agent(platform.directory, maxSearchResults)
             )
         })(using ExecutionContext.parasitic)
         .map(_ => platform)(using ExecutionContext.parasitic)

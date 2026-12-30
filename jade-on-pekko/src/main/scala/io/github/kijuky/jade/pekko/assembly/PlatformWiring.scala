@@ -5,6 +5,7 @@ import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.ams.Origins
 import io.github.kijuky.jade.common.ams.observation.Introspection
 import io.github.kijuky.jade.common.concurrent.Gate
+import io.github.kijuky.jade.common.df.DfStore
 import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.LocalAgents
@@ -140,7 +141,8 @@ private[pekko] object PlatformWiring {
           Mtps(inbound, local.warn),
           introspection,
           origins,
-          guard
+          guard,
+          DfStore(local.warn)
         )
       }
     ready.completeWith(platform)
