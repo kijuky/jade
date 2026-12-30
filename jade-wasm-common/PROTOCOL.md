@@ -153,22 +153,21 @@ example.Echo[runtime=wasm,version=1.2,sha256=<64 桁>]
 
 転送するメッセージも Base64 にするのは、途中の MTP が文字を変えることがあるからです。JADE の HTTP の MTP は、封筒に文字コードの指定が無いと US-ASCII で送り、ほかの文字を `?` に変えます。移動の会話を送るホストは、封筒に UTF-8 と書いてください。書けないホストのために、エージェントの名前、種類の名前、権限の対象は、ASCII の文字だけにすることを勧めます。
 
-```
-移動元                            移動先
-  | request (move ...)              |
-  |-------------------------------->| 受け入れ係が、許すかを決める
-  |        agree (move ...) / refuse|
-  |<--------------------------------|
-  | request (create ...)            |
-  |-------------------------------->| 読み込み、resume を呼び、止めておく
-  |            inform (created ...) |
-  |<--------------------------------| 送り主は、作られたエージェント
-  | request (transfer)              |
-  |-------------------------------->| 動き始める
-  |            inform (transferred) |
-  |<--------------------------------|
-  | propagate <たまったメッセージ>   |
-  |-------------------------------->|
+```mermaid
+sequenceDiagram
+    participant source as 移動元
+    participant target as 移動先
+    source->>target: request (move ...)
+    Note right of target: 受け入れ係が、許すかを決める
+    target->>source: agree (move ...) / refuse
+    source->>target: request (create ...)
+    Note right of target: 読み込み、resume を呼び、止めておく
+    target->>source: inform (created ...)
+    Note right of target: 送り主は、作られたエージェント
+    source->>target: request (transfer)
+    Note right of target: 動き始める
+    target->>source: inform (transferred)
+    source->>target: propagate #lt;たまったメッセージ#gt;
 ```
 
 | 向き | パフォーマティブ | `:content` |
