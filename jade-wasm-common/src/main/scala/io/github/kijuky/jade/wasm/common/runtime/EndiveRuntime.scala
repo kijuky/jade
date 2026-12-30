@@ -16,8 +16,15 @@ import scala.jdk.CollectionConverters.*
 
 /** Java だけで書かれた [Endive](https://endive.run/) の、インタープリターを使うランタイムです。 */
 object EndiveRuntime extends WasmRuntime {
-  override def load(code: ByteVector): WasmModule =
-    EndiveModule(Parser.parse(code.toArray))
+  override def load(code: ByteVector): WasmModule = {
+    val parsed = Parser.parse(code.toArray)
+    EndiveFeatures
+      .unsupported(parsed)
+      .foreach(feature => {
+        throw IllegalArgumentException(s"uses $feature")
+      })
+    EndiveModule(parsed)
+  }
 }
 
 private final class EndiveModule(parsed: Parsed) extends WasmModule {
@@ -48,6 +55,20 @@ private final class EndiveModule(parsed: Parsed) extends WasmModule {
       initial <= limits.memoryPages,
       s"needs $initial pages of memory, more than ${limits.memoryPages}"
     )
+    val tables = parsed.tableSection
+    require(
+      tables.tableCount <= limits.tables.count,
+      s"has ${tables.tableCount} tables, more than ${limits.tables.count}"
+    )
+    Seq
+      .tabulate(tables.tableCount)(tables.getTable(_).limits.min)
+      .foreach(size => {
+        require(
+          size <= limits.tables.elements,
+          s"needs a table of $size elements, more than ${limits.tables.elements}"
+        )
+      })
+    val meter = EndiveMeter(limits)
     val instance =
       Instance
         .builder(parsed)
@@ -55,8 +76,11 @@ private final class EndiveModule(parsed: Parsed) extends WasmModule {
           ImportValues.builder.withFunctions(functions.asJava).build()
         )
         .withMemoryLimits(MemoryLimits(initial, limits.memoryPages))
+        .withTableFactory(BoundedTable(_, _, limits))
+        .withMachineFactory(meter.machine)
+        .withUnsafeExecutionListener(meter)
         .build()
-    EndiveInstance(instance)
+    EndiveInstance(instance, meter)
   }
 }
 
@@ -87,13 +111,16 @@ private object EndiveModule {
   }
 }
 
-private final class EndiveInstance(instance: Instance) extends WasmInstance {
+private final class EndiveInstance(instance: Instance, meter: EndiveMeter)
+    extends WasmInstance {
   override val memory: WasmMemory = EndiveMemory(instance)
 
-  override def call(name: String, arguments: Seq[Int]): Int =
+  override def call(name: String, arguments: Seq[Int]): Int = {
+    meter.begin()
     Option(instance.`export`(name).apply(arguments.map(_.toLong)*))
       .flatMap(_.headOption)
       .fold(0)(_.toInt)
+  }
 
   override def close(): Unit = {
     instance.close()
