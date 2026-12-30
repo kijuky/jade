@@ -11,6 +11,7 @@ import io.github.kijuky.jade.common.http.HttpMessage
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.zio.jicp.Listener
 import zio.Runtime
 import zio.Scope
 import zio.UIO
@@ -56,11 +57,13 @@ private[zio] object HttpReceiver {
   ): HttpServer = {
     val address = InetSocketAddress(at.host.value, at.port.number)
     val server =
-      security.mtp.fold(HttpServer.create(address, 0))(context => {
-        val secured = HttpsServer.create(address, 0)
-        secured.setHttpsConfigurator(configurator(context, security))
-        secured
-      })
+      security.mtp.fold(HttpServer.create(address, Listener.Backlog))(
+        context => {
+          val secured = HttpsServer.create(address, Listener.Backlog)
+          secured.setHttpsConfigurator(configurator(context, security))
+          secured
+        }
+      )
     server.createContext(
       "/acc",
       exchange => {

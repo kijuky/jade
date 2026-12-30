@@ -52,7 +52,12 @@ private[zio] final class Listener private (server: ServerSocket) {
 }
 
 private[zio] object Listener {
-  private val Backlog = 50
+
+  /** 受け付けを待たせておける接続の数です。
+    *
+    * 超えた接続は OS が捨て、相手は 1 秒から数秒後につなぎ直します。JADE のコンテナーはコマンドのたびに接続することがあるので、既定の 50 では足りません。
+    */
+  private[zio] val Backlog = 1024
 
   /** `at` で待ち受けます。`security.containers` があれば TLS です。 */
   def open(
