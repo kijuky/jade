@@ -1,6 +1,7 @@
 package io.github.kijuky.jade.zio.delivery
 
 import io.github.kijuky.jade.common.delivery.DeliveryFailure
+import io.github.kijuky.jade.common.delivery.KeptMessages
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.PlatformName
@@ -26,7 +27,8 @@ private[zio] final class Router(
     elsewhere: Option[(AclMessage, AgentId) => UIO[Unit]],
     interested: String => Seq[AgentId],
     post: (TransportAddress, AgentId, AclMessage) => Task[Unit],
-    outboxes: Outboxes
+    outboxes: Outboxes,
+    private[zio] val kept: KeptMessages
 ) {
 
   /** すべての宛先に配ります。 */
@@ -66,17 +68,20 @@ private[zio] final class Router(
       local(to, message).flatMap(found => {
         if (found) ZIO.unit
         else {
-          elsewhere.fold(fail(message, s"agent not found: ${to.name}"))(
+          elsewhere.fold(
+            undelivered(message, to, s"agent not found: ${to.name}")
+          )(
             _(message, to)
           )
         }
       })
-    } else if (to.addresses.isEmpty) fail(message, s"no address: ${to.name}")
+    } else if (to.addresses.isEmpty)
+      undelivered(message, to, s"no address: ${to.name}")
     else {
       // 同じ相手への送信は、順番を保ちます
-      outboxes.execute(to.name, fail(message, _))(
+      outboxes.execute(to.name, undelivered(message, to, _))(
         firstDelivered(to.addresses, to, message)
-          .flatMap(_.fold(ZIO.unit)(fail(message, _)))
+          .flatMap(_.fold(ZIO.unit)(undelivered(message, to, _)))
       )
     }
 
@@ -98,7 +103,17 @@ private[zio] final class Router(
       case _ => ZIO.some(s"no address: ${to.name}")
     }
 
-  /** `to` に届けられなかったことを、送信者に通知します。 */
+  /** 残して送り直すか、残さないものなら、送信者に通知します。 */
+  def undelivered(
+      message: AclMessage,
+      to: AgentId,
+      reason: String
+  ): UIO[Unit] =
+    ZIO.succeed(kept.keep(message, to)).flatMap(saved => {
+      if (saved) ZIO.unit else fail(message, reason)
+    })
+
+  /** 送り直しても `to` に届かないことを、残さずに送信者に通知します。 */
   def bounce(message: AclMessage, to: AgentId, reason: String): UIO[Unit] =
     fail(message, s"${to.name}: $reason")
 

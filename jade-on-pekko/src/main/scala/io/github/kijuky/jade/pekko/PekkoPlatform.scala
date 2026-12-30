@@ -6,6 +6,7 @@ import io.github.kijuky.jade.common.ams.AgentPlacement
 import io.github.kijuky.jade.common.ams.JadeManagement
 import io.github.kijuky.jade.common.ams.Origins
 import io.github.kijuky.jade.common.ams.observation.Introspection
+import io.github.kijuky.jade.common.delivery.Retention
 import io.github.kijuky.jade.common.df.DfStore
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.PlatformEvent
@@ -38,6 +39,7 @@ import org.apache.pekko.actor.typed.DispatcherSelector
 import java.net.URI
 import java.nio.file.Path
 import java.security.PublicKey
+import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import scala.collection.concurrent.TrieMap
@@ -128,6 +130,24 @@ final class PekkoPlatform private[pekko] (
       Future.failed(UnsupportedOperationException("no DF in this container"))
     }
 
+  /** 届かなかったメッセージを `file` に残し、`every` ごとと、宛先のエージェントが起動したときに送り直します。
+    *
+    * JADE の PersistentDeliveryService にあたります。前に残したものも送り直します。始められるのは 1 回だけです。
+    *
+    * @param decide 届かなかったメッセージを、どれだけ残すかです
+    */
+  def keepMessages(file: Path, every: FiniteDuration)(
+      decide: AclMessage => Retention
+  ): Future[Unit] =
+    Future(
+      local.kept.start(
+        file,
+        Duration.ofMillis(every.toMillis),
+        decide,
+        (message, receiver) => router.route(message, Seq(receiver))
+      )
+    )(using system.executionContext)
+
   def agentId(localName: LocalName): AgentId =
     AgentId(s"$localName@$name", Seq(address))
 
@@ -195,6 +215,7 @@ final class PekkoPlatform private[pekko] (
   override def close(): Unit = {
     if (closing.compareAndSet(false, true)) {
       shutdown.cancel()
+      local.kept.close()
       // 通信を閉じ終えてから、actor を止めます
       Await.ready(http.close(), 30.seconds)
       Await.ready(mtps.close(), 30.seconds)
@@ -220,10 +241,12 @@ final class PekkoPlatform private[pekko] (
   ): Unit =
     router.bounce(message, agentId(LocalName(AgentName.Ams)), receiver, reason)
 
-  private[pekko] def started(localName: LocalName): Unit =
+  private[pekko] def started(localName: LocalName): Unit = {
     introspection.publish(
       PlatformEvent.AgentBorn(localName, ContainerName.Main)
     )
+    local.kept.flush(localName)
+  }
 
   private[pekko] def stopped(localName: LocalName): Unit =
     residents.stopped(localName)

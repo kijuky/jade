@@ -1,6 +1,7 @@
 package io.github.kijuky.jade.pekko.local
 
 import io.github.kijuky.jade.common.ams.observation.Introspection
+import io.github.kijuky.jade.common.delivery.KeptMessages
 import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.local.LocalAgents
 import io.github.kijuky.jade.common.local.PlatformEvent
@@ -27,7 +28,8 @@ private[pekko] final class LocalDirectory(
     override val control: Future[AgentControl],
     forward: (AclMessage, AgentId) => Unit,
     override val httpAddress: Future[String],
-    events: PlatformEvent => Unit
+    events: PlatformEvent => Unit,
+    val kept: KeptMessages
 ) extends LocalAgents {
 
   /** 署名と暗号化を使うときの鍵です。 */
@@ -40,6 +42,10 @@ private[pekko] final class LocalDirectory(
 
   override def publish(event: PlatformEvent): Unit = {
     events(event)
+    event match {
+      case PlatformEvent.AgentBorn(localName, _) => kept.flush(localName)
+      case _                                     => ()
+    }
   }
 
   override def routeOut(message: AclMessage, receiver: AgentId): Unit = {
@@ -113,7 +119,7 @@ private[pekko] final class LocalDirectory(
           problem => {
             // 失敗の理由で暗号文を探れないように、送信者には同じ文面を返します
             warn(s"cannot open a message to ${receiver.name}: $problem")
-            undeliverable(message, receiver, "cannot open the message")
+            refused(message, receiver, "cannot open the message")
             true
           },
           pass(_, receiver)
@@ -142,6 +148,15 @@ private[pekko] final class LocalDirectory(
   }
 
   override def undeliverable(
+      message: AclMessage,
+      receiver: AgentId,
+      reason: String
+  ): Unit = {
+    if (!kept.keep(message, receiver)) refused(message, receiver, reason)
+  }
+
+  /** 送り直しても届かないものを、残さずに送信者に通知します。 */
+  def refused(
       message: AclMessage,
       receiver: AgentId,
       reason: String
