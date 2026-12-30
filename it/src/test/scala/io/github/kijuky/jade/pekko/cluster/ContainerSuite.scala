@@ -30,7 +30,7 @@ import scala.util.Using
 class ContainerSuite extends JadeOutput {
   override val munitTimeout: Duration = 90.seconds
 
-  // JADE の停止は非同期で、同じ JVM の次のメインコンテナーの受け口まで外すので、メインは 1 回だけ作ります
+  // JADE の停止は非同期なので、同じ JVM では、メインを 1 回だけ作ります
   test("JADE のメインコンテナーに参加して、尋ねて答え、AMS から操作できる") {
     val mainPort = ContainerTools.freePort
     val main = JadeTools.echoMain(mainPort)
