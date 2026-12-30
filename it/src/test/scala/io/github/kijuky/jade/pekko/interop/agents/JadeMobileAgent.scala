@@ -6,7 +6,7 @@ import jade.core.ContainerID
 import jade.core.behaviours.CyclicBehaviour
 import jade.lang.acl.ACLMessage
 
-/** 移ったり増えたりしたら、居るコンテナーを judge に知らせます。`go:` の後ろのコンテナーへは、自分で移ります。 */
+/** 移ったり増えたりしたら、居るコンテナーを judge に通知します。`go:` の後ろのコンテナーへは、自分で移ります。 */
 class JadeMobileAgent extends Agent {
 
   override def setup(): Unit = {
@@ -28,7 +28,7 @@ class JadeMobileAgent extends Agent {
     send(message)
   }
 
-  // 移動のときに直列化するので、無名のクラスにしません
+  // 移動のときにシリアライズするので、無名のクラスにしません
   private final class Listening extends CyclicBehaviour {
     override def action(): Unit = {
       Option(receive()).fold(block())(message => {

@@ -32,7 +32,7 @@ import scala.util.Using
 /** 結合テストの、WASM のエージェントの設定です。 */
 private[jade] object WasmHosts {
 
-  /** 受け入れ係の名前です。 */
+  /** 受け入れエージェントの名前です。 */
   val dock: LocalName = LocalName("wasm-dock")
 
   /** `platforms` から来る、`code` だけを受け入れます。 */
@@ -52,7 +52,7 @@ private[jade] object WasmHosts {
   def accepting(platforms: String*): WasmHost =
     accepting(Counter.code, platforms*)
 
-  /** 受け入れ係の居る、JADE と Pekko のプラットフォームです。 */
+  /** 受け入れエージェントの居る、JADE と Pekko のプラットフォームです。 */
   def between(jadeHost: WasmHost, pekkoHost: WasmHost)(
       body: (AgentContainer, String => AgentId, PekkoPlatform, Judge) => Unit
   ): Unit = {
@@ -79,7 +79,7 @@ private[jade] object WasmHosts {
     })
   }
 
-  /** 受け入れ係の居る、ZIO のプラットフォームです。`body` には、受け入れ係の ID も渡します。 */
+  /** 受け入れエージェントの居る、ZIO のプラットフォームです。`body` には、受け入れエージェントの ID も渡します。 */
   def onZio(host: WasmHost)(
       body: (ZioPlatform, AgentId) => ZIO[Scope, Throwable, Unit]
   ): Unit =
@@ -91,5 +91,5 @@ private[jade] object WasmHosts {
     } yield ())
 }
 
-/** 別の JVM の JADE が、クラス名で起動する受け入れ係です。 */
+/** 別の JVM の JADE が、クラス名で起動する受け入れエージェントです。 */
 class RemoteDock extends WasmDock(WasmHosts.accepting("jade", "pekko"))

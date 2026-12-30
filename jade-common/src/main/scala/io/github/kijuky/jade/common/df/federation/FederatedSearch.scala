@@ -23,10 +23,10 @@ private[jade] object FederatedSearch {
   /** 子の DF の返事を待つ上限です。依頼の reply-by がこれより早ければ、そちらを使います。 */
   private val Patience = Duration.ofMinutes(5)
 
-  /** 返事を待つのをやめる時刻を、自分に知らせる印です。 */
+  /** 返事を待つのをやめる時刻を、自分に通知する印です。 */
   val TimedOut: ReplyId = ReplyId("df-search-timeout")
 
-  // 子の DF の返事です。失敗や、届かなかった知らせは、何も見つからなかった扱いです
+  // 子の DF の返事です。失敗や、届かなかった通知は、何も見つからなかった扱いです
   def collect(state: DfState, message: AclMessage): Outcome = {
     val conversation = message.conversationId
     val (federation, reply) =
@@ -138,7 +138,7 @@ private[jade] object FederatedSearch {
     )
   }
 
-  // JADE と同じです。指定が無ければ 1 件（FIPA の既定）、負の値か上限を超える指定は上限までです
+  // JADE と同じです。指定が無ければ 1 件（FIPA のデフォルト）、負の値か上限を超える指定は上限までです
   private def count(asked: Option[Int], limit: Int): Int = {
     val wanted = asked.getOrElse(1)
     if (wanted < 0 || wanted > limit) limit else wanted

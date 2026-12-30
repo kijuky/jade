@@ -15,9 +15,9 @@ import io.github.kijuky.jade.common.model.PlatformName
 import java.util.concurrent.atomic.AtomicReference
 import scala.collection.immutable.VectorMap
 
-/** JADE の監視の道具（オントロジー JADE-Introspection）の購読を受けて、出来事を知らせます。
+/** JADE の監視ツール（オントロジー JADE-Introspection）の購読を受けて、イベントを通知します。
   *
-  * 1 つずつ順に処理するので、購読を始めたときの姿と、その後の出来事は、起きた順に届きます。
+  * 1 つずつ順に処理するので、購読を始めたときの姿と、その後のイベントは、起きた順に届きます。
   */
 private[jade] final class Introspection(
     platform: PlatformName,
@@ -42,7 +42,7 @@ private[jade] final class Introspection(
   def publish(event: PlatformEvent): Unit = {
     change(current => {
       val (next, news) = current.view.apply(event)
-      // 止まった道具には、もう知らせません
+      // 止まったツールには、もう通知しません
       val left =
         event match {
           case PlatformEvent.AgentDead(localName) =>
@@ -56,7 +56,7 @@ private[jade] final class Introspection(
     })
   }
 
-  /** @param envelope 知らせに使う、中身の無いメッセージです
+  /** @param envelope 通知に使う、中身の無いメッセージです
     * @param description プラットフォームの説明（ap-description）です
     */
   def subscribe(
@@ -97,7 +97,7 @@ private[jade] final class Introspection(
     })
   }
 
-  // 知らせる順を、変えた順にそろえます
+  // 通知する順を、変えた順にそろえます
   private def change(step: Introspection.State => Introspection.State): Unit =
     synchronized {
       state.set(step(state.get()))

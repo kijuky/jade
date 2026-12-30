@@ -2,7 +2,7 @@ package jade.imtp.leap
 
 import jade.core.HorizontalCommand
 
-/** JADE がコンテナー間で送る命令のバイト列を作ります。JADE の外から見えないので、JADE のパッケージに置きます。 */
+/** JADE がコンテナー間で送るコマンドのバイト列を作ります。JADE の外から見えないので、JADE のパッケージに置きます。 */
 object LeapCommands {
   def accept(node: Int, command: HorizontalCommand): Array[Byte] = {
     val carrier = Command(Command.ACCEPT_COMMAND, node)

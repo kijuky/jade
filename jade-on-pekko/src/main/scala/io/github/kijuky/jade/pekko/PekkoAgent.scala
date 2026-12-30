@@ -14,7 +14,7 @@ final class AgentContext private[pekko] (
     subscribe: (AgentId, Boolean) => Future[Unit]
 ) {
 
-  /** 自分を送り主にして、すべての宛先に送ります。 */
+  /** 自分を送信者にして、すべての宛先に送ります。 */
   def send(message: AclMessage): Unit = {
     send(message, Protection.none)
   }
@@ -24,7 +24,7 @@ final class AgentContext private[pekko] (
     route(message.copy(sender = Some(id)), protection)
   }
 
-  /** [[io.github.kijuky.jade.common.model.Topic]] に登録します。すべてのコンテナーに知らせ終えると完了します。 */
+  /** [[io.github.kijuky.jade.common.model.Topic]] に登録します。すべてのコンテナーに通知し終えると完了します。 */
   def register(topic: AgentId): Future[Unit] =
     subscribe(topic, true)
 

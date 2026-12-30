@@ -21,13 +21,13 @@ import zio.ZIO
 
 import scala.concurrent.duration.*
 
-/** メインコンテナーが止まると、ZIO の予備が引き継ぐことを、本物の JADE で確かめます。 */
+/** メインコンテナーが止まると、ZIO のバックアップが引き継ぐことを、オリジナルの JADE で確かめます。 */
 class ZioTakeoverSuite extends munit.FunSuite {
   override val munitTimeout: FiniteDuration = 120.seconds
   private val any = Endpoint.loopback(Port.Any)
   private val echo = s"jade-echo:${classOf[JadeEchoAgent].getName}"
 
-  test("JADE のメインが止まると、ZIO の予備のメインが引き継ぎ、JADE のコンテナーと話せる") {
+  test("JADE のメインが止まると、ZIO のバックアップのメインが引き継ぎ、JADE のコンテナーと話せる") {
     val port = ContainerTools.freePort
     val reply =
       ZioTesting.run(Duration.fromSeconds(100))(for {
@@ -35,7 +35,7 @@ class ZioTakeoverSuite extends munit.FunSuite {
         _ <- ZIO.attemptBlocking(awaitMain(port))
         _ <- jade(JadeProcesses.startJadeContainer(port, echo))
         standby <- ZioPlatform.standby(Endpoint.loopback(port), any, any)
-        // 予備が状態を受け取るのを待ちます
+        // バックアップが状態を受け取るのを待ちます
         _ <- ZIO.sleep(Duration.fromSeconds(3))
         _ <- ZIO.attemptBlocking(main.destroyForcibly().waitFor())
         taken <- standby.takenOver
@@ -44,7 +44,7 @@ class ZioTakeoverSuite extends munit.FunSuite {
     assertEquals(reply, (Some("Main-Container"), Some("jade:hello")))
   }
 
-  test("ZIO のメインが止まると、ZIO の予備のメインが引き継ぎ、JADE のコンテナーと話せる") {
+  test("ZIO のメインが止まると、ZIO のバックアップのメインが引き継ぎ、JADE のコンテナーと話せる") {
     val reporter = classOf[JadeReporterAgent].getName
     val replies =
       ZioTesting.run(Duration.fromSeconds(100))(for {

@@ -14,7 +14,7 @@ import scodec.bits.ByteVector
 import java.io.StringReader
 import java.io.StringWriter
 
-/** ACL の文字列の読み書きを、本物の JADE の読み書きと突き合わせます。 */
+/** ACL の文字列の読み書きを、オリジナルの JADE の読み書きと突き合わせます。 */
 class AclCodecJadeSuite extends munit.FunSuite {
   private def jadeDecode(source: String): ACLMessage =
     StringACLCodec(StringReader(source), StringWriter()).decode()
@@ -34,7 +34,7 @@ class AclCodecJadeSuite extends munit.FunSuite {
     assertEquals(message.getUserDefinedParameter("trace"), "x y")
   }
 
-  test("resolvers と利用者定義の項目を、JADE との間で読み書きする") {
+  test("resolvers とユーザー定義の項目を、JADE との間で読み書きする") {
     val message = AclMessage(Performative.Inform, Seq(AclSamples.detailed), "x")
 
     val read = jadeDecode(AclCodec.encode(message))

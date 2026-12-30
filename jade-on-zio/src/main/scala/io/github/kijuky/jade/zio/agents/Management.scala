@@ -13,7 +13,7 @@ import io.github.kijuky.jade.zio.ZioAgent
 import zio.UIO
 import zio.ZIO
 
-/** `ams` という名前で動かす、AMS（白いページ）のエージェントです。答え方は jade-on-pekko と共有します。
+/** `ams` という名前で動かす、AMS（ホワイトページ）のエージェントです。答え方は jade-on-pekko と共有します。
   *
   * JADE の管理の操作（JADE-Agent-Management）は、[[JadeManagement]] が、ほかのコンテナーも含めて答えます。
   *
@@ -35,7 +35,7 @@ private[zio] final class Management(
       })
     })
 
-  // 管理の操作は、ほかのコンテナーの返事を待つので、名簿の依頼を止めないように、別のファイバーで答えます
+  // 管理の操作は、ほかのコンテナーの返事を待つので、レジストリの依頼を止めないように、別のファイバーで答えます
   private def answer(
       context: AgentContext,
       changes: AmsRegistry.Changes,

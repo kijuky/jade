@@ -25,7 +25,7 @@ import scala.concurrent.duration.*
 import scala.concurrent.duration.Duration
 import scala.util.Using
 
-/** 分割コンテナーの FrontEnd を使うテストの道具です。 */
+/** 分割コンテナーの FrontEnd を使うテストのユーティリティです。 */
 trait FrontEndTools extends JadeOutput {
 
   override val munitTimeout: Duration = 90.seconds
@@ -93,7 +93,7 @@ trait FrontEndTools extends JadeOutput {
     })
   }
 
-  // メインコンテナーと judge と FrontEnd の受け口を用意して、body の後で閉じます
+  // メインコンテナーと judge と FrontEnd のエンドポイントを用意して、body の後で閉じます
   protected def withFrontEnds(security: Security)(
       body: (PekkoPlatform, LinkedBlockingQueue[String], FrontEnds) => Unit
   ): Unit = {
@@ -108,7 +108,7 @@ trait FrontEndTools extends JadeOutput {
     })
   }
 
-  // 中身が `wanted` のものが来るまで、ほかの知らせを読み捨てます
+  // 中身が `wanted` のものが来るまで、ほかの通知を読み捨てます
   protected def awaitContent(
       got: LinkedBlockingQueue[String],
       wanted: String

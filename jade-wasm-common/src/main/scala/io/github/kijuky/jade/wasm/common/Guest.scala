@@ -15,9 +15,9 @@ import java.util.concurrent.atomic.AtomicReference
 /** モジュールを 1 回呼ぶ間に頼まれたことです。
   *
   * @param sent 送るメッセージです
-  * @param destination 移動先の受け入れ係です
+  * @param destination 移動先の受け入れエージェントです
   * @param quits 終了を頼まれたかどうかです
-  * @param logged 記録に残す文です
+  * @param logged ログに出力する文です
   * @param saved `save` が渡した状態です
   */
 private[wasm] final case class Step(
@@ -32,7 +32,7 @@ private[wasm] object Step {
   val empty: Step = Step(Nil, None, false, Nil, None)
 }
 
-/** 動いているモジュールです。約束（PROTOCOL.md の「モジュールとホスト」）のとおりに呼びます。
+/** 動いているモジュールです。移動プロトコル（wiki の「WASM エージェントの移動プロトコル」）の「モジュールとホスト」のとおりに呼びます。
   *
   * どの呼び出しも、止まったり上限を超えたりすると、理由を `Left` で返します。その後は、もう使えません。
   */
@@ -80,13 +80,13 @@ private[wasm] final class Guest private (
 
 private[wasm] object Guest {
 
-  /** ホストの関数の、モジュール名です。約束の版を表します。 */
+  /** ホストの関数の、モジュール名です。プロトコルの版を表します。 */
   val Abi = "jade_agent_1"
 
   private val Required =
     Set("memory", "alloc", "start", "resume", "receive", "save")
 
-  /** モジュールを読み込み、エージェントの実体を作ります。まだ動かしません。
+  /** モジュールをロードし、エージェントのインスタンスを作ります。まだ動かしません。
     *
     * @param reach モジュールに使わせるものです
     */

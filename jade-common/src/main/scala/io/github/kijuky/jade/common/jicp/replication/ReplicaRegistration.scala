@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** メインコンテナーに、こちらを予備として登録します。 */
+/** メインコンテナーに、こちらをバックアップとして登録します。 */
 private[jade] final class ReplicaRegistration(
     leader: LeaderLink,
     state: StandbyState,
@@ -30,15 +30,15 @@ private[jade] final class ReplicaRegistration(
 
   private val current = AtomicReference(NodeRef.Unnamed)
 
-  /** 予備として名乗っている、コンテナーの名前です。 */
+  /** バックアップとして名乗っている、コンテナーの名前です。 */
   def name: ContainerName =
     current.get()
 
-  /** 予備どうしを見分ける、こちらのアドレスです。 */
+  /** バックアップどうしを見分ける、こちらのアドレスです。 */
   def own: TransportAddress =
     ManagerAddress.write(transport.address)
 
-  /** 予備として登録して、状態を受け取ります。プラットフォームの名前を返します。 */
+  /** バックアップとして登録して、状態を受け取ります。プラットフォームの名前を返します。 */
   def register(): Future[PlatformName] = {
     state.reset()
     for {
@@ -48,7 +48,7 @@ private[jade] final class ReplicaRegistration(
           case Value.Text(found) => found
           case other             => sys.error(s"not a main container: $other")
         }
-      // この応答の前に、相手はここまでのコンテナーを知らせてきます
+      // この応答の前に、相手はここまでのコンテナーを通知してきます
       _ <-
         leader.platform(
           PlatformCommand.AddReplica,
@@ -80,7 +80,7 @@ private[jade] final class ReplicaRegistration(
         state
           .containerAt(leader.endpoint)
           .getOrElse(sys.error("the main container is unknown"))
-      // 相手は、動いているエージェントの表を知らせてきます
+      // 相手は、動いているエージェントの表を通知してきます
       _ <-
         leader.send(
           Services.horizontal(

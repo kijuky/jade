@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 class DownstreamSuite extends munit.FunSuite {
-  test("取っておいた命令を送り切れない接続は、切る") {
+  test("取っておいたコマンドを送り切れない接続は、切る") {
     val offered = AtomicInteger()
     val completed = AtomicBoolean()
     val pipe =

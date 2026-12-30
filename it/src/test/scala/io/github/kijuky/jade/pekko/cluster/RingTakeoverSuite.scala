@@ -13,7 +13,7 @@ import io.github.kijuky.jade.pekko.interop.JadeProcesses
 import java.util.concurrent.TimeUnit
 import scala.util.Using
 
-/** 予備を 2 つ置いて、2 回引き継ぐことを、本物の JADE で確かめます。 */
+/** バックアップを 2 つ置いて、2 回引き継ぐことを、オリジナルの JADE で確かめます。 */
 class RingTakeoverSuite extends RecoveryTools {
 
   private val replication =
@@ -61,7 +61,7 @@ class RingTakeoverSuite extends RecoveryTools {
       }
     }
 
-  // 予備を 2 つ順に起動して、先頭から順に止め、2 回とも引き継げることを確かめます
+  // バックアップを 2 つ順に起動して、先頭から順に止め、2 回とも引き継げることを確かめます
   private def takesOverTwice(port: Port, stopMain: () => Unit)(
       first: () => AutoCloseable,
       second: () => AutoCloseable
@@ -75,7 +75,7 @@ class RingTakeoverSuite extends RecoveryTools {
       val judge = Judge()
       withMember(port, judge)(member => {
         until(judge, "jade:hello", 20)(greet(member, judge))
-        // 途中で失敗しても予備が残らないように、1 つ目も Using で閉じます
+        // 途中で失敗してもバックアップが残らないように、1 つ目も Using で閉じます
         Using.resource(first())(one => {
           TimeUnit.SECONDS.sleep(5)
           Using.resource(second())(_ => {
@@ -139,31 +139,31 @@ class RingTakeoverSuite extends RecoveryTools {
     })
   }
 
-  test("Pekko のメインと JADE の予備 2 つで、2 回引き継ぐ") {
+  test("Pekko のメインと JADE のバックアップ 2 つで、2 回引き継ぐ") {
     withPekkoMain((port, stop) => {
       takesOverTwice(port, stop)(jadeBackup(port), jadeBackup(port))
     })
   }
 
-  test("Pekko のメインと Pekko の予備 2 つで、2 回引き継ぐ") {
+  test("Pekko のメインと Pekko のバックアップ 2 つで、2 回引き継ぐ") {
     withPekkoMain((port, stop) => {
       takesOverTwice(port, stop)(standbyOf(port), standbyOf(port))
     })
   }
 
-  test("JADE のメインと Pekko の予備 2 つで、2 回引き継ぐ") {
+  test("JADE のメインと Pekko のバックアップ 2 つで、2 回引き継ぐ") {
     withJadeMain((port, stop) => {
       takesOverTwice(port, stop)(standbyOf(port), standbyOf(port))
     })
   }
 
-  test("JADE の予備の後ろに Pekko の予備を置いて、2 回引き継ぐ") {
+  test("JADE のバックアップの後ろに Pekko のバックアップを置いて、2 回引き継ぐ") {
     withPekkoMain((port, stop) => {
       takesOverTwice(port, stop)(jadeBackup(port), standbyOf(port))
     })
   }
 
-  test("Pekko の予備の後ろに JADE の予備を置いて、2 回引き継ぐ") {
+  test("Pekko のバックアップの後ろに JADE のバックアップを置いて、2 回引き継ぐ") {
     withPekkoMain((port, stop) => {
       takesOverTwice(port, stop)(standbyOf(port), jadeBackup(port))
     })

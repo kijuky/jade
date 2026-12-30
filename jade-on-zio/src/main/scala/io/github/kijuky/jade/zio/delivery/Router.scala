@@ -28,9 +28,9 @@ private[zio] final class Router(
   def route(message: AclMessage): UIO[Unit] =
     deliver(message, message.receivers)
 
-  /** HTTP で外から届いたメッセージを、封筒の宛先のうち、このプラットフォームのものに配ります。
+  /** HTTP で外から届いたメッセージを、エンベロープの宛先のうち、このプラットフォームのものに配ります。
     *
-    * このプラットフォームのエージェントは MTP を通らないので、そう名乗る送り主は偽りです。配ると、その名前の持ち主の権限で AMS が操作します。
+    * このプラットフォームのエージェントは MTP を通らないので、そう名乗る送信者は偽りです。配ると、その名前の所有者の権限で AMS が操作します。
     */
   def receive(message: AclMessage, receivers: Seq[AgentId]): UIO[Unit] =
     message.sender
@@ -85,11 +85,11 @@ private[zio] final class Router(
       case _ => ZIO.some(s"no address: ${to.name}")
     }
 
-  /** `to` に届けられなかったことを、送り主に知らせます。 */
+  /** `to` に届けられなかったことを、送信者に通知します。 */
   def bounce(message: AclMessage, to: AgentId, reason: String): UIO[Unit] =
     fail(message, s"${to.name}: $reason")
 
-  // 送り主に、JADE と同じ形の FAILURE を返します。AMS が送ったものには返しません
+  // 送信者に、JADE と同じ形の FAILURE を返します。AMS が送ったものには返しません
   private def fail(message: AclMessage, reason: String): UIO[Unit] =
     ZIO.logWarning(s"could not deliver: $reason") *>
       DeliveryFailure.of(message, ams, reason).fold(ZIO.unit)(route)

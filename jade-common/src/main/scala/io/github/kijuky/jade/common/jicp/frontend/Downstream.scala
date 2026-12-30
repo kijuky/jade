@@ -11,7 +11,7 @@ import scodec.bits.ByteVector
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
-/** FrontEnd に命令を送る口です。接続が切れている間の命令は取っておき、つなぎ直されたら送ります。 */
+/** FrontEnd にコマンドを送るインターフェースです。接続が切れている間のコマンドは取っておき、再接続されたら送ります。 */
 private[jade] final class Downstream(first: Int) {
 
   private final case class State(
@@ -23,12 +23,12 @@ private[jade] final class Downstream(first: Int) {
   private val sent = AtomicInteger(first)
 
   /** @return
-    *   送った命令の番号。FrontEnd の返事にも同じ番号が付きます
+    *   送ったコマンドの番号。FrontEnd の返事にも同じ番号が付きます
     */
   def send(command: FrontCommand): SessionId = {
     synchronized {
       val number = SessionId(sent.getAndIncrement() % 16)
-      // セッションの番号は、FrontEnd が同じ命令の再送を見分けるのに使います
+      // セッションの番号は、FrontEnd が同じコマンドの再送を見分けるのに使います
       val packet =
         JicpPacket(
           PacketType.Command,
@@ -41,7 +41,7 @@ private[jade] final class Downstream(first: Int) {
       current.queue.fold(
         state.set(current.copy(pending = current.pending :+ packet))
       )(queue => {
-        // 入らなければ順番の番号が飛ぶので、接続を切って、FrontEnd に状態を知らせ直させます
+        // 入らなければ順番の番号が飛ぶので、接続を切って、FrontEnd に状態を通知し直させます
         if (!queue.offer(packet)) queue.complete()
       })
       number

@@ -25,9 +25,9 @@ import io.github.kijuky.jade.common.security.Policy
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** 参加したコンテナーが、ほかのコンテナーから受ける命令を処理します。
+/** 参加したコンテナーが、ほかのコンテナーから受けるコマンドを処理します。
   *
-  * @param report 状態が変わったことを、メインコンテナーに知らせます
+  * @param report 状態が変わったことを、メインコンテナーに通知します
   */
 private[jade] final class MemberCommands(
     policy: Option[Policy],

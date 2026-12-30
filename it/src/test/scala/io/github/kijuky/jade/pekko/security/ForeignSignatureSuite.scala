@@ -19,10 +19,10 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import scala.util.Using
 
-/** ほかのプラットフォームの送り主の署名を確かめます。 */
+/** ほかのプラットフォームの送信者の署名を確かめます。 */
 class ForeignSignatureSuite extends ProtectionTools {
 
-  // 知らせを受けたら `message` を送ります。鍵を登録してから送らせるためです
+  // 通知を受けたら `message` を送ります。鍵を登録してから送らせるためです
   private def onDemand(message: AclMessage): PekkoAgent =
     PekkoAgent(context => {
       Behaviors.receiveMessage[AclMessage](_ => {
@@ -79,7 +79,7 @@ class ForeignSignatureSuite extends ProtectionTools {
 
   test("ほかのプラットフォームの相手は、信頼する公開鍵を登録して確かめる") {
     between((_, _) => ())((near, far, from, got) => {
-      // JADE-S と同じく、鍵を登録していない送り主の署名は、付いている鍵で確かめて、確かめられていない印で届けます
+      // JADE-S と同じく、鍵を登録していない送信者の署名は、付いている鍵で確かめて、確かめられていない印で届けます
       trigger(near, "first", from)
       val first = next(got)
       assertEquals(Protection.signed(first), true)
@@ -88,7 +88,7 @@ class ForeignSignatureSuite extends ProtectionTools {
         Protection.signerKey(first),
         near.publicKey(LocalName("sender"))
       )
-      // 違う鍵を登録した送り主のものは、届きません
+      // 違う鍵を登録した送信者のものは、届きません
       far.trust(
         from,
         far.publicKey(LocalName("receiver")).getOrElse(fail("no key"))

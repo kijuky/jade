@@ -101,7 +101,7 @@ private[pekko] object SplitJoining {
     def subscribe(topic: AgentId, registered: Boolean): Future[Unit] =
       if (registered) context.register(topic) else context.deregister(topic)
 
-    // 止める知らせの代わりに、自分宛てに 1 通送ります
+    // 止める通知の代わりに、自分宛てに 1 通送ります
     def stop(): Unit = {
       stopping.set(true)
       context.send(AclMessage(Performative.Inform, Seq(context.id), "stop"))

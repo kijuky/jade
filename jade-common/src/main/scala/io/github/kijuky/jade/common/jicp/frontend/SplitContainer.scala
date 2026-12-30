@@ -28,7 +28,7 @@ private[jade] final class SplitContainer private (
 
   private val closing = AtomicBoolean()
   private val proxies = ProxyAgents(member, toFrontEnd, () => closing.get())
-  // 知らせ直しの間に届いた、まだ知らないエージェントの送信です
+  // 再通知の間に届いた、まだ知らないエージェントの送信です
   private val held = AtomicReference(Option.empty[Vector[(AclMessage, String)]])
 
   override def resynchronising(): Unit =
@@ -53,7 +53,7 @@ private[jade] final class SplitContainer private (
     val done = FrontCommand.ok(FrontValue.Null)
     (command.code, command.params) match {
       case (FrontCode.BornAgent, Seq(FrontValue.Text(name))) =>
-        // 知らせ直しは繰り返されるので、居るエージェントはそのままにします
+        // 再通知は繰り返されるので、居るエージェントはそのままにします
         val known = held.get().isDefined && proxies.contains(LocalName(name))
         (if (known) Future.unit else proxies.birth(LocalName(name))).map(_ => {
           FrontCommand.ok(FrontValue.Text(name))
@@ -111,7 +111,7 @@ private[jade] final class SplitContainer private (
         _.flatMap(_.subscribe(topic, registered))
       )
 
-  /** AMS の create-agent は、FrontEnd に起動させます。起動すると、FrontEnd が知らせてきます。 */
+  /** AMS の create-agent は、FrontEnd に起動させます。起動すると、FrontEnd が通知してきます。 */
   def create(
       name: LocalName,
       className: ClassName,

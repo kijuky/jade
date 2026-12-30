@@ -5,7 +5,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicReference
 
-/** モジュールの、送信と記録の量です。別々に数えます。 */
+/** モジュールの、送信とログの量です。別々に数えます。 */
 private[wasm] final class Meters(limits: Limits)(using clock: Clock) {
   val sent: Meter = Meter(limits)
   val logged: Meter = Meter(limits)
@@ -17,7 +17,7 @@ private[wasm] final class Meters(limits: Limits)(using clock: Clock) {
   }
 }
 
-/** 量を数え、上限を超えるものを断ります。 */
+/** 量を数え、上限を超えるものを拒否します。 */
 private[wasm] final class Meter(limits: Limits)(using clock: Clock) {
   private val used =
     AtomicReference(Meter.Used(Quota(0, 0), Quota(0, 0), clock.instant))

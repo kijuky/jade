@@ -27,7 +27,7 @@ import jade.lang.acl.StringACLCodec
 
 import scala.annotation.tailrec
 
-/** Sniffer と Introspector と同じように、エージェントの観測を AMS に依頼して、届いた出来事を judge に知らせます。
+/** Sniffer と Introspector と同じように、エージェントの観測を AMS に依頼して、届いたイベントを judge に通知します。
   *
   * 引数で、メインコンテナーに居る、観測する相手の名前を変えられます。
   */
@@ -74,7 +74,7 @@ class JadeSnifferAgent extends JadeRequests {
     name
   }
 
-  // 観測して、話しかけ、送受信の知らせを受けてから、やめます
+  // 観測して、話しかけ、送受信の通知を受けてから、やめます
   private def sniff(name: String): String = {
     val on = SniffOn()
     on.setSniffer(getAID)
@@ -107,7 +107,7 @@ class JadeSnifferAgent extends JadeRequests {
     s"debug=$done,$suspended,$resumed,$events"
   }
 
-  // JADE のコンテナーに居る相手は、そのコンテナーが知らせを始めます
+  // JADE のコンテナーに居る相手は、そのコンテナーが通知を始めます
   private def debugMember(name: String): String =
     s"member=${startDebug(name)}"
 
@@ -120,7 +120,7 @@ class JadeSnifferAgent extends JadeRequests {
     done
   }
 
-  // 目当ての出来事がそろうまで読みます。ほかの出来事は読み飛ばします
+  // 目当てのイベントがそろうまで読みます。ほかのイベントは読み飛ばします
   private def await(wanted: Set[String]): String = {
     @tailrec
     def read(left: Set[String]): Unit =
@@ -163,7 +163,7 @@ class JadeSnifferAgent extends JadeRequests {
       case other              => sys.error(s"not an event: $other")
     }
 
-  // 通信の出来事は、向きと、中身が読めたかどうかを添えます
+  // 通信のイベントは、向きと、中身が読めたかどうかを添えます
   private def describe(event: Event): String = {
     def carried(payload: String): String = {
       val read =

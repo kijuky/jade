@@ -17,7 +17,7 @@ import scala.annotation.tailrec
 import scala.jdk.CollectionConverters.*
 import scala.util.Using
 
-/** メインコンテナーが止まって起動し直しても、コンテナーが戻ることを、本物の JADE で確かめます。 */
+/** メインコンテナーが止まって起動し直しても、コンテナーが戻ることを、オリジナルの JADE で確かめます。 */
 class RecoverySuite extends RecoveryTools {
 
   private val recovery = "jade.core.faultRecovery.FaultRecoveryService"

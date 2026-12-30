@@ -24,7 +24,7 @@ private[wasm] object AclConversion {
     val made =
       StringACLCodec()
         .decode(AclCodec.encode(message).getBytes(charset), charset.name)
-    // JADE は封筒に指定が無いと US-ASCII で送るので、UTF-8 を指定します
+    // 2.0.0 までの JADE はエンベロープに指定が無いと US-ASCII で送るので、UTF-8 を指定します
     made.setDefaultEnvelope()
     made.getEnvelope.setPayloadEncoding(charset.name)
     made

@@ -27,7 +27,7 @@ class PlatformViewSuite extends munit.FunSuite {
       case ((view, _), event) => view.apply(event)
     })
 
-  // 知らせの出来事の名前だけを取り出します
+  // 通知のイベントの名前だけを取り出します
   private def names(news: Seq[Expression]): Seq[String] =
     news.map({
       case Expression.Group(
@@ -52,7 +52,7 @@ class PlatformViewSuite extends munit.FunSuite {
     assertEquals(view, empty)
   }
 
-  test("知らないエージェントの出来事は、知らせない") {
+  test("知らないエージェントのイベントは、通知しない") {
     val (view, news) = after(PlatformEvent.AgentDead(LocalName("nobody")))
     assertEquals(news, Nil)
     assertEquals(view, empty)

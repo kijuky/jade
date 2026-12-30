@@ -102,7 +102,7 @@ class FederationSuite extends munit.FunSuite {
         register(child, "b", echo("far@child"))
         val federation =
           AgentDescription(Some(childDf), Seq(Service("fipa-df")))
-        // 親と子がたがいに登録して、輪を作ります
+        // 親と子がたがいに登録して、循環を作ります
         register(parent, "c", federation)
         val back = parent.agentId(LocalName("df"))
         register(

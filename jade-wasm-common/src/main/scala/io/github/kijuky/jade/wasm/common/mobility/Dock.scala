@@ -15,7 +15,7 @@ import scodec.bits.ByteVector
 import java.time.Duration
 import java.time.Instant
 
-/** 受け入れ係です。許したエージェントを作り、後の会話は、作ったエージェントに任せます。
+/** 受け入れエージェントです。許したエージェントを作り、後の会話は、作ったエージェントに任せます。
   *
   * @param agreements 受け入れると答えて、状態が届くのを待っている会話です
   */
@@ -64,7 +64,7 @@ private[wasm] final case class Dock(
           )
       case Some(Handoff.Cancelled) =>
         Reaction(copy(agreements = pending.removed(conversation)), Nil)
-      // 転送係が、もう終わっていました
+      // 転送エージェントが、もう終わっていました
       case Some(_: Handoff.Failed) =>
         host.residents.take(conversation).foreach(_.guest.close())
         Reaction(this, Nil)
@@ -105,7 +105,7 @@ private[wasm] final case class Dock(
   ): Option[Seq[Permission]] =
     host.admission.permissions(sender, move.kind.hash)
 
-  /** 申告されたもののうち、使わせるものです。申告に無いものは、許していても渡しません。 */
+  /** 宣言されたもののうち、使わせるものです。宣言に無いものは、許していても渡しません。 */
   private def granted(
       sender: AgentId,
       move: Handoff.Move
@@ -150,7 +150,7 @@ private[wasm] final case class Dock(
       host.keep(code)
       val arrival = Arrival(conversation, sender, guest, first)
       known.fold(spawn(move, code, own, arrival))(_ => {
-        // 元の名前の転送係が残っているので、その名前に戻します
+        // 元の名前の転送エージェントが残っているので、その名前に戻します
         host.residents.offer(arrival)
         Effect.Send(Handoff.Returned.to(own, conversation))
       })
@@ -177,7 +177,7 @@ private[wasm] final case class Dock(
       own: AgentId,
       arrival: Arrival
   ): Effect = {
-    // 起動し終える前に、同じエージェントをもう 1 つ作らないように、先に名簿に載せます
+    // 起動し終える前に、同じエージェントをもう 1 つ作らないように、先にレジストリに載せます
     host.residents.arrived(move.identity, own.localName)
     val resident = Resident.waiting(host, own, code, move.identity, arrival)
     Effect.Spawn(

@@ -15,9 +15,9 @@ import zio.Promise
 import zio.UIO
 import zio.ZIO
 
-/** このコンテナーで起きた出来事を、監視の道具（RMA、Sniffer、Introspector）に知らせます。
+/** このコンテナーで起きたイベントを、監視ツール（RMA、Sniffer、Introspector）に通知します。
   *
-  * @param introspection AMS を購読した道具と、エージェントを見ている道具に知らせます
+  * @param introspection AMS を購読したツールと、エージェントを見ているツールに通知します
   * @param origins create-agent で作ったエージェントの、クラス名と引数です
   */
 private[zio] final class Observer(
@@ -46,14 +46,14 @@ private[zio] final class Observer(
       else PlatformEvent.AgentResumed(localName)
     )
 
-  /** メッセージの出来事です。道具への知らせそのものは、知らせません。 */
+  /** メッセージのイベントです。ツールへの通知そのものは、通知しません。 */
   def observed(event: PlatformEvent, message: AclMessage): UIO[Unit] =
     publish(event).when(message.ontology != Introspection.Ontology).unit
 }
 
 private[zio] object Observer {
 
-  /** 道具への知らせは、できあがる `routed` で、起きた順に送ります。 */
+  /** ツールへの通知は、できあがる `routed` で、起きた順に送ります。 */
   def make(
       name: PlatformName,
       host: Host,

@@ -68,7 +68,7 @@ private[zio] final class FrontEndSockets(replies: FrontEndReplies) {
         upward(reader, id, replies.ack)
     }
 
-  // 依頼に答えたあとも、同じ接続で FrontEnd の命令を受けます
+  // 依頼に答えたあとも、同じ接続で FrontEnd のコマンドを受けます
   private def upward(
       reader: PacketReader,
       id: MediatorId,
@@ -83,7 +83,7 @@ private[zio] final class FrontEndSockets(replies: FrontEndReplies) {
     reader.write(first) *> loop
   }
 
-  // 命令を送る側の接続です。応答は SYNCH のものだけを見ます。切れたら、つなぎ直されるのを待ちます
+  // コマンドを送る側の接続です。応答は SYNCH のものだけを見ます。切れたら、再接続されるのを待ちます
   private def downward(
       reader: PacketReader,
       socket: Socket,
@@ -105,7 +105,7 @@ private[zio] final class FrontEndSockets(replies: FrontEndReplies) {
 private[zio] object FrontEndSockets {
   private val Capacity = 1000
 
-  /** FrontEnd へ送る命令を溜めて、1 つのファイバーで順に書きます。 */
+  /** FrontEnd へ送るコマンドを溜めて、1 つのファイバーで順に書きます。 */
   private final class Pipe extends Downstream.Pipe {
     private val frames = ArrayBlockingQueue[Option[ByteVector]](Capacity + 1)
 

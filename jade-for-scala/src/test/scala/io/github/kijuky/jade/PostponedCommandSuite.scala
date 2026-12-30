@@ -68,11 +68,11 @@ class PostponedCommandSuite extends munit.FunSuite {
     assertEquals(flushed.next(), Some((2, "message-1")))
   }
 
-  test("送った後に切れたコマンドは、つながらずに断られたものより先に配り直す") {
+  test("送った後に切れたコマンドは、つながらずに拒否されたものより先に配り直す") {
     val flushed = Flushed()
     val sent = CountDownLatch(1)
     val refused = CountDownLatch(1)
-    // message-1 は、番号 2 で送り、message-2 が断られた後に切れたことにします
+    // message-1 は、番号 2 で送り、message-2 が拒否された後に切れたことにします
     val dispatcher: Dispatcher =
       (command, flush, oldSessionId) => {
         if (flush) flushed.put(oldSessionId, content(command))

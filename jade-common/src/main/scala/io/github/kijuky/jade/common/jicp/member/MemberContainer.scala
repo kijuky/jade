@@ -26,7 +26,7 @@ import io.github.kijuky.jade.common.security.crypto.Algorithms
 import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.Future
 
-/** 本物の JADE か、このライブラリのメインコンテナーに参加するコンテナーです。 */
+/** オリジナルの JADE か、このライブラリのメインコンテナーに参加するコンテナーです。 */
 private[jade] final class MemberContainer(
     val platformName: PlatformName,
     self: NodeRef,
@@ -46,7 +46,7 @@ private[jade] final class MemberContainer(
 
   /** 元のメインコンテナーが使えないと知らされました。
     *
-    * 同じアドレスの知らせは、起動し直したメインコンテナーからなので、参加し直します。 違うアドレスは、代わりのメインコンテナーです。
+    * 同じアドレスの通知は、起動し直したメインコンテナーからなので、参加し直します。 違うアドレスは、代わりのメインコンテナーです。
     */
   def managerDead(
       dead: TransportAddress,
@@ -169,7 +169,7 @@ private[jade] final class MemberContainer(
   override def send(message: AclMessage, receiver: AgentId): Unit =
     delivery.send(message, receiver)
 
-  // メインコンテナーの命令で閉じた後に、作った側がもう一度閉じても、外れるのは 1 回です
+  // メインコンテナーのコマンドで閉じた後に、作った側がもう一度閉じても、外れるのは 1 回です
   override def close(): Future[Unit] =
     closing
 

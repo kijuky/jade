@@ -10,11 +10,11 @@ import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
 
-/** AMS（白いページ）の名簿が、1 通の依頼にどう答えるかです。動いているエージェントを集めることと、状態を変えることは、実行環境ごとに書きます。
+/** AMS（ホワイトページ）のレジストリが、1 通の依頼にどう答えるかです。動いているエージェントを集めることと、状態を変えることは、実行環境ごとに書きます。
   *
-  * 名簿は、動いているエージェントに、依頼で変えた分を重ねたものです。
+  * レジストリは、動いているエージェントに、依頼で変えた分を重ねたものです。
   *
-  * @param mayDescribe 送り主が、名前の記述を変えてよいかです。引数は送り主、操作、名前です
+  * @param mayDescribe 送信者が、名前の記述を変えてよいかです。引数は送信者、操作、名前です
   */
 private[jade] final class AmsRegistry(
     platform: PlatformName,
@@ -33,7 +33,7 @@ private[jade] final class AmsRegistry(
   ): (AmsRegistry.Changes, AclMessage) =
     answer(changes, current(names, changes), message)
 
-  /** 断ったときの返事です。 */
+  /** 拒否したときの返事です。 */
   def unauthorised(message: AclMessage): AclMessage = {
     val action = ManagementContent.read(message.content).map(_.action)
     action.fold(
@@ -142,6 +142,6 @@ private[jade] final class AmsRegistry(
 
 private[jade] object AmsRegistry {
 
-  /** 依頼で変えた分です。None は、名簿から外したことを表します。 */
+  /** 依頼で変えた分です。None は、レジストリから外したことを表します。 */
   type Changes = Map[String, Option[AmsDescription]]
 }

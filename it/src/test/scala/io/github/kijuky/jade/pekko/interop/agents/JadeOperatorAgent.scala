@@ -27,7 +27,7 @@ import java.lang.Long as JLong
 import java.net.ServerSocket
 import scala.util.Using
 
-/** JADE の管理の操作を、Pekko の AMS に依頼して、結果を judge に知らせます。最後にプラットフォームを終了させます。 */
+/** JADE の管理の操作を、Pekko の AMS に依頼して、結果を judge に通知します。最後にプラットフォームを終了させます。 */
 class JadeOperatorAgent extends JadeRequests {
 
   override def setup(): Unit = {

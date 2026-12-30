@@ -11,7 +11,7 @@ import java.time.Clock
 import scala.concurrent.duration.*
 import scala.util.Using
 
-/** モジュールとホストの約束と、制限です。 */
+/** モジュールとホストの間のプロトコルと、制限です。 */
 class GuestSuite extends munit.FunSuite {
   private given Clock = Clock.systemUTC()
 
@@ -50,7 +50,7 @@ class GuestSuite extends munit.FunSuite {
     assertEquals(contents(guest.receive(request("add"))), Seq("count 42"))
   }
 
-  test("取り出した状態から、別の実体で続きを動かせる") {
+  test("取り出した状態から、別のインスタンスで続きを動かせる") {
     val before = started("7")
     before.receive(request("add"))
     val data = before.save().fold(fail(_), identity)
@@ -89,7 +89,7 @@ class GuestSuite extends munit.FunSuite {
     assertEquals(said("WASM-mobility-1"), Seq("forbidden 0"))
   }
 
-  test("合わない状態は、断る") {
+  test("合わない状態は、拒否する") {
     val guest = load(limits).fold(fail(_), identity)
     assert(guest.resume(ByteVector(1, 2, 3)).isLeft)
   }
@@ -112,11 +112,11 @@ class GuestSuite extends munit.FunSuite {
 
   test("メモリは、上限までしか増えない") {
     assertEquals(contents(started("").receive(request("eat"))), Seq("pages 8"))
-    // 起動に要る大きさが上限を超えるモジュールは、読み込みません
+    // 起動に要る大きさが上限を超えるモジュールは、ロードしません
     assert(load(limits.copy(memoryPages = 1)).isLeft)
   }
 
-  test("PROTOCOL.md で使ってよいと決めた機能を、すべて動かせる") {
+  test("プロトコルで使ってよいと決めた機能を、すべて動かせる") {
     val code =
       Using.resource(getClass.getResourceAsStream("/features.wasm"))(stream => {
         ByteVector.view(stream.readAllBytes())
@@ -125,7 +125,7 @@ class GuestSuite extends munit.FunSuite {
     assertEquals(features.call("f", Seq(41)), 0)
   }
 
-  test("モジュールでないバイト列は、読み込まない") {
+  test("モジュールでないバイト列は、ロードしない") {
     val broken = Guest.load(EndiveRuntime, ByteVector(1, 2, 3), reach, limits)
     assert(broken.isLeft)
     // 公開するものの無い、空のモジュールです

@@ -5,7 +5,7 @@ import io.github.kijuky.jade.common.model.LocalName
 
 import scala.collection.concurrent.TrieMap
 
-/** エージェントの公開鍵を預かり、持ち主を保証するために署名します。メインコンテナーが持ちます。 */
+/** エージェントの公開鍵を預かり、所有者を保証するために署名します。メインコンテナーが持ちます。 */
 private[jade] final class KeyAuthority(algorithms: Algorithms) {
   private val cryptography = Cryptography(algorithms)
   private val keys = cryptography.keyPair()

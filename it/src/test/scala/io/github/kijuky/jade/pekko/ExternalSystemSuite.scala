@@ -58,7 +58,7 @@ class ExternalSystemSuite extends munit.FunSuite {
       eventually(tries - 1)(done)
     })
 
-  // 待ち受けが無ければ、接続は断られます
+  // 待ち受けが無ければ、接続は拒否されます
   private def free(port: Int): Boolean =
     Try(Socket("127.0.0.1", port).close()).isFailure
 
@@ -152,7 +152,7 @@ class ExternalSystemSuite extends munit.FunSuite {
     assert(second.isFailure)
     assert(!system.whenTerminated.isCompleted)
 
-    // メインは、コンテナーの受け口を開けた後で失敗します。開けた受け口は残しません
+    // メインは、コンテナーのエンドポイントを開いた後で失敗します。開いたエンドポイントは残しません
     val containers = ContainerTools.freePort
     val main =
       Try(
@@ -174,7 +174,7 @@ class ExternalSystemSuite extends munit.FunSuite {
     assert(eventually(50)(() => !leftovers(system)), "actors remain")
   })
 
-  host.test("予備のメインと FrontEnd の受け口も、ActorSystem を止めない")(system => {
+  host.test("バックアップのメインと FrontEnd のエンドポイントも、ActorSystem を止めない")(system => {
     val main =
       ContainerTools.await(
         PekkoPlatform.main(PlatformName("net"), port = Port.Any)
@@ -189,7 +189,7 @@ class ExternalSystemSuite extends munit.FunSuite {
 
     standby.close()
     frontEnds.close()
-    // 閉じた予備は見張りをやめていて、引き継ぎません
+    // 閉じたバックアップは監視をやめていて、引き継ぎません
     TimeUnit.SECONDS.sleep(8)
     assert(!standby.takenOver.isCompleted)
     main.close()
@@ -198,7 +198,7 @@ class ExternalSystemSuite extends munit.FunSuite {
     assert(!system.whenTerminated.isCompleted)
   })
 
-  host.test("ActorSystem が終了した後でも、FrontEnd の受け口を閉じられる")(system => {
+  host.test("ActorSystem が終了した後でも、FrontEnd のエンドポイントを閉じられる")(system => {
     Using.resource(
       ContainerTools.await(
         PekkoPlatform.main(PlatformName("net"), port = Port.Any)

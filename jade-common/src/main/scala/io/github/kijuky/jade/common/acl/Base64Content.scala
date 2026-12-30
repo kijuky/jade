@@ -9,7 +9,7 @@ import scodec.bits.ByteVector
 import java.util.Base64
 import scala.util.Try
 
-/** 文字列表現では、バイト列の内容を Base64 にして、利用者定義の項目でそれと示します。JADE と同じ形です。 */
+/** 文字列表現では、バイト列の内容を Base64 にして、ユーザー定義の項目でそれと示します。JADE と同じ形です。 */
 private[jade] object Base64Content {
   private val Key = "JADE-Encoding"
   private val Value = "Base64"

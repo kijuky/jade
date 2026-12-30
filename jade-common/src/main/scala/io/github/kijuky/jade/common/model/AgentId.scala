@@ -4,8 +4,8 @@ package io.github.kijuky.jade.common.model
   *
   * @param name `エージェント@プラットフォーム` の形の名前
   * @param addresses このエージェントに届けるための MTP のアドレス
-  * @param resolvers このエージェントの居場所を尋ねる相手
-  * @param userSlots 利用者定義の項目。名前に `X-` は付けません
+  * @param resolvers このエージェントのロケーションを尋ねる相手
+  * @param userSlots ユーザー定義の項目。名前に `X-` は付けません
   */
 final case class AgentId(
     name: String,

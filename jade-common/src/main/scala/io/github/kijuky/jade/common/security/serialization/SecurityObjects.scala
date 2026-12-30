@@ -9,7 +9,7 @@ import scala.util.Try
 
 /** JADE-S の `SecurityData` です。署名では `data` が署名、暗号化では包んだ鍵です。
   *
-  * @param principal 署名では送り主、暗号化では受け取る相手の名前です
+  * @param principal 署名では送信者、暗号化では受け取る相手の名前です
   * @param publicKey その公開鍵を X.509 の形にしたものです
   */
 private[jade] final case class SecurityData(
@@ -20,7 +20,7 @@ private[jade] final case class SecurityData(
     publicKey: Array[Byte]
 )
 
-/** 封筒の `X-security` に入る、JADE-S の `SecurityObject[]` です。 */
+/** エンベロープの `X-security` に入る、JADE-S の `SecurityObject[]` です。 */
 private[jade] final case class SecurityObjects(
     signature: Option[SecurityData],
     encryption: Option[SecurityData],
@@ -29,7 +29,7 @@ private[jade] final case class SecurityObjects(
 
 private[jade] object SecurityObjects {
 
-  /** 封筒の利用者定義の項目の名前です。 */
+  /** エンベロープのユーザー定義の項目の名前です。 */
   val Name = "X-security"
 
   // 保護の区分です。番号は JADE-S の `SecurityObject` の種類です
@@ -81,11 +81,11 @@ private[jade] object SecurityObjects {
     )
   }
 
-  /** JADE-S の利用者の principal を、直列化した形にします。 */
+  /** JADE-S のユーザーの principal を、シリアライズした形にします。 */
   def principal(user: UserName): Array[Byte] =
     Serialized.write(principalOf(user, Serialized.Null))
 
-  /** 持ち主の証明（`OwnershipCertificate`）を、直列化した形にします。JADE-S は、持ち主だけを使います。 */
+  /** 所有者の証明（`OwnershipCertificate`）を、シリアライズした形にします。JADE-S は、所有者だけを使います。 */
   def ownership(owned: String, owner: UserName): Array[Byte] = {
     def none(signature: String, field: String) =
       (signature, field, Serialized.Null)
@@ -123,7 +123,7 @@ private[jade] object SecurityObjects {
     Serialized.write(certificate)
   }
 
-  /** 直列化した principal の名前です。 */
+  /** シリアライズした principal の名前です。 */
   def principalName(data: Array[Byte]): Option[String] =
     Try(Serialized.read(data).field("name").text).toOption.filter(_.nonEmpty)
 
@@ -179,7 +179,7 @@ private[jade] object SecurityObjects {
           )
         )
       )
-    // `encoded` は、SecurityData をもう一度直列化したバイト列です
+    // `encoded` は、SecurityData をもう一度シリアライズしたバイト列です
     Serialized.Instance(
       ClassName(ObjectClass),
       -5617088937906907460L,
@@ -191,7 +191,7 @@ private[jade] object SecurityObjects {
           "encoded",
           Serialized.Bytes(Serialized.write(inner))
         ),
-        // 中身の符号化の名前です。JADE-S はこの名前で、読み方を選びます
+        // 中身のエンコーディングの名前です。JADE-S はこの名前で、読み方を選びます
         (TextType, "format", Serialized.Text("JADE"))
       )
     )

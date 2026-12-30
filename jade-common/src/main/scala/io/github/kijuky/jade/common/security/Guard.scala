@@ -15,7 +15,7 @@ import io.github.kijuky.jade.common.security.Realm
 
 import scala.collection.concurrent.TrieMap
 
-/** メインコンテナーが持つ、コンテナーとエージェントの持ち主の名簿と、全体の方針です。
+/** メインコンテナーが持つ、コンテナーとエージェントの所有者のレジストリと、全体の方針です。
   *
   * @param platform プラットフォームの名前
   */
@@ -42,7 +42,7 @@ private[jade] final class Guard(platform: PlatformName, realm: Realm) {
     )
   }
 
-  /** 参加してよいコンテナーなら、その持ち主を返します。 */
+  /** 参加してよいコンテナーなら、その所有者を返します。 */
   def admit(credentials: Option[Credentials]): Option[UserName] =
     credentials
       .filter(realm.authenticator.authenticate)
@@ -62,13 +62,13 @@ private[jade] final class Guard(platform: PlatformName, realm: Realm) {
   def containerOwner(container: ContainerName): Option[UserName] =
     containers.get(container)
 
-  /** AMS への依頼で起動するエージェントは、依頼した利用者のものです。持ち主がいる名前は、書き換えません。 */
+  /** AMS への依頼で起動するエージェントは、依頼したユーザーのものです。所有者がいる名前は、書き換えません。 */
   def claim(localName: LocalName, user: UserName): Unit = {
     agents.putIfAbsent(AgentName.key(localName), user)
     ()
   }
 
-  /** 起動したエージェントが、起動と AMS への登録をしてよいかを確かめて、持ち主を覚えます。 */
+  /** 起動したエージェントが、起動と AMS への登録をしてよいかを確かめて、所有者を覚えます。 */
   def born(localName: LocalName, container: ContainerName): Boolean = {
     val key = AgentName.key(localName)
     val claimed = agents.get(key)
@@ -103,7 +103,7 @@ private[jade] final class Guard(platform: PlatformName, realm: Realm) {
   def ownerOf(localName: LocalName): Option[UserName] =
     agents.get(AgentName.key(localName))
 
-  /** 依頼を送った利用者です。ほかのプラットフォームからの依頼は、分かりません。 */
+  /** 依頼を送ったユーザーです。ほかのプラットフォームからの依頼は、分かりません。 */
   def requester(sender: Option[AgentId]): Option[UserName] =
     sender
       .filter(_.claims(platform))

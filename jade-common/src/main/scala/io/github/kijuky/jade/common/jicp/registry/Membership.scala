@@ -24,9 +24,9 @@ import io.github.kijuky.jade.common.security.Guard
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** コンテナーの参加と離脱、サービスの居場所の問い合わせを受けます。
+/** コンテナーの参加と離脱、サービスのロケーションの問い合わせを受けます。
   *
-  * @param tell 1 つのコンテナーに、トピックの登録を知らせます
+  * @param tell 1 つのコンテナーに、トピックの登録を通知します
   */
 private[jade] final class Membership(
     platformName: PlatformName,
@@ -102,7 +102,7 @@ private[jade] final class Membership(
 
   private def join(node: NodeRef, services: Option[Value]): Future[Command] = {
     val replica = provides(services, NodeService.MainReplication)
-    // 予備のメインコンテナーは同じ名前を名乗るので、番号を付けます
+    // バックアップのメインコンテナーは同じ名前を名乗るので、番号を付けます
     val wanted =
       if (replica)
         node.copy(name =
@@ -141,7 +141,7 @@ private[jade] final class Membership(
       case _ => false
     })
 
-  // 参加したコンテナーに、ここまでの登録を知らせます
+  // 参加したコンテナーに、ここまでの登録を通知します
   private def welcome(node: NodeRef): Future[Unit] = {
     registry.update(found => found.copy(topical = found.topical + node.name))
     Future

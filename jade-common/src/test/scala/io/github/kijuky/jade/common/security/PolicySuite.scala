@@ -40,7 +40,7 @@ class PolicySuite extends munit.FunSuite {
       Some(UserName(owner))
     )
 
-  test("利用者に許した操作だけができる") {
+  test("ユーザーに許した操作だけができる") {
     assert(
       policy.allows(Some("alice"), Accesses.platform(PermissionAction("kill")))
     )
@@ -74,7 +74,7 @@ class PolicySuite extends munit.FunSuite {
     assert(Policy.parse("grant principal {").isLeft)
   }
 
-  test("利用者名とパスワードを、ファイルと Cmdline の書き方で確かめる") {
+  test("ユーザー名とパスワードを、ファイルと Cmdline の書き方で確かめる") {
     val file = Files.createTempFile("passwords", ".txt")
     Files.writeString(file, "alice secret\nbob word\n")
     val authenticator = Authenticator.passwordFile(file)

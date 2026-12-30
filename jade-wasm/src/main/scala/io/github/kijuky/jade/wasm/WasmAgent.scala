@@ -13,6 +13,6 @@ class WasmAgent(host: WasmHost, code: AgentCode)
       host.agent(agent.id, code, arguments)
     })
 
-/** 移動してくるエージェントの受け入れ係です。`host` の `admission` が許すものだけを、このコンテナーで起動します。 */
+/** 移動してくるエージェントを受け入れる、受け入れエージェントです。`host` の `admission` が許すものだけを、このコンテナーで起動します。 */
 class WasmDock(host: WasmHost)
     extends AutomatonAgent(agent => Right(host.dock(agent.id, agent.idOf)))

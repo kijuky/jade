@@ -9,7 +9,7 @@ import io.github.kijuky.jade.common.model.AgentName
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 
-/** メインコンテナーが持つ、コンテナーとエージェントの居場所の一覧です。
+/** メインコンテナーが持つ、コンテナーとエージェントのロケーションの一覧です。
   *
   * @param containers コンテナーの名前から、そのノードを引きます
   * @param locations エージェントのローカル名から、居るコンテナーの名前を引きます
@@ -75,7 +75,7 @@ private[jade] final case class Registry(
       routes = routes.filterNot({ case (_, container) => container == name })
     )
 
-  /** エージェントの居場所を足します。名前は全体で一意なので、同じ名前があれば `None` です。 */
+  /** エージェントのロケーションを足します。名前は全体で一意なので、同じ名前があれば `None` です。 */
   def claim(agent: LocalName, container: ContainerName): Option[Registry] = {
     val key = AgentName.key(agent)
     Option.unless(locations.contains(key))(
@@ -103,7 +103,7 @@ private[jade] final case class Registry(
   def location(agent: LocalName): Option[ContainerName] =
     locations.get(AgentName.key(agent)).map(_.container)
 
-  /** 居場所の分かっている、すべてのエージェントのローカル名です。 */
+  /** ロケーションの分かっている、すべてのエージェントのローカル名です。 */
   def agentNames: Seq[LocalName] =
     locations.values.map(_.agent).toSeq
 

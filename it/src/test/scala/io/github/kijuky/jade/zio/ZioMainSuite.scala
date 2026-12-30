@@ -19,7 +19,7 @@ import zio.ZIO
 
 import scala.concurrent.duration.*
 
-/** ZIO のメインコンテナーに、本物の JADE、ZIO、Pekko のコンテナーが参加して、尋ねて答えます。 */
+/** ZIO のメインコンテナーに、オリジナルの JADE、ZIO、Pekko のコンテナーが参加して、尋ねて答えます。 */
 class ZioMainSuite extends munit.FunSuite {
   override val munitTimeout: FiniteDuration = 90.seconds
   private val any = Endpoint.loopback(Port.Any)
@@ -30,7 +30,7 @@ class ZioMainSuite extends munit.FunSuite {
   private def leader(main: ZioPlatform): Endpoint =
     Endpoint.loopback(main.containerPort.getOrElse(Port.Any))
   // 同じ JVM の JADE は前のテストの状態が残るので、参加する JADE は別の JVM で起動します
-  test("本物の JADE のコンテナーが参加して、両方向で尋ねて答える") {
+  test("オリジナルの JADE のコンテナーが参加して、両方向で尋ねて答える") {
     val reporter = classOf[JadeReporterAgent].getName
     val replies =
       ZioTesting.run(Duration.fromSeconds(80))(for {

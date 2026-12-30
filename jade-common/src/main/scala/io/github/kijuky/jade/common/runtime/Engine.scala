@@ -12,6 +12,6 @@ private[jade] trait Engine {
   /** `delay` の後に、`task` を始めます。 */
   def after[A](delay: FiniteDuration)(task: => Future[A]): Future[A]
 
-  /** 処理を止めない問題を記録します。 */
+  /** 処理を止めない問題をログに出力します。 */
   def warn(message: String): Unit
 }

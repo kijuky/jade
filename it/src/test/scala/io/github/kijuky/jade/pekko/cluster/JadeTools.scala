@@ -22,7 +22,7 @@ import scala.concurrent.Await
 import scala.concurrent.Promise
 import scala.concurrent.duration.*
 
-/** 本物の JADE を同じ JVM で動かすテストの道具です。 */
+/** オリジナルの JADE を同じ JVM で動かすテストのユーティリティです。 */
 private[jade] object JadeTools {
 
   def jadeEcho: ScalaAgent =
@@ -49,7 +49,7 @@ private[jade] object JadeTools {
     profile
   }
 
-  /** jade-echo の居る、本物の JADE のメインコンテナーを、JICP で `mainPort` に待ち受けて、同じ JVM で起動します。 */
+  /** jade-echo の居る、オリジナルの JADE のメインコンテナーを、JICP で `mainPort` に待ち受けて、同じ JVM で起動します。 */
   def echoMain(mainPort: Port): AgentContainer = {
     // JADE は起動と終了をログに出すので、テストの間は止めます
     Logger.getLogger("").setLevel(Level.OFF)
@@ -58,7 +58,7 @@ private[jade] object JadeTools {
     main
   }
 
-  /** HTTP の MTP を `address` で待ち受ける、本物の JADE のメインコンテナーを、同じ JVM で起動します。 */
+  /** HTTP の MTP を `address` で待ち受ける、オリジナルの JADE のメインコンテナーを、同じ JVM で起動します。 */
   def httpMain(platform: String, address: String): AgentContainer = {
     val settings = profile(true, ContainerTools.freePort)
     settings.setParameter(Profile.PLATFORM_ID, platform)
@@ -89,7 +89,7 @@ private[jade] object JadeTools {
       awaitClosed(tries - 1)
     }
 
-  /** 封筒で UTF-8 を指定します。指定が無いと、US-ASCII で書けないときだけ UTF-8 で送ります。 */
+  /** エンベロープで UTF-8 を指定します。指定が無いと、US-ASCII で書けないときだけ UTF-8 で送ります。 */
   def utf8(message: ACLMessage): ACLMessage = {
     message.setDefaultEnvelope()
     message.getEnvelope.setPayloadEncoding(StandardCharsets.UTF_8.name)

@@ -29,7 +29,7 @@ import java.util.logging.Logger
 import scala.concurrent.Promise as FuturePromise
 import scala.concurrent.duration.*
 
-/** ZIO のプラットフォームが、HTTP の MTP で、ほかの ZIO、Pekko、本物の JADE と往復します。 */
+/** ZIO のプラットフォームが、HTTP の MTP で、ほかの ZIO、Pekko、オリジナルの JADE と往復します。 */
 class ZioInteropSuite extends munit.FunSuite {
   private val within = Duration.fromSeconds(10)
   private val anyPort = Endpoint.loopback(Port.Any)

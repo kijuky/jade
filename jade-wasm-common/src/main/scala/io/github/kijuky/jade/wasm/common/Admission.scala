@@ -10,7 +10,7 @@ final class Admission private (
     allowed: Map[(String, CodeHash), Seq[Permission]]
 ) {
 
-  /** `platform` から来る、`code` のモジュールを受け入れます。使わせるのは、申告のうち `permissions` にあるものだけです。 */
+  /** `platform` から来る、`code` のモジュールを受け入れます。使わせるのは、宣言のうち `permissions` にあるものだけです。 */
   def allow(
       platform: PlatformName,
       code: CodeHash,
@@ -32,7 +32,7 @@ final class Admission private (
 
 object Admission {
 
-  /** すべて断ります。ここに `allow` で足していきます。 */
+  /** すべて拒否します。ここに `allow` で足していきます。 */
   val none: Admission = new Admission(Map.empty)
 
   private def key(platform: PlatformName): String =

@@ -14,7 +14,7 @@ import scodec.bits.ByteVector
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** メインコンテナーが受ける、権限と鍵の命令です。 */
+/** メインコンテナーが受ける、権限と鍵のコマンドです。 */
 private[jade] final class SecurityRequests(
     guard: Option[Guard],
     authority: Authority
@@ -36,7 +36,7 @@ private[jade] final class SecurityRequests(
         )
       case SecurityRequest.PublicKey(localName) =>
         answer(bytes(authority.keyOf(localName)))
-      // 参加したコンテナーが受ける命令です
+      // 参加したコンテナーが受けるコマンドです
       case SecurityRequest.CheckAccess(_) => None
     }
 
@@ -46,7 +46,7 @@ private[jade] final class SecurityRequests(
   private def bytes(found: Option[Array[Byte]]): Value =
     found.fold(Value.Null)(data => Value.Bytes(ByteVector(data)))
 
-  // 起動の前には持ち主も指定するので、名簿にまだ無ければ、指定されたものを返します。こちらの権限の判定は、名簿だけを使います
+  // 起動の前には所有者も指定するので、レジストリにまだ無ければ、指定されたものを返します。こちらの権限の判定は、レジストリだけを使います
   private def ownership(
       agent: Option[String],
       requested: Option[String]

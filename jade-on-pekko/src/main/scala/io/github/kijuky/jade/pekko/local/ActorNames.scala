@@ -7,7 +7,7 @@ import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
-/** エージェントの名前と、actor の名前を変換します。actor の名前に使えない文字は、URL の符号化で置き換えます。 */
+/** エージェントの名前と、actor の名前を変換します。actor の名前に使えない文字は、URL エンコードで置き換えます。 */
 private[pekko] object ActorNames {
 
   def of(localName: LocalName): String =

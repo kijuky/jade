@@ -85,7 +85,7 @@ private[pekko] final class LocalDirectory(
     ()
   }
 
-  // 監視の道具の通信は観測しません。観測の知らせを観測すると、終わらなくなります
+  // 監視ツールの通信は観測しません。観測の通知を観測すると、終わらなくなります
   private def observed(event: => PlatformEvent, message: AclMessage): Unit = {
     if (message.ontology != Introspection.Ontology) publish(event)
   }
@@ -111,7 +111,7 @@ private[pekko] final class LocalDirectory(
         .open(keyring.get(), message, receiver)
         .fold(
           problem => {
-            // 失敗の理由で暗号文を探れないように、送り主には同じ文面を返します
+            // 失敗の理由で暗号文を探れないように、送信者には同じ文面を返します
             warn(s"cannot open a message to ${receiver.name}: $problem")
             undeliverable(message, receiver, "cannot open the message")
             true

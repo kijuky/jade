@@ -74,7 +74,7 @@ private[jade] object LeapAcl {
   private val TextBits = Seq(0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01)
   private val ReplyBy = 0x80
 
-  // JADE は利用者定義の項目の数を 6 ビットで書くので、これより多くは送れません
+  // JADE はユーザー定義の項目の数を 6 ビットで書くので、これより多くは送れません
   private val MaxProperties = 0x3f
 
   private val property: Codec[(String, String)] = Wire.utf :: Wire.utf

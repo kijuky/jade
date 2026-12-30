@@ -28,7 +28,7 @@ import scala.concurrent.duration.*
 import scala.concurrent.duration.Duration
 import scala.util.Using
 
-/** 本物の JADE の IIOP の MTP と、IIOP でメッセージを往復させます。 */
+/** オリジナルの JADE の IIOP の MTP と、IIOP でメッセージを往復させます。 */
 class IiopSuite extends JadeOutput {
 
   override val munitTimeout: Duration = 90.seconds

@@ -22,7 +22,7 @@ class JadeSecuritySuite extends munit.FunSuite {
   private def bytes(lines: Seq[String]): Array[Byte] =
     Base64.getDecoder.decode(lines.mkString)
 
-  // 封筒の X-security の値です
+  // エンベロープの X-security の値です
   private val security =
     bytes(
       Seq(
@@ -89,7 +89,7 @@ class JadeSecuritySuite extends munit.FunSuite {
       keys.opening.open(received(payload), receiver).fold(sys.error, identity)
     assertEquals(first.content, "signed by JADE-S")
     assertEquals(Protection.signed(first), true)
-    // 鍵を登録するまでは、持ち主を確かめられません
+    // 鍵を登録するまでは、所有者を確かめられません
     assertEquals(Protection.signer(first), None)
     keys.trust(from, Protection.signerKey(first).getOrElse(fail("not signed")))
     val second = keys.opening.open(received(payload), receiver)
@@ -105,15 +105,15 @@ class JadeSecuritySuite extends munit.FunSuite {
     assert(ring.opening.open(received(changed.getBytes), receiver).isLeft)
   }
 
-  test("違う鍵を登録した送り主のものは、開けない") {
+  test("違う鍵を登録した送信者のものは、開けない") {
     val keys = ring
     val other = Cryptography(Algorithms.jadeS).keyPair().getPublic
     keys.trust(from, other)
     assert(keys.opening.open(received(payload), receiver).isLeft)
   }
 
-  // この形は、本物の JADE-S のコンテナーが読めることを手元で確かめたものです
-  test("持ち主の証明の形を変えない") {
+  // この形は、オリジナルの JADE-S のコンテナーが読めることを手元で確かめたものです
+  test("所有者の証明の形を変えない") {
     val digest =
       MessageDigest
         .getInstance("SHA-256")

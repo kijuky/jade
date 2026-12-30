@@ -48,7 +48,7 @@ private[jade] object AgentIdentifier {
             case Some(Expression.Group(_ +: ids)) => ids.flatMap(read)
             case _                                => Nil
           }
-        // 利用者定義の項目の名前は、大文字と小文字を区別します
+        // ユーザー定義の項目の名前は、大文字と小文字を区別します
         val user =
           Expression
             .pairs(items)

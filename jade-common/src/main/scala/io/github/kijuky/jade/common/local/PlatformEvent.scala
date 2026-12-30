@@ -6,7 +6,7 @@ import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.TransportAddress
 
-/** プラットフォームで起きた出来事です。AMS を購読している監視の道具に知らせます。 */
+/** プラットフォームで起きたイベントです。AMS を購読している監視ツールに通知します。 */
 private[jade] enum PlatformEvent {
   case ContainerAdded(name: ContainerName)
   case ContainerRemoved(name: ContainerName)

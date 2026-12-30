@@ -17,7 +17,7 @@ import scala.concurrent.Future
 import scala.concurrent.Promise
 import scala.jdk.CollectionConverters.*
 
-/** 1 つのプラットフォームが `ActorSystem` の上で使うものです。閉じると、まとめて片付けます。
+/** 1 つのプラットフォームが `ActorSystem` の上で使うものです。閉じると、まとめてクリーンアップします。
   *
   * stream は [[materializer]] で、actor は [[spawn]] で起動してください。外から渡された `ActorSystem` は
   * 止めないので、そうでないと閉じた後に残ります。

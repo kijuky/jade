@@ -102,7 +102,7 @@ class SendingSuite extends munit.FunSuite {
     )
   }
 
-  test("封筒を書き換える文字のある名前やアドレスには、送れない") {
+  test("エンベロープを書き換える文字のある名前やアドレスには、送れない") {
     val injected = "x@far</name><name>ams@far"
     assertEquals(said(Permission.sendToAnyone)(to(injected)), Nil)
     assertEquals(
@@ -118,7 +118,7 @@ class SendingSuite extends munit.FunSuite {
     given Clock = Clock.systemUTC()
     val guest = started(Permission.sendToAnyone)
     assertEquals(told(guest, "flood").sent.size, Limits.standard.perCall.count)
-    // 断られたことは、モジュールに伝わります
+    // 拒否されたことは、モジュールに伝わります
     assertEquals(told(guest, "add").sent.map(_.content), Seq("count 4"))
   }
 
@@ -143,7 +143,7 @@ class SendingSuite extends munit.FunSuite {
     assertEquals(said(Permission.sendToAnyone)(large), Nil)
   }
 
-  test("記録に残せる数にも、上限がある") {
+  test("ログに出力できる数にも、上限がある") {
     given Clock = Clock.systemUTC()
     val step =
       told(started(Permission.sendToAnyone, Permission.log), "chatter")

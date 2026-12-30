@@ -15,7 +15,7 @@ import zio.ZIO
 
 import java.util.concurrent.TimeoutException
 
-/** ZIO の効果を、テストの中で動かす道具です。 */
+/** ZIO の効果を、テストの中で動かすユーティリティです。 */
 private[jade] object ZioTesting {
 
   /** `effect` を動かし、結果を返します。30 秒で終わらなければ失敗します。`Scope` は、終わると閉じます。 */

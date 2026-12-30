@@ -11,7 +11,7 @@ import scodec.codecs
 
 import java.nio.charset.StandardCharsets
 
-/** メッセージに付く封筒の形です。 */
+/** メッセージに付くエンベロープの形です。 */
 private[jade] object EnvelopeCodecs {
 
   private val optionalTime: Codec[Option[Long]] =

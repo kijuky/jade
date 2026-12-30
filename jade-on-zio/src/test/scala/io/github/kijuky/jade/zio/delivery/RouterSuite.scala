@@ -16,7 +16,7 @@ class RouterSuite extends munit.FunSuite {
   private val down = TransportAddress("http://down/acc")
   private val up = TransportAddress("http://up/acc")
 
-  // このプラットフォームに居るのは送り主だけです。`up` だけが 200 を返します
+  // このプラットフォームに居るのは送信者だけです。`up` だけが 200 を返します
   private def withRouter[A](send: Router => UIO[Unit])(
       check: (Queue[AclMessage], Queue[TransportAddress]) => UIO[A]
   ): A =
@@ -63,7 +63,7 @@ class RouterSuite extends munit.FunSuite {
   private def failure(message: AclMessage) =
     (message.performative, message.sender.map(_.name))
 
-  test("どの URL にも届かなければ、送り主に AMS の FAILURE を返す") {
+  test("どの URL にも届かなければ、送信者に AMS の FAILURE を返す") {
     val got =
       route(AgentId("far@other", Seq(down, down)))((local, posted) => {
         local.take.zip(posted.takeAll.map(_.toList))
@@ -74,7 +74,7 @@ class RouterSuite extends munit.FunSuite {
     )
   }
 
-  test("届かない URL の次を試し、届けば知らせない") {
+  test("届かない URL の次を試し、届けば通知しない") {
     val got =
       route(AgentId("far@other", Seq(down, up)))((local, posted) => {
         posted.take.zip(posted.take).zip(local.size)
@@ -82,7 +82,7 @@ class RouterSuite extends munit.FunSuite {
     assertEquals(got, (down, up, 0))
   }
 
-  test("このプラットフォームに居ない宛先にも、送り主に AMS の FAILURE を返す") {
+  test("このプラットフォームに居ない宛先にも、送信者に AMS の FAILURE を返す") {
     val got =
       route(AgentId("nobody@zio", Seq(up)))((local, posted) => {
         local.take.zip(posted.size)
@@ -98,7 +98,7 @@ class RouterSuite extends munit.FunSuite {
       local.size.zip(posted.size)
     })
 
-  test("外から届いた、このプラットフォームを名乗る送り主のものは配らない") {
+  test("外から届いた、このプラットフォームを名乗る送信者のものは配らない") {
     assertEquals(received(AgentId("ams@zio"), sender), (0, 0))
     assertEquals(received(AgentId("far@other"), sender), (1, 0))
   }
@@ -120,7 +120,7 @@ class RouterSuite extends munit.FunSuite {
             )
           })
         _ <- ZIO.foreachDiscard(1 to 100)(_ => done.take)
-        // 片付けは、task の後に動きます
+        // クリーンアップは、task の後に動きます
         remaining <- outboxes.destinations.repeatUntil(_ == 0)
       } yield remaining)
     assertEquals(left, 0)

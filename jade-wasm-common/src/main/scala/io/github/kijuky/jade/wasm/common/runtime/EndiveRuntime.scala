@@ -14,7 +14,7 @@ import scodec.bits.ByteVector
 
 import scala.jdk.CollectionConverters.*
 
-/** Java だけで書かれた [Endive](https://endive.run/) の、インタープリターを使う実行環境です。 */
+/** Java だけで書かれた [Endive](https://endive.run/) の、インタープリターを使うランタイムです。 */
 object EndiveRuntime extends WasmRuntime {
   override def load(code: ByteVector): WasmModule =
     EndiveModule(Parser.parse(code.toArray))

@@ -15,20 +15,20 @@ import java.nio.charset.StandardCharsets
 import java.util.Date
 import javax.xml.parsers.SAXParserFactory
 
-/** HTTP の MTP が書く封筒と、読む封筒です。 */
+/** HTTP の MTP が書くエンベロープと、読むエンベロープです。 */
 class HttpEnvelopeSuite extends munit.FunSuite {
   // 𠮷 は、UTF-16 では 2 つの文字で表します
   private val names = Seq("受付@jade", "𠮷野家@jade", "café@jade", "echo@jade")
   private val boundary = "a-boundary".getBytes(StandardCharsets.US_ASCII)
 
-  /** JDK の既定のパーサーで封筒を読みます。 */
+  /** JDK のデフォルトのパーサーでエンベロープを読みます。 */
   private def parse(xml: String): Envelope = {
-    // HTTPServer は、指定が無ければ既定のパーサーのクラス名を XMLCodec に渡します
+    // HTTPServer は、指定が無ければデフォルトのパーサーのクラス名を XMLCodec に渡します
     val reader = SAXParserFactory.newInstance().newSAXParser().getXMLReader
     XMLCodec(reader.getClass.getName).parse(StringReader(xml))
   }
 
-  /** `from` から送る封筒です。 */
+  /** `from` から送るエンベロープです。 */
   private def envelope(from: String): Envelope = {
     val created = Envelope()
     created.setFrom(AID(from, AID.ISGUID))
@@ -36,13 +36,13 @@ class HttpEnvelopeSuite extends munit.FunSuite {
     created
   }
 
-  /** 封筒 `envelope` で送る要求の、本文です。 */
+  /** エンベロープ `envelope` で送るリクエストの、本文です。 */
   private def body(envelope: Envelope): Array[Byte] =
     HTTPIO.createHTTPBody(envelope, boundary, Array[Byte]('x'))
 
   private def body(from: String): Array[Byte] = body(envelope(from))
 
-  /** 要求を受け取って、封筒を読みます。 */
+  /** リクエストを受け取って、エンベロープを読みます。 */
   private def read(body: Array[Byte]): Envelope = {
     val header =
       "POST /acc HTTP/1.1\r\n" +
@@ -57,7 +57,7 @@ class HttpEnvelopeSuite extends munit.FunSuite {
     parse(xml.toString)
   }
 
-  /** 要求を受け取って、封筒の送り主の名前を読みます。 */
+  /** リクエストを受け取って、エンベロープの送信者の名前を読みます。 */
   private def received(body: Array[Byte]): String =
     read(body).getFrom.getName
 
@@ -67,7 +67,7 @@ class HttpEnvelopeSuite extends munit.FunSuite {
       .replace("NAME", from)
       .getBytes(charset)
 
-  test("JDK の既定のパーサーで封筒を読む") {
+  test("JDK のデフォルトのパーサーでエンベロープを読む") {
     val envelope =
       parse(
         """<?xml version="1.0"?><envelope><params index="1">""" +
@@ -77,11 +77,11 @@ class HttpEnvelopeSuite extends munit.FunSuite {
     assertEquals(envelope.getPayloadEncoding, StandardCharsets.UTF_8.name)
   }
 
-  test("封筒に書いた名前を、そのまま読む") {
+  test("エンベロープに書いた名前を、そのまま読む") {
     assertEquals(names.map(name => received(body(name))), names)
   }
 
-  test("ASCII の文字だけで封筒を書くので、1 バイトを 1 文字と読む相手にも名前が伝わる") {
+  test("ASCII の文字だけでエンベロープを書くので、1 バイトを 1 文字と読む相手にも名前が伝わる") {
     names.foreach(name => {
       val written = body(name)
       assert(written.forall(_ >= 0), name)
@@ -93,14 +93,14 @@ class HttpEnvelopeSuite extends munit.FunSuite {
     })
   }
 
-  test("UTF-8 で書かれた封筒を読む") {
+  test("UTF-8 で書かれたエンベロープを読む") {
     assertEquals(
       names.map(name => received(raw(name, StandardCharsets.UTF_8))),
       names
     )
   }
 
-  test("前の版の JADE が 1 文字を 1 バイトで書いた封筒も、読める") {
+  test("前のバージョンの JADE が 1 文字を 1 バイトで書いたエンベロープも、読める") {
     assertEquals(
       received(raw("café@jade", StandardCharsets.ISO_8859_1)),
       "café@jade"
@@ -143,7 +143,7 @@ class HttpEnvelopeSuite extends munit.FunSuite {
     assertEquals((property.getName, property.getValue), (text, text: AnyRef))
   }
 
-  test("XML で書けない文字は ? にして、封筒を読めるようにする") {
+  test("XML で書けない文字は ? にして、エンベロープを読めるようにする") {
     val sent = envelope("echo@jade")
     sent.setComments("a\u0000b\u001bc\ud842d\uffffe")
 

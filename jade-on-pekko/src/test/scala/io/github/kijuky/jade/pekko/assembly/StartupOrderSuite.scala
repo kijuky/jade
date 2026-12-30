@@ -94,7 +94,7 @@ class StartupOrderSuite extends munit.FunSuite {
     assertEquals(got.map(_.content), numbers)
   }
 
-  test("届けられなかったことを、届いた順に送り主に知らせる") {
+  test("届けられなかったことを、届いた順に送信者に通知する") {
     val nobody = AgentId("nobody@near")
     val got =
       received((local, sender, number) => {
@@ -108,7 +108,7 @@ class StartupOrderSuite extends munit.FunSuite {
     assertEquals(got.map(_.conversationId.toString), numbers)
   }
 
-  test("監視の道具に、起きた順に知らせる") {
+  test("監視ツールに、起きた順に通知する") {
     val near =
       started(local => {
         local.publish(
@@ -128,7 +128,7 @@ class StartupOrderSuite extends munit.FunSuite {
         platform.introspection.publish(
           PlatformEvent.AgentBorn(LocalName("last"), ContainerName.Main)
         )
-        // 最後の知らせまで集めます
+        // 最後の通知まで集めます
         Iterator
           .continually(next(got).content)
           .takeWhile(!_.contains("last@near"))

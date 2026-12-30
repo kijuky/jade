@@ -42,7 +42,7 @@ object WasmAgents {
         )
     })
 
-  /** 移動してくるエージェントの受け入れ係です。`host` の `admission` が許すものだけを、`platform` で起動します。 */
+  /** 移動してくるエージェントを受け入れる、受け入れエージェントです。`host` の `admission` が許すものだけを、`platform` で起動します。 */
   def dock(platform: PekkoPlatform, host: WasmHost): PekkoAgent =
     PekkoAgent(context => {
       AutomatonBehavior(
@@ -56,7 +56,7 @@ object WasmAgents {
 /** [[Automaton]] を、actor として動かします。 */
 private object AutomatonBehavior {
 
-  /** @param platform エージェントを起動する先です。受け入れ係だけが使います */
+  /** @param platform エージェントを起動する先です。受け入れエージェントだけが使います */
   def apply(
       automaton: Automaton,
       context: AgentContext,
@@ -76,7 +76,7 @@ private final class AutomatonBehavior(
     actor: ActorContext[AclMessage],
     timers: TimerScheduler[AclMessage]
 ) {
-  // エージェントが受け取れるのは ACL だけなので、時間の知らせも ACL です。同じ実体かどうかで見分けるので、外からは作れません
+  // エージェントが受け取れるのは ACL だけなので、タイマーの通知も ACL です。同じインスタンスかどうかで見分けるので、外からは作れません
   private val alarm = AclMessage(Performative.Inform)
 
   private def running(automaton: Automaton): Behavior[AclMessage] =

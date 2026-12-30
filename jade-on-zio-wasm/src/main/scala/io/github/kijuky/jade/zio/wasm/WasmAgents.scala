@@ -22,7 +22,7 @@ import scala.concurrent.duration.FiniteDuration
 /** WASM のモジュールを、jade-on-zio のエージェントとして動かします。 */
 object WasmAgents {
 
-  /** 移動してくるエージェントの受け入れ係です。`host` の `admission` が許すものだけを、`platform` で起動します。 */
+  /** 移動してくるエージェントを受け入れる、受け入れエージェントです。`host` の `admission` が許すものだけを、`platform` で起動します。 */
   def dock(platform: ZioPlatform, host: WasmHost): ZioAgent =
     ZioAgent(context => {
       val automaton = host.dock(context.id, platform.agentId)
@@ -48,7 +48,7 @@ private object Performing {
 
   /** [[Automaton]] を、エージェントのファイバーで動かします。終わると、最後の姿を閉じます。
     *
-    * @param platform エージェントを起動する先です。受け入れ係だけが使います
+    * @param platform エージェントを起動する先です。受け入れエージェントだけが使います
     */
   def run(
       automaton: Automaton,
@@ -69,7 +69,7 @@ private final class Performing(
     current: AtomicReference[Automaton],
     timer: Ref[Option[Fiber[Nothing, Unit]]]
 ) {
-  // 時間の知らせも、自分のメールボックスに入れます。同じ実体かどうかで見分けるので、外からは作れません
+  // タイマーの通知も、自分のメールボックスに入れます。同じインスタンスかどうかで見分けるので、外からは作れません
   private val alarm = AclMessage(Performative.Inform)
 
   def start: ZIO[Scope, Throwable, Unit] =

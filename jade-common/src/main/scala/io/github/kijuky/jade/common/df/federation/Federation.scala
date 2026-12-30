@@ -11,7 +11,7 @@ import io.github.kijuky.jade.common.model.Performative
 /** 連合している DF にまたがる検索の、途中の状態です。
   *
   * @param pending 子の DF に尋ねた会話の ID から、返事を待っている検索を引きます
-  * @param served これまでに引き受けた search-id です。同じ検索が輪になって戻るのを断ります
+  * @param served これまでに引き受けた search-id です。同じ検索が循環して戻るのを拒否します
   */
 private[jade] final case class Federation(
     pending: Map[String, Federation.Pending],
@@ -20,7 +20,7 @@ private[jade] final case class Federation(
   def hasServed(searchId: ConversationId): Boolean =
     served.contains(searchId)
 
-  // JADE は 16 件ですが、同時の検索が多くても輪を見逃さないように、多めに覚えます
+  // JADE は 16 件ですが、同時の検索が多くても循環を見逃さないように、多めに覚えます
   def serve(searchId: ConversationId): Federation =
     copy(served = (served :+ searchId).takeRight(256))
 

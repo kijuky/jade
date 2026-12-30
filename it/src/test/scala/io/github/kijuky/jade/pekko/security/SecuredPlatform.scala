@@ -22,10 +22,10 @@ import org.apache.pekko.actor.typed.scaladsl.Behaviors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
-/** 利用者と権限を確かめるプラットフォームのテストの道具です。 */
+/** ユーザーと権限を確かめるプラットフォームのテストのユーティリティです。 */
 trait SecuredPlatform extends munit.FunSuite {
 
-  // alice はプラットフォームの持ち主で、bob はコンテナーと bob- で始まるエージェントだけを持てます
+  // alice はプラットフォームの所有者で、bob はコンテナーと bob- で始まるエージェントだけを持てます
   protected val policy: Policy =
     Policy
       .parse(
@@ -128,7 +128,7 @@ trait SecuredPlatform extends munit.FunSuite {
         protocol = "fipa-request"
       )
 
-  // それぞれに、相手の名前を中身にして知らせます
+  // それぞれに、相手の名前を中身にして通知します
   protected def greetings(
       main: PekkoPlatform,
       names: String*

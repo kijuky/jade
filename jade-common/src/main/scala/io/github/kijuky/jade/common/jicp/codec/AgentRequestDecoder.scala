@@ -11,7 +11,7 @@ import io.github.kijuky.jade.common.model.ClassName
 
 import scala.PartialFunction
 
-/** エージェントの管理と移動の命令を読みます。 */
+/** エージェントの管理と移動のコマンドを読みます。 */
 private[jade] object AgentRequestDecoder {
 
   def management(

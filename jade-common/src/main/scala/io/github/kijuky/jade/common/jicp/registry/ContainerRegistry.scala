@@ -23,7 +23,7 @@ private[jade] final class ContainerRegistry(
   def add(node: NodeRef): Future[ContainerName] =
     modify(_.add(node))
 
-  /** エージェントの居場所を足せたら `true` です。 */
+  /** エージェントのロケーションを足せたら `true` です。 */
   def claim(agent: LocalName, container: ContainerName): Future[Boolean] =
     modify(registry => {
       registry
@@ -31,7 +31,7 @@ private[jade] final class ContainerRegistry(
         .fold((registry, false))(next => (next, true))
     })
 
-  /** エージェントの居場所を変えられたら `true` です。 */
+  /** エージェントのロケーションを変えられたら `true` です。 */
   def move(agent: LocalName, container: ContainerName): Future[Boolean] =
     modify(registry => {
       registry
@@ -49,7 +49,7 @@ private[jade] final class ContainerRegistry(
       }
     }))
 
-  /** コンテナーを外します。外したことと、そこに居たエージェントを `removed` に知らせます。 */
+  /** コンテナーを外します。外したことと、そこに居たエージェントを `removed` に通知します。 */
   def remove(name: ContainerName): Unit = {
     removeWhere((found, _) => found == name)
   }

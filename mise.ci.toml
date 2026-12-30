@@ -1,4 +1,4 @@
-# CI の検査に使う道具。MISE_ENV=ci のときだけ読むので、ビルドや公開のジョブは入れない
+# CI の検査に使うツール。MISE_ENV=ci のときだけ読むので、ビルドや公開のジョブは入れない
 # java と sbt は .tool-versions に書く
 [tools]
 "github:moznion/cccc" = "1.10.3"

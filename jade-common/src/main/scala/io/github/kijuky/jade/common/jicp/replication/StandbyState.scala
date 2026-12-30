@@ -24,26 +24,26 @@ import io.github.kijuky.jade.common.model.TransportAddress
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
-/** 予備のメインコンテナーが、動いているメインコンテナーから写した状態です。
+/** バックアップのメインコンテナーが、動いているメインコンテナーからコピーした状態です。
   *
-  * @param own この予備のアドレスです
+  * @param own このバックアップのアドレスです
   */
 private[jade] final class StandbyState(own: Endpoint) {
   private val registry = AtomicReference(Registry())
   private val topics = Topics()
 
-  /** 先に登録した予備です。居る間は、そちらが引き継ぎます。 */
+  /** 先に登録したバックアップです。居る間は、そちらが引き継ぎます。 */
   private val ahead = AtomicReference(Vector.empty[NodeRef])
   private val joined = AtomicBoolean()
 
-  /** 後から登録した予備です。引き継ぐと受け持ちます。 */
+  /** 後から登録したバックアップです。引き継ぐと受け持ちます。 */
   private val behind = AtomicReference(Vector.empty[Replicas.Replica])
 
-  /** このメインコンテナーを 0 番とする、輪の番号です。 */
+  /** このメインコンテナーを 0 番とする、リングの番号です。 */
   def label: Int =
     ahead.get().size + 1
 
-  /** 登録し直す前に、写した状態を捨てます。 */
+  /** 登録し直す前に、コピーした状態を捨てます。 */
   def reset(): Unit = {
     registry.set(Registry())
     ahead.set(Vector.empty)
@@ -51,7 +51,7 @@ private[jade] final class StandbyState(own: Endpoint) {
     behind.set(Vector.empty)
   }
 
-  /** この後に参加する予備は、自分より後ろです。 */
+  /** この後に参加するバックアップは、自分より後ろです。 */
   def markJoined(): Unit =
     joined.set(true)
 
@@ -63,7 +63,7 @@ private[jade] final class StandbyState(own: Endpoint) {
     ()
   }
 
-  /** 先頭の予備が引き継ぎました。 */
+  /** 先頭のバックアップが引き継ぎました。 */
   def promoteFirst(): Unit = {
     ahead.updateAndGet(_.drop(1))
     ()
@@ -93,7 +93,7 @@ private[jade] final class StandbyState(own: Endpoint) {
     )
   }
 
-  // コンテナーと予備の増減です
+  // コンテナーとバックアップの増減です
   def replicate(command: Command): Unit = {
     (PlatformCommand.of(command.code), command.params) match {
       case (
@@ -128,7 +128,7 @@ private[jade] final class StandbyState(own: Endpoint) {
   def subscribe(registration: Registration, registered: Boolean): Unit =
     topics.change(registration, registered)
 
-  /** エージェントの増減と MTP を写します。 */
+  /** エージェントの増減と MTP をコピーします。 */
   def copy(request: ReplicationRequest): Unit = {
     request match {
       case ReplicationRequest.FillTable(placed)   => placed.foreach(place)
@@ -152,7 +152,7 @@ private[jade] final class StandbyState(own: Endpoint) {
       name: ContainerName,
       rest: Seq[Value]
   ): Unit = {
-    // 相手は、自分のノードも知らせてくることがあります
+    // 相手は、自分のノードも通知してくることがあります
     val other = !added.addresses.contains(own)
     if (other && isReplica(name, rest)) {
       val node = added.copy(name = name)

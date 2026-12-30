@@ -13,7 +13,7 @@ import java.time.Clock
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** [[PekkoPlatform]] の、コンテナーを作る入口です。 */
+/** [[PekkoPlatform]] の、コンテナーを作るエントリーポイントです。 */
 trait PlatformStarts {
 
   private[pekko] def scopes: Scopes
@@ -83,7 +83,7 @@ trait PlatformStarts {
       None
     )
 
-  /** 利用者を確かめて、権限を確かめるメインコンテナーです。 */
+  /** ユーザーを確かめて、権限を確かめるメインコンテナーです。 */
   def main(
       name: PlatformName,
       containers: Endpoint,
@@ -132,11 +132,11 @@ trait PlatformStarts {
   ): Future[Standby] =
     standby(leader, Endpoint.loopback(port), Security.none)
 
-  /** 予備のメインコンテナーです。
+  /** バックアップのメインコンテナーです。
     *
     * `leader` のメインコンテナーが応答しなくなると、`local` でメインコンテナーになって、参加していたコンテナーを引き継ぎます。
-    * メインコンテナーは、JADE と Pekko のどちらでもかまいません。引き継ぐのは、コンテナー、エージェントの居場所、MTP、トピックです。
-    * JADE の複製と同じく、DF の登録は引き継ぎません。
+    * メインコンテナーは、JADE と Pekko のどちらでもかまいません。引き継ぐのは、コンテナー、エージェントのロケーション、MTP、トピックです。
+    * JADE のレプリケーションと同じく、DF の登録は引き継ぎません。
     */
   def standby(leader: Endpoint, local: Endpoint, security: Security)(using
       clock: Clock

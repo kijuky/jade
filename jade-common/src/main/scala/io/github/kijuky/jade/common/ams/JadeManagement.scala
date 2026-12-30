@@ -32,9 +32,9 @@ private[jade] final class JadeManagement(
     ManagementPermissions(placement, origins, guard)
   private val observing = AgentObserving(placement, introspection)
 
-  /** 監視の道具の、購読の開始と終了です。返事があれば返します。
+  /** 監視ツールの、購読の開始と終了です。返事があれば返します。
     *
-    * @param notice 購読した道具に送る知らせの、宛先などを持つ封筒です
+    * @param notice 購読したツールに送る通知の、宛先などを持つエンベロープです
     */
   def watch(
       message: AclMessage,
@@ -55,7 +55,7 @@ private[jade] final class JadeManagement(
       }
     })
 
-  /** AMS への `modify` で中断か再開を頼まれていれば、権限を確かめて反映します。断るときは `false` です。 */
+  /** AMS への `modify` で中断か再開を頼まれていれば、権限を確かめて反映します。拒否するときは `false` です。 */
   def changeState(registry: AmsRegistry, message: AclMessage): Future[Boolean] =
     registry
       .stateChange(message)

@@ -11,10 +11,10 @@ import io.github.kijuky.jade.common.model.TransportAddress
 
 import scala.collection.immutable.VectorMap
 
-/** 出来事を重ねた、プラットフォームの今の姿です。知らせは、JADE-Introspection の event-record で返します。
+/** イベントを重ねた、プラットフォームの今の姿です。通知は、JADE-Introspection の event-record で返します。
   *
   * @param platform プラットフォームの名前
-  * @param host コンテナーのアドレスとして知らせる値
+  * @param host コンテナーのアドレスとして通知する値
   * @param agents エージェントの名前の鍵から、その状態を引きます
   * @param mtps MTP のアドレスと、それを持つコンテナーの名前の組です
   */
@@ -44,7 +44,7 @@ private[jade] final case class PlatformView(
       news.platform(description)
   }
 
-  /** 出来事を反映した姿と、購読している相手への知らせを返します。 */
+  /** イベントを反映した姿と、購読している相手への通知を返します。 */
   def apply(event: PlatformEvent): (PlatformView, Seq[Expression]) =
     event match {
       case PlatformEvent.ContainerAdded(name) =>

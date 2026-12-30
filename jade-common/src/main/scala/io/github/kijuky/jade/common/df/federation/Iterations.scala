@@ -39,7 +39,7 @@ private[jade] final case class Iterations(
 private[jade] object Iterations {
   val Protocol = "iterated-fipa-request"
 
-  // JADE が、会話を終えたことを知らせる項目です
+  // JADE が、会話を終えたことを通知する項目です
   private val Terminated = "iterated-fipa-request-terminated-session"
 
   val Empty: Iterations = Iterations(Map.empty)

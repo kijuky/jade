@@ -11,7 +11,7 @@ class AgentKindSuite extends munit.FunSuite {
     assertEquals(AgentKind.parse(written), Some(kind))
   }
 
-  test("版は書かなくてもよく、項目の順番は自由") {
+  test("バージョンは書かなくてもよく、項目の順番は自由") {
     val kind = AgentKind("Echo", "", hash)
     assertEquals(kind.toString, s"Echo[runtime=wasm,sha256=$hash]")
     assertEquals(

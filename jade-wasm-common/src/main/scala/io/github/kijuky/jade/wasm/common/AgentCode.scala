@@ -8,7 +8,7 @@ import java.nio.file.Path
 /** エージェントのモジュールです。
   *
   * @param name エージェントの種類の名前です。`example.Echo` のように付けます
-  * @param version モジュールの版です。人が見分けるためのもので、空でもかまいません
+  * @param version モジュールのバージョンです。人が見分けるためのもので、空でもかまいません
   * @param needs 要る権限です。ここに書かない機能は、使えません
   */
 final case class AgentCode(

@@ -20,10 +20,10 @@ import java.util.concurrent.TimeUnit
 import scala.util.Try
 import scala.util.Using
 
-/** 利用者を確かめて、権限を確かめるプラットフォームです。 */
+/** ユーザーを確かめて、権限を確かめるプラットフォームです。 */
 class SecuritySuite extends SecuredPlatform {
 
-  test("利用者を確かめられないコンテナーは参加できない") {
+  test("ユーザーを確かめられないコンテナーは参加できない") {
     Using.resource(secured)(main => {
       val wrong =
         Login(
@@ -42,7 +42,7 @@ class SecuritySuite extends SecuredPlatform {
     })
   }
 
-  test("利用者を名乗らない JADE のコンテナーには、JADE が分かる形で断る") {
+  test("ユーザーを名乗らない JADE のコンテナーには、JADE が分かる形で拒否する") {
     Using.resource(secured)(main => {
       val jade =
         JadeProcesses.startJadeContainer(
@@ -60,7 +60,7 @@ class SecuritySuite extends SecuredPlatform {
     })
   }
 
-  test("コンテナーの持ち主に許されたエージェントだけを起動して、送れる") {
+  test("コンテナーの所有者に許されたエージェントだけを起動して、送れる") {
     Using.resource(secured)(main => {
       val alice = LinkedBlockingQueue[AclMessage]()
       val friend = LinkedBlockingQueue[AclMessage]()
@@ -89,7 +89,7 @@ class SecuritySuite extends SecuredPlatform {
     })
   }
 
-  test("AMS への依頼は、依頼した利用者の権限で決まる") {
+  test("AMS への依頼は、依頼したユーザーの権限で決まる") {
     Using.resource(secured)(main => {
       val quiet = LinkedBlockingQueue[AclMessage]()
       val replies = LinkedBlockingQueue[AclMessage]()

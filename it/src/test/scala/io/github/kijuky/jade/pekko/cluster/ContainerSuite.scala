@@ -26,7 +26,7 @@ import scala.concurrent.duration.*
 import scala.concurrent.duration.Duration
 import scala.util.Using
 
-/** 本物の JADE と、同じプラットフォームのコンテナーになって通信します。 */
+/** オリジナルの JADE と、同じプラットフォームのコンテナーになって通信します。 */
 class ContainerSuite extends JadeOutput {
   override val munitTimeout: Duration = 90.seconds
 

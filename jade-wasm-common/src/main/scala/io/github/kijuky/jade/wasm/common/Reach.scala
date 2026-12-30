@@ -60,7 +60,7 @@ private[wasm] final class Reach(
 
 private[wasm] object Reach {
 
-  /** 名前とアドレスに、使えない文字が無いかどうかです。JADE は、封筒の XML に、置き換えずに書きます。 */
+  /** 名前とアドレスに、使えない文字が無いかどうかです。2.0.0 までの JADE は、エンベロープの XML に、置き換えずに書きます。 */
   def isReadable(agent: AgentId): Boolean =
     (agent.name.trim +: agent.addresses).forall(text => {
       !text.exists(c => c < ' ' || c == '<' || c == '>' || c == '&')

@@ -80,7 +80,7 @@ private[mobility] trait Departing {
   ): Effect =
     Effect.Send(Handoff.Forwarded(message).to(to, there))
 
-  /** 移動をやめて、ここで続けます。モジュールには、最初に理由を知らせます。 */
+  /** 移動をやめて、ここで続けます。モジュールには、最初に理由を通知します。 */
   def stay(guest: Guest, trip: Trip, reason: Reason): Reaction = {
     val notice =
       Handoff.Failed(reason).to(id, trip.conversation).copy(sender = Some(id))

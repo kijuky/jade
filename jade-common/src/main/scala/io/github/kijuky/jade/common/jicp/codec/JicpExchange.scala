@@ -8,14 +8,14 @@ import scodec.bits.BitVector
 
 import java.nio.charset.StandardCharsets
 
-/** JICP の命令と応答の枠です。1 つの接続で、命令を送って応答を受け取ります。 */
+/** JICP のコマンドと応答の枠です。1 つの接続で、コマンドを送って応答を受け取ります。 */
 private[jade] object JicpExchange {
 
-  /** 命令を送る枠です。送ったら接続を終える印を付けます。 */
+  /** コマンドを送る枠です。送ったら接続を終える印を付けます。 */
   def request(command: Command): JicpPacket =
     JicpPacket(PacketType.Command, JicpPacket.Terminated, encode(command))
 
-  /** `request` への応答の枠です。接続を終える印は、命令のものを返します。 */
+  /** `request` への応答の枠です。接続を終える印は、コマンドのものを返します。 */
   def response(request: JicpPacket, command: Command): JicpPacket =
     JicpPacket(
       PacketType.Response,
@@ -23,7 +23,7 @@ private[jade] object JicpExchange {
       encode(command)
     )
 
-  /** 命令を処理できなかったことを知らせる枠です。 */
+  /** コマンドを処理できなかったことを通知する枠です。 */
   def error(problem: Throwable): JicpPacket =
     JicpPacket(
       PacketType.Error,
@@ -31,7 +31,7 @@ private[jade] object JicpExchange {
       problem.toString.getBytes(StandardCharsets.ISO_8859_1)
     )
 
-  /** 届いた命令の枠から、命令を読みます。 */
+  /** 届いたコマンドの枠から、コマンドを読みます。 */
   def command(packet: JicpPacket): Command =
     decode(packet.data)
 

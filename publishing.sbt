@@ -1,4 +1,4 @@
-// 版は Git のタグから決まります (sbt-ci-release)。タグ v2.0.0 なら 2.0.0 です。
+// バージョンは Git のタグから決まります (sbt-ci-release)。タグ v2.0.0 なら 2.0.0 です。
 inThisBuild(
   List(
     organization := "io.github.kijuky",

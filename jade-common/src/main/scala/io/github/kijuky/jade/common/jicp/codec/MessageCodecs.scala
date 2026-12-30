@@ -17,10 +17,10 @@ import scodec.codecs
 import java.nio.charset.Charset
 import scala.util.Try
 
-/** 命令に入る ACL のメッセージの形です。 */
+/** コマンドに入る ACL のメッセージの形です。 */
 private[jade] object MessageCodecs {
 
-  // 本体、封筒、AMS の失敗の通知かどうか、追跡用の ID の順です
+  // 本体、エンベロープ、AMS の失敗の通知かどうか、追跡用の ID の順です
   lazy val codec: Codec[AclMessage] =
     (codecs.variableSizeBytes(codecs.int32, codecs.bytes) :: codecs.lazily(
       ValueCodecs.value
@@ -32,7 +32,7 @@ private[jade] object MessageCodecs {
           message(envelope, payload)
         },
         message => {
-          // 保護されたメッセージは、JADE-S と同じく、本文と封筒の項目に分けます
+          // 保護されたメッセージは、JADE-S と同じく、本文とエンベロープの項目に分けます
           Sealed
             .of(message)
             .fold(
@@ -43,7 +43,7 @@ private[jade] object MessageCodecs {
         }
       )
 
-  /** まとめて送るメッセージの 1 通です。前に付く送り主は、メッセージにもあるので使いません。 */
+  /** まとめて送るメッセージの 1 通です。前に付く送信者は、メッセージにもあるので使いません。 */
   lazy val sent: Codec[AclMessage] =
     (LeapAgent.codec :: codec).xmap(
       (_, message) => message,
@@ -68,7 +68,7 @@ private[jade] object MessageCodecs {
     (ByteVector(found.payload), envelope, (), Value.Null)
   }
 
-  /** 本体を、封筒に書かれた表現で読みます。封筒が無ければ LEAP の形です。 封筒に `X-security` があれば、本文は読まず、配るときに確かめて開きます。
+  /** 本体を、エンベロープに書かれた表現で読みます。エンベロープが無ければ LEAP の形です。 エンベロープに `X-security` があれば、本文は読まず、配るときに確かめて開きます。
     */
   def message(envelope: Value, payload: ByteVector): Attempt[AclMessage] =
     envelope match {

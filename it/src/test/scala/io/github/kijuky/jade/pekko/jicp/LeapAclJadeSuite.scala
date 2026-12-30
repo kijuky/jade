@@ -10,10 +10,10 @@ import scodec.bits.BitVector
 
 import java.nio.charset.StandardCharsets
 
-/** LEAP の ACL の符号化を、本物の JADE と突き合わせます。 */
+/** LEAP の ACL のエンコードを、オリジナルの JADE と突き合わせます。 */
 class LeapAclJadeSuite extends munit.FunSuite {
 
-  test("resolvers と利用者定義の項目を、JADE と同じ形で読み書きする") {
+  test("resolvers とユーザー定義の項目を、JADE と同じ形で読み書きする") {
     val resolver =
       AgentId("resolver@r", Seq(TransportAddress("http://host/acc")))
     val sender =

@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # 版をタグから決めるため
+          fetch-depth: 0 # バージョンをタグから決めるため
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: |
           sbt --server --batch coverage testFull coverageReport coverageOff
@@ -46,13 +46,13 @@ jobs:
           check jade-on-pekko-wasm 'GNU LESSER'
           check jade-on-zio-wasm 'GNU LESSER'
 
-  # 本物の JADE や IIOP との通信を確かめる結合テスト
+  # オリジナルの JADE や IIOP との通信を確かめる結合テスト
   it:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # 版をタグから決めるため
+          fetch-depth: 0 # バージョンをタグから決めるため
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: sbt --server --batch it/test
 
@@ -71,7 +71,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: sbt --server --batch 'jade-for-scala/scalafixAll --check' 'jade-common/scalafixAll --check' 'jade-on-pekko/scalafixAll --check' 'jade-on-pekko-iiop/scalafixAll --check' 'jade-on-zio/scalafixAll --check' 'jade-wasm-common/scalafixAll --check' 'jade-wasm/scalafixAll --check' 'jade-on-pekko-wasm/scalafixAll --check' 'jade-on-zio-wasm/scalafixAll --check' 'it/scalafixAll --check'
-      # project/ は scalafix の対象外なので、先頭以外の import はここで断る
+      # project/ は scalafix の対象外なので、先頭以外の import はここで拒否する
       - run: if grep -rnE '^[[:space:]]+import ' project --include='*.scala'; then exit 1; fi
 
   # 認知的複雑度が 15 を超える関数があれば失敗する
@@ -83,7 +83,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          # このジョブで使う道具だけを入れる（版は mise.ci.toml）
+          # このジョブで使うツールだけを入れる（バージョンは mise.ci.toml）
           install_args: github:moznion/cccc
       - run: cccc --lang scala --max-cognitive 15 --violations --format simple .
 
@@ -96,7 +96,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          # このジョブで使う道具だけを入れる（版は mise.ci.toml）
+          # このジョブで使うツールだけを入れる（バージョンは mise.ci.toml）
           install_args: cloc
       - name: Fail on files over 200 lines of code
         # cloc が失敗したらステップも失敗させる（awk の終了コードで隠れないようにする）
@@ -114,6 +114,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          # このジョブで使う道具だけを入れる（版は mise.ci.toml）
+          # このジョブで使うツールだけを入れる（バージョンは mise.ci.toml）
           install_args: github:kucherenko/jscpd
       - run: jscpd --format scala --min-tokens 50 --reporters console --ignore "**/target/**" --ignore-pattern '\A((\s*//[^\n]*)|(\s*(package|import)\s+[^\n{]+(\{[^}]*\})?))+' --exit-code 1 .

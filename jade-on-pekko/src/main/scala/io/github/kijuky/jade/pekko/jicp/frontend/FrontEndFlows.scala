@@ -28,7 +28,7 @@ private[jicp] final class FrontEndFlows(replies: FrontEndReplies)(using
 ) {
   private given ExecutionContext = system.executionContext
 
-  // 命令を送る側の接続です。切れたら、つなぎ直されるのを待ちます
+  // コマンドを送る側の接続です。切れたら、再接続されるのを待ちます
   private def downward(
       id: MediatorId,
       session: FrontEndSession
@@ -46,7 +46,7 @@ private[jicp] final class FrontEndFlows(replies: FrontEndReplies)(using
     )
   }
 
-  // 依頼に答えたあとも、同じ接続で FrontEnd の命令を受けます
+  // 依頼に答えたあとも、同じ接続で FrontEnd のコマンドを受けます
   private def upward(
       id: MediatorId,
       first: JicpPacket
@@ -97,7 +97,7 @@ private[jicp] final class FrontEndFlows(replies: FrontEndReplies)(using
 
 private[jicp] object FrontEndFlows {
 
-  /** Pekko Streams の送る口です。 */
+  /** Pekko Streams の送るインターフェースです。 */
   private final class Pipe(queue: BoundedSourceQueue[ByteString])
       extends Downstream.Pipe {
 

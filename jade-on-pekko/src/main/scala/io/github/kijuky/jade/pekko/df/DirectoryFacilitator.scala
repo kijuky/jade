@@ -17,7 +17,7 @@ import org.apache.pekko.actor.typed.scaladsl.Behaviors
 import java.time.Clock
 import scala.concurrent.duration.*
 
-/** `df` という名前で動かす、DF（黄色いページ）のエージェントです。登録と解除と検索に答えます。 */
+/** `df` という名前で動かす、DF（イエローページ）のエージェントです。登録と解除と検索に答えます。 */
 private[pekko] object DirectoryFacilitator {
   val localName: LocalName = LocalName("df")
 

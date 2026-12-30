@@ -29,7 +29,7 @@ import scala.concurrent.Future
 import scala.concurrent.duration.*
 import scala.util.Success
 
-/** JICP で命令を送受信します。送るときは、命令ごとに接続します。 */
+/** JICP でコマンドを送受信します。送るときは、コマンドごとに接続します。 */
 private[pekko] final class JicpTransport private (
     val address: Endpoint,
     binding: Tcp.ServerBinding,
@@ -41,7 +41,7 @@ private[pekko] final class JicpTransport private (
   private given ExecutionContext = system.executionContext
   private given Materializer = scope.materializer
 
-  /** 命令を送ります。応答が届くと完了します。 */
+  /** コマンドを送ります。応答が届くと完了します。 */
   def call(to: Endpoint, command: Command): Future[Command] = {
     val request = JicpExchange.request(command)
     val remote = InetSocketAddress(to.host.value, to.port.number)
@@ -79,9 +79,9 @@ private[pekko] final class JicpTransport private (
 
 private[pekko] object JicpTransport {
 
-  /** 命令の受け付けを始めます。
+  /** コマンドの受け付けを始めます。
     *
-    * @param handle 受け取った命令の応答を返します。時間がかかってもかまいません
+    * @param handle 受け取ったコマンドの応答を返します。時間がかかってもかまいません
     */
   def bind(
       at: Endpoint,
@@ -108,8 +108,8 @@ private[pekko] object JicpTransport {
       })
   }
 
-  // 1 つの接続で命令が続けて来ることがあるので、届いた順に 1 つずつ答えます。
-  // 接続を終える印の付いた命令でも、こちらからは切りません。返事を書く前に切れてしまうので、相手が切るのを待ちます
+  // 1 つの接続でコマンドが続けて来ることがあるので、届いた順に 1 つずつ答えます。
+  // 接続を終える印の付いたコマンドでも、こちらからは切りません。返事を書く前に切れてしまうので、相手が切るのを待ちます
   private def serve(
       connections: SharedKillSwitch,
       handle: Command => Future[Command],

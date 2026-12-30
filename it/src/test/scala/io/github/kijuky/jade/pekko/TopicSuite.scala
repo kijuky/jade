@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit
 import scala.concurrent.ExecutionContext.Implicits.*
 import scala.util.Using
 
-/** トピックへの配信が、本物の JADE のコンテナーとの間で届くことを確かめます。 */
+/** トピックへの配信が、オリジナルの JADE のコンテナーとの間で届くことを確かめます。 */
 class TopicSuite extends JadeOutput {
 
   private val services = "jade.core.messaging.TopicManagementService"
@@ -46,7 +46,7 @@ class TopicSuite extends JadeOutput {
         .mkString(" ")
   }
 
-  // 登録し、受け取った内容を judge に知らせます。leave を受け取ると、登録を外します
+  // 登録し、受け取った内容を judge に通知します。leave を受け取ると、登録を外します
   private def subscriber(judge: AgentId, topic: AgentId): PekkoAgent =
     PekkoAgent(context => {
       def tell(what: String): Unit = {

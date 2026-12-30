@@ -17,9 +17,9 @@ import io.github.kijuky.jade.common.runtime.Engine
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** 別のプラットフォームへの経路を、コンテナーに知らせます。
+/** 別のプラットフォームへの経路を、コンテナーに通知します。
   *
-  * JADE のコンテナーは、知らせた経路を使って外へ送り、自分のエージェントのアドレスにも加えます。
+  * JADE のコンテナーは、通知した経路を使って外へ送り、自分のエージェントのアドレスにも加えます。
   */
 private[jade] final class Routes(
     registry: ContainerRegistry,
@@ -28,9 +28,9 @@ private[jade] final class Routes(
 )(using engine: Engine) {
   private given ExecutionContext = engine.executionContext
 
-  /** 参加したコンテナーに、ここまでの経路をすべて知らせます。
+  /** 参加したコンテナーに、ここまでの経路をすべて通知します。
     *
-    * JADE のメインコンテナーと同じく、ノードの登録に応答する前に知らせます。
+    * JADE のメインコンテナーと同じく、ノードの登録に応答する前に通知します。
     */
   def greet(node: NodeRef): Future[Unit] =
     for {
@@ -48,7 +48,7 @@ private[jade] final class Routes(
         })
     } yield ()
 
-  /** コンテナーが MTP を足したことを、ほかのコンテナーに知らせます。 */
+  /** コンテナーが MTP を足したことを、ほかのコンテナーに通知します。 */
   def installed(descriptor: MtpDescriptor, container: ContainerName): Unit = {
     registry.update(_.addRoute(descriptor, container))
     others(container)(add(_, descriptor, container))
@@ -87,7 +87,7 @@ private[jade] final class Routes(
         Value.Mtp(descriptor),
         Value.Text(container)
       )
-    // 知らせられなくても、コンテナーの参加は断りません
+    // 通知できなくても、コンテナーの参加は拒否しません
     transport
       .callAll(node, command)
       .map(_ => ())

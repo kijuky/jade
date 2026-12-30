@@ -7,13 +7,13 @@ import io.github.kijuky.jade.common.model.AgentId
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** 監視の道具（sniffer と introspector）の依頼です。 */
+/** 監視ツール（sniffer と introspector）の依頼です。 */
 private[jade] final class AgentObserving(
     placement: AgentPlacement,
     introspection: Introspection
 )(using ExecutionContext) {
 
-  // 居ないエージェントは、何もせずに受け付けます。道具は、起動してから改めて依頼します
+  // 居ないエージェントは、何もせずに受け付けます。ツールは、起動してから改めて依頼します
   def observe(
       kind: Observation,
       on: Boolean,

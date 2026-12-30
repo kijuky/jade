@@ -75,7 +75,7 @@ class ContainerOrderSuite extends munit.FunSuite {
     assertEquals(got, numbers)
   }
 
-  test("届けられなかったことを、届いた順に送り主に知らせる") {
+  test("届けられなかったことを、届いた順に送信者に通知する") {
     val nobody = AgentId("nobody@near")
     val got =
       ZioTesting.run(for {

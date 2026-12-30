@@ -47,7 +47,7 @@ final class ZioPlatform private[zio] (
   /** JADE のメインコンテナーに参加していれば、メインコンテナーが付けたこのコンテナーの名前です。メインコンテナーなら `Main-Container` です。 */
   val containerName: Option[ContainerName] = intra.map(_.name)
 
-  /** JICP の命令を受けるポートです。1 つのコンテナーだけのプラットフォームには、ありません。 */
+  /** JICP のコマンドを受けるポートです。1 つのコンテナーだけのプラットフォームには、ありません。 */
   val containerPort: Option[Port] = intra.map(_.port)
 
   /** このプラットフォームの `localName` のエージェントの ID です。アドレスは、ほかのプラットフォームから届けるための MTP のアドレスです。 */
@@ -136,7 +136,7 @@ final class ZioPlatform private[zio] (
   def agentNames: UIO[Seq[String]] =
     residents.names
 
-  /** エージェントの外から送ります。送り主は、メッセージに書いたままです。 */
+  /** エージェントの外から送ります。送信者は、メッセージに書いたままです。 */
   def send(message: AclMessage): UIO[Unit] =
     router.route(message)
 
@@ -174,7 +174,7 @@ object ZioPlatform {
 
   /** JADE や jade-on-pekko のコンテナーが参加できる、メインコンテナーです。AMS と DF を持ちます。
     *
-    * `containers` で、参加するコンテナーからの JICP の命令を受けます。`http` で、ほかのプラットフォームと HTTP の MTP で送受信します。
+    * `containers` で、参加するコンテナーからの JICP のコマンドを受けます。`http` で、ほかのプラットフォームと HTTP の MTP で送受信します。
     */
   def main(
       name: PlatformName,
@@ -192,7 +192,7 @@ object ZioPlatform {
   ): ZIO[Scope, Throwable, ZioPlatform] =
     Hosting.main(name, containers, http, security, None)
 
-  /** JADE-S のメインコンテナーです。参加するコンテナーの利用者を `realm` で確かめ、その権限で起動と送信を許します。 */
+  /** JADE-S のメインコンテナーです。参加するコンテナーのユーザーを `realm` で確かめ、その権限で起動と送信を許します。 */
   def main(
       name: PlatformName,
       containers: Endpoint,
@@ -202,11 +202,11 @@ object ZioPlatform {
   ): ZIO[Scope, Throwable, ZioPlatform] =
     Hosting.main(name, containers, http, security, Some(Guard(name, realm)))
 
-  /** `leader` のメインコンテナーの予備になります。
+  /** `leader` のメインコンテナーのバックアップになります。
     *
-    * `leader` が応答しなくなると、`containers` で命令を、`http` で HTTP の MTP を受け付けるメインコンテナーになり、
+    * `leader` が応答しなくなると、`containers` でコマンドを、`http` で HTTP の MTP を受け付けるメインコンテナーになり、
     * 参加していたコンテナーを引き継ぎます。相手は、JADE、jade-on-pekko、jade-on-zio のどのメインコンテナーでもかまいません。
-    * 引き継ぐのは、コンテナー、エージェントの居場所、MTP、トピックです。JADE の複製と同じく、DF の登録は引き継ぎません。
+    * 引き継ぐのは、コンテナー、エージェントのロケーション、MTP、トピックです。JADE のレプリケーションと同じく、DF の登録は引き継ぎません。
     */
   def standby(
       leader: Endpoint,
@@ -215,7 +215,7 @@ object ZioPlatform {
   ): ZIO[Scope, Throwable, ZioStandby] =
     Hosting.standby(leader, containers, http, Security.none)
 
-  /** 通信を暗号化した予備のメインコンテナーです。`security.containers` があれば、コンテナー間を TLS にします。 */
+  /** 通信を暗号化したバックアップのメインコンテナーです。`security.containers` があれば、コンテナー間を TLS にします。 */
   def standby(
       leader: Endpoint,
       containers: Endpoint,
@@ -224,7 +224,7 @@ object ZioPlatform {
   ): ZIO[Scope, Throwable, ZioStandby] =
     Hosting.standby(leader, containers, http, security)
 
-  /** `leader` の JADE のメインコンテナーに参加します。命令の待ち受けと HTTP の MTP は、127.0.0.1 の空いているポートです。 */
+  /** `leader` の JADE のメインコンテナーに参加します。コマンドの待ち受けと HTTP の MTP は、127.0.0.1 の空いているポートです。 */
   def join(leader: Endpoint): ZIO[Scope, Throwable, ZioPlatform] = {
     val any = Endpoint.loopback(Port.Any)
     join(leader, any, any)
@@ -232,7 +232,7 @@ object ZioPlatform {
 
   /** `leader` の JADE のメインコンテナーに、同じプラットフォームのコンテナーとして参加します。
     *
-    * `local` で、ほかのコンテナーからの JICP の命令を受けます。`http` で、ほかのプラットフォームと HTTP の MTP で送受信します。
+    * `local` で、ほかのコンテナーからの JICP のコマンドを受けます。`http` で、ほかのプラットフォームと HTTP の MTP で送受信します。
     */
   def join(
       leader: Endpoint,
@@ -250,7 +250,7 @@ object ZioPlatform {
   ): ZIO[Scope, Throwable, ZioPlatform] =
     Joining.join(leader, local, http, security, None, identity)
 
-  /** JADE-S のメインコンテナーに、`login` の利用者として参加します。 */
+  /** JADE-S のメインコンテナーに、`login` のユーザーとして参加します。 */
   def join(
       leader: Endpoint,
       local: Endpoint,

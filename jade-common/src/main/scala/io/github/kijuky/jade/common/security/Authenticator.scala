@@ -12,14 +12,14 @@ import javax.security.auth.login.LoginContext
 import scala.jdk.CollectionConverters.*
 import scala.util.Try
 
-/** 利用者を確かめる方法です。JADE-S の `loginmodule` にあたります。 */
+/** ユーザーを確かめる方法です。JADE-S の `loginmodule` にあたります。 */
 trait Authenticator {
   def authenticate(credentials: Credentials): Boolean
 }
 
 object Authenticator {
 
-  /** JADE-S の Simple です。`利用者名 パスワード` の行のファイルで確かめます。 */
+  /** JADE-S の Simple です。`ユーザー名 パスワード` の行のファイルで確かめます。 */
   def passwordFile(file: Path): Authenticator =
     credentials => {
       Files
@@ -48,7 +48,7 @@ object Authenticator {
       }).isSuccess
     }
 
-  /** JADE-S の SingleUser です。利用者を確かめません。 */
+  /** JADE-S の SingleUser です。ユーザーを確かめません。 */
   val singleUser: Authenticator = _ => true
 
   private def answer(credentials: Credentials, callback: Callback): Unit = {

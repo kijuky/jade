@@ -67,7 +67,7 @@ private[zio] object Assembly {
       _ <- services(platform, host, None, engine)
     } yield platform
 
-  /** HTTP の MTP の受け口です。届いたメッセージは、できあがった `routed` で配ります。 */
+  /** HTTP の MTP のエンドポイントです。届いたメッセージは、できあがった `routed` で配ります。 */
   def http(
       at: Endpoint,
       security: Security,
@@ -152,7 +152,7 @@ private[zio] object Assembly {
 
   /** このコンテナーのエージェントに渡します。居なければ `false` です。
     *
-    * 保護されたメッセージは、確かめて元に戻してから渡します。戻せなければ、`bounce` で送り主に知らせます。
+    * 保護されたメッセージは、確かめて元に戻してから渡します。戻せなければ、`bounce` で送信者に通知します。
     */
   def deliverLocally(
       residents: Residents,
@@ -167,7 +167,7 @@ private[zio] object Assembly {
           .open(keyring.get(), message, receiver)
           .fold(
             problem => {
-              // 失敗の理由で暗号文を探れないように、送り主には同じ文面を返します
+              // 失敗の理由で暗号文を探れないように、送信者には同じ文面を返します
               ZIO.logWarning(
                 s"cannot open a message to ${receiver.name}: $problem"
               ) *>

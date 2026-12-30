@@ -11,7 +11,7 @@ import io.github.kijuky.jade.pekko.assembly.Scopes
 import java.time.Clock
 import scala.concurrent.Future
 
-/** [[PekkoPlatform]] の、JADE のメインコンテナーに参加する入口です。 */
+/** [[PekkoPlatform]] の、JADE のメインコンテナーに参加するエントリーポイントです。 */
 trait PlatformJoins {
 
   private[pekko] def scopes: Scopes
@@ -23,7 +23,7 @@ trait PlatformJoins {
   /** JADE のメインコンテナーに参加します。
     *
     * @param leader メインコンテナーの接続先です
-    * @param local このコンテナーが命令を受ける待ち受けです
+    * @param local このコンテナーがコマンドを受ける待ち受けです
     * @param httpPort ほかのプラットフォームと送受信する、HTTP の MTP のポートです
     * @param clock 送るメッセージの日時に使う時計です
     */
@@ -77,7 +77,7 @@ trait PlatformJoins {
       Some(login)
     )
 
-  /** 命令の受け方を `forward` で変えて参加します。 */
+  /** コマンドの受け方を `forward` で変えて参加します。 */
   private[pekko] def join(
       leader: Endpoint,
       security: Security,

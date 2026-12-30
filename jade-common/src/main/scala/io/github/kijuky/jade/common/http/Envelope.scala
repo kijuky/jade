@@ -15,12 +15,12 @@ import java.util.Base64
 import javax.xml.parsers.DocumentBuilderFactory
 import scala.util.Try
 
-/** メッセージの封筒の XML 表現（FIPA SC00085）のうち、配送に使う項目です。 */
+/** メッセージのエンベロープの XML 表現（FIPA SC00085）のうち、配送に使う項目です。 */
 private[jade] final case class Envelope(
     to: Seq[AgentId],
     from: Option[AgentId],
     payloadEncoding: Charset,
-    // 利用者定義の項目のうち、バイト列にするものです。名前、型、中身の順です
+    // ユーザー定義の項目のうち、バイト列にするものです。名前、型、中身の順です
     properties: Seq[(String, String, Array[Byte])]
 ) {
   def encode(representation: String, length: Int, date: Instant): String =

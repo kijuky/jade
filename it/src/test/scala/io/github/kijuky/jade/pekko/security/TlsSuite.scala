@@ -16,7 +16,7 @@ import io.github.kijuky.jade.pekko.security.TestCertificates
 
 import scala.util.Using
 
-/** 本物の JADE の HTTPS の MTP と、HTTPS でメッセージを往復させます。 */
+/** オリジナルの JADE の HTTPS の MTP と、HTTPS でメッセージを往復させます。 */
 class TlsSuite extends JadeOutput {
 
   test("HTTPS で、JADE のエージェントに尋ねて答えを受け取る") {

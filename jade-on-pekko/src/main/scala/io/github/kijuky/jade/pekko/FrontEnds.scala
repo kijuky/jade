@@ -8,7 +8,7 @@ import org.apache.pekko.actor.ClassicActorSystemProvider
 
 /** JADE の分割コンテナーの BackEnd を受け持ちます。[[FrontEnds.serve]] で作ります。
   *
-  * FrontEnd（`jade.MicroBoot` など）の `-host` と `-port` に、この受け口を指定します。FrontEnd ごとに、 メインコンテナーに 1 つのコンテナーとして参加します。
+  * FrontEnd（`jade.MicroBoot` など）の `-host` と `-port` に、このエンドポイントを指定します。FrontEnd ごとに、 メインコンテナーに 1 つのコンテナーとして参加します。
   * 接続が切れると、FrontEnd の指定する時間だけ待ってから、そのコンテナーを閉じます。
   */
 final class FrontEnds private[pekko] (

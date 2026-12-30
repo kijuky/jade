@@ -6,7 +6,7 @@ import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.pekko.iiop.wire.FIPA.FipaMessage
 import io.github.kijuky.jade.pekko.iiop.wire.FIPA._MTSImplBase
 
-/** IIOP で届いたメッセージの受け口です。 */
+/** IIOP でメッセージを受け取るエンドポイントです。 */
 private[iiop] final class FipaServant(
     marshalling: Marshalling,
     inbound: (AclMessage, Seq[AgentId]) => Unit,

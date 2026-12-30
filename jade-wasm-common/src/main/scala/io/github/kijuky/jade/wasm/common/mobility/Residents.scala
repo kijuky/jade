@@ -5,7 +5,7 @@ import io.github.kijuky.jade.common.model.LocalName
 
 import scala.collection.concurrent.TrieMap
 
-/** このプラットフォームに居る、WASM のエージェントの名簿です。 */
+/** このプラットフォームに居る、WASM のエージェントのレジストリです。 */
 private[wasm] final class Residents {
   private val present = TrieMap.empty[Identity, Residents.Presence]
   private val returning = TrieMap.empty[ConversationId, Arrival]
@@ -30,7 +30,7 @@ private[wasm] final class Residents {
     present.remove(identity)
   }
 
-  /** 戻ってきたエージェントを、転送係に渡します。 */
+  /** 戻ってきたエージェントを、転送エージェントに渡します。 */
   def offer(arrival: Arrival): Unit = {
     returning.put(arrival.conversation, arrival)
   }

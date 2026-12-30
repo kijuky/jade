@@ -19,7 +19,7 @@ import io.github.kijuky.jade.common.security.serialization.SecurityObjects
 
 import scala.PartialFunction
 
-/** [[HorizontalCommand]] を [[Request]] にします。サービスと命令の名前を読むのは、ここだけです。 */
+/** [[HorizontalCommand]] を [[Request]] にします。サービスとコマンドの名前を読むのは、ここだけです。 */
 private[jade] object RequestDecoder {
 
   def decode(command: HorizontalCommand): Request =
@@ -44,7 +44,7 @@ private[jade] object RequestDecoder {
             None
         }
       })
-      // 複製の知らない命令は、何もせずに受け付けます
+      // レプリケーションの知らないコマンドは、何もせずに受け付けます
       .orElse(
         Option.when(command.service == NodeService.MainReplication.wire)(
           ReplicationRequest.Ignored

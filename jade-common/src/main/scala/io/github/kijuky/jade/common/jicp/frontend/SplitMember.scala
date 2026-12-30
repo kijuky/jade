@@ -37,7 +37,7 @@ private[jade] object SplitMember {
   /** 起動した代わりのエージェントです。 */
   trait Proxy {
 
-    /** 代わりのエージェントを送り主にして送ります。 */
+    /** 代わりのエージェントを送信者にして送ります。 */
     def send(message: AclMessage): Unit
 
     /** トピックに登録するか、登録をやめます。 */

@@ -23,7 +23,7 @@ import io.github.kijuky.jade.common.model.NodeId
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** メインコンテナーに届く命令を、受け持ちに振り分けます。 */
+/** メインコンテナーに届くコマンドを、受け持ちに振り分けます。 */
 private[jade] final class MainCommands(
     node: LocalNode,
     local: LocalAgents,

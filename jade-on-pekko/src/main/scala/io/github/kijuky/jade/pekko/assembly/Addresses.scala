@@ -10,7 +10,7 @@ private[pekko] object Addresses {
 
   /** `addresses` を順に試します。どれにも送れなければ、最後の理由を返します。
     *
-    * @param post 1 つのアドレスに送り、断られたら理由を返します
+    * @param post 1 つのアドレスに送り、拒否されたら理由を返します
     */
   def firstDelivered(addresses: Seq[TransportAddress])(
       post: String => Future[Option[String]]

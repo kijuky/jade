@@ -16,7 +16,7 @@ import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.concurrent.duration.*
 
-/** このコンテナーのエージェントへの管理の命令です。 */
+/** このコンテナーのエージェントへの管理のコマンドです。 */
 private[pekko] final class LocalControl(
     platform: PekkoPlatform,
     local: LocalDirectory,
@@ -46,7 +46,7 @@ private[pekko] final class LocalControl(
       .map(_ => ())
 
   override def shutdown(): Unit = {
-    // 命令への応答を返してから閉じます。閉じる処理は待つので、actor の dispatcher では動かしません
+    // コマンドへの応答を返してから閉じます。閉じる処理は待つので、actor の dispatcher では動かしません
     pattern.after(1.second, system.classicSystem.scheduler)(
       Future(platform.close())(using ExecutionContext.global)
     )

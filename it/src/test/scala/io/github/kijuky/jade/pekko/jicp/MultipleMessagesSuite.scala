@@ -32,14 +32,14 @@ class MultipleMessagesSuite extends munit.FunSuite {
     GenericMessage(message)
   }
 
-  // JADE-S と同じく、本文は封をして、鍵などを封筒の項目に入れます
+  // JADE-S と同じく、本文は暗号化して、鍵などをエンベロープの項目に入れます
   private def protectedMessage(payload: String): GenericMessage = {
     val envelope = Envelope()
     envelope.setFrom(AID("sender@p", AID.ISGUID))
     envelope.addTo(receiver)
     envelope.setAclRepresentation("fipa.acl.rep.string.std")
     envelope.setPayloadEncoding(StandardCharsets.UTF_8.name)
-    // JADE-S の値は、Java の直列化で届きます
+    // JADE-S の値は、Java のシリアライズ形式で届きます
     envelope.addProperties(Property(Sealed.SecurityProperty, Array(1)))
     val message =
       GenericMessage(envelope, payload.getBytes(StandardCharsets.UTF_8))
@@ -47,7 +47,7 @@ class MultipleMessagesSuite extends munit.FunSuite {
     message
   }
 
-  // JADE が書いた配送の命令を読みます
+  // JADE が書いた配送のコマンドを読みます
   private def dispatched(messages: GenericMessage*): Seq[AclMessage] = {
     val multiple = MultipleGenericMessage(0)
     multiple.setMessages(messages.asJava)

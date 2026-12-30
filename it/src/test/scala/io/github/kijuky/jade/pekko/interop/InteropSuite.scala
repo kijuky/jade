@@ -30,7 +30,7 @@ import scala.concurrent.Promise
 import scala.concurrent.duration.*
 import scala.util.Using
 
-/** 本物の JADE のプラットフォームと、HTTP でメッセージを往復させます。 */
+/** オリジナルの JADE のプラットフォームと、HTTP でメッセージを往復させます。 */
 class InteropSuite extends munit.FunSuite {
 
   private val echo =
@@ -127,7 +127,7 @@ class InteropSuite extends munit.FunSuite {
             )
           )
           context.send(
-            // JADE の DF は、名前の無いサービスを断ります
+            // JADE の DF は、名前の無いサービスを拒否します
             DfCodec.message(
               jadeDf,
               Operation.Register,

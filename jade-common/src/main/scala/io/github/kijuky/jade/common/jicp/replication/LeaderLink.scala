@@ -19,7 +19,7 @@ import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.concurrent.duration.FiniteDuration
 
-/** 見張っているメインコンテナーとのやりとりです。引き継がれると、相手が変わります。 */
+/** 監視しているメインコンテナーとのやりとりです。引き継がれると、相手が変わります。 */
 private[jade] final class LeaderLink(
     joinedTo: Endpoint,
     transport: JicpLink,
@@ -35,7 +35,7 @@ private[jade] final class LeaderLink(
   def moveTo(address: TransportAddress): Unit =
     leader.set(ManagerAddress.read(address))
 
-  /** プラットフォームの命令を送ります。応答が無ければ、待たずに失敗にします。 */
+  /** プラットフォームのコマンドを送ります。応答が無ければ、待たずに失敗にします。 */
   def platform(code: PlatformCommand, params: Value*): Future[Value] = {
     val to = endpoint
     val silent =

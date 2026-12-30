@@ -13,9 +13,9 @@ import scodec.bits.ByteVector
 import scala.annotation.tailrec
 import scala.collection.immutable.Queue
 
-/** WASM のエージェントです。移動した後は、元の名前に届いたメッセージの転送係になります。
+/** WASM のエージェントです。移動した後は、元の名前に届いたメッセージの転送エージェントになります。
   *
-  * 移動の決まりは、PROTOCOL.md の「移動の会話」のとおりです。
+  * 移動の決まりは、wiki の「WASM エージェントの移動プロトコル」の「移動の会話」のとおりです。
   *
   * @param held モジュールにまだ渡していないメッセージです
   * @param visits 移ってきた会話と、そのときの移動元の名前です
@@ -118,7 +118,7 @@ private[wasm] final case class Resident private[mobility] (
     }
   }
 
-  // 断られたことや、届かなかったことの知らせです。本人を移した後のものは、送り直すので、気にしません
+  // 拒否されたことや、届かなかったことの通知です。本人を移した後のものは、送り直すので、気にしません
   private def refused(
       handoff: Handoff,
       conversation: ConversationId

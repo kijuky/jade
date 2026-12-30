@@ -24,10 +24,10 @@ private[jade] enum FrontValue {
   case Agent(id: AgentId)
 }
 
-/** FrontEnd と BackEnd の間の、命令と応答の番号です。 */
+/** FrontEnd と BackEnd の間の、コマンドと応答の番号です。 */
 private[jade] enum FrontCode(val number: Int) {
 
-  // FrontEnd が受ける命令です
+  // FrontEnd が受けるコマンドです
   case CreateAgent extends FrontCode(10)
   case KillAgent extends FrontCode(11)
   case SuspendAgent extends FrontCode(12)
@@ -35,7 +35,7 @@ private[jade] enum FrontCode(val number: Int) {
   case MessageIn extends FrontCode(14)
   case Synch extends FrontCode(16)
 
-  // BackEnd が受ける命令です
+  // BackEnd が受けるコマンドです
   case BornAgent extends FrontCode(20)
   case DeadAgent extends FrontCode(21)
   case SuspendedAgent extends FrontCode(22)
@@ -48,7 +48,7 @@ private[jade] enum FrontCode(val number: Int) {
   case Error extends FrontCode(2)
 }
 
-/** FrontEnd と BackEnd の間の命令と応答です。 */
+/** FrontEnd と BackEnd の間のコマンドと応答です。 */
 private[jade] final case class FrontCommand(
     code: FrontCode,
     params: Seq[FrontValue]

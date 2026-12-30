@@ -15,7 +15,7 @@ import io.github.kijuky.jade.common.model.AgentId
 import scala.PartialFunction
 import scala.concurrent.Future
 
-/** ほかのコンテナーから届いた、トピックの登録と解除の命令です。 */
+/** ほかのコンテナーから届いた、トピックの登録と解除のコマンドです。 */
 private[jade] object Subscription {
 
   def unapply(command: HorizontalCommand): Option[(Registration, Boolean)] =
@@ -30,7 +30,7 @@ private[jade] object Subscription {
     }
 }
 
-/** ほかのコンテナーから届いた、メッセージの配送の命令です。 */
+/** ほかのコンテナーから届いた、メッセージの配送のコマンドです。 */
 private[jade] object Dispatch {
 
   def unapply(command: HorizontalCommand): Option[(Seq[AclMessage], AgentId)] =
@@ -49,7 +49,7 @@ private[jade] object Dispatch {
         (messages, receiver)
     }
 
-  /** ノードへの命令を処理します。配送はこのコンテナーに配り、ほかの命令は `other` に渡します。 */
+  /** ノードへのコマンドを処理します。配送はこのコンテナーに配り、ほかのコマンドは `other` に渡します。 */
   def serve(command: Command, local: LocalAgents)(
       other: HorizontalCommand => Future[Value]
   ): Future[Value] =

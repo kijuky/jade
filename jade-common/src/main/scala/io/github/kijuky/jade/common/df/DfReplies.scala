@@ -4,7 +4,7 @@ import io.github.kijuky.jade.common.acl.ManagementContent
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.Performative
 
-/** DF が依頼を断る返事です。 */
+/** DF が依頼を拒否する返事です。 */
 private[jade] object DfReplies {
 
   def failure(

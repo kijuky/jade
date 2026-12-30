@@ -18,7 +18,7 @@ import scala.util.Failure
 import scala.util.Success
 import scala.util.Try
 
-/** JADE の DFService と AMSService でメインコンテナーを操作し、結果を judge に知らせます。 */
+/** JADE の DFService と AMSService でメインコンテナーを操作し、結果を judge に通知します。 */
 class JadeConformanceAgent extends Agent {
 
   override protected def setup(): Unit = {

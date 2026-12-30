@@ -17,7 +17,7 @@ import scodec.bits.ByteVector
 
 private[jade] final case class ContainerId(name: ContainerName, address: Host)
 
-/** 別の JVM にあるノードの参照です。`id` はそのノードへの命令の宛先番号です。 */
+/** 別の JVM にあるノードの参照です。`id` はそのノードへのコマンドの宛先番号です。 */
 private[jade] final case class NodeRef(
     name: ContainerName,
     id: NodeId,
@@ -31,7 +31,7 @@ private[jade] object NodeRef {
   val Unnamed: ContainerName = ContainerName("No-Name")
 }
 
-/** MTP の名前、実装のクラス名、受け口のアドレス、扱うプロトコルです。 */
+/** MTP の名前、実装のクラス名、エンドポイントのアドレス、扱うプロトコルです。 */
 private[jade] final case class MtpDescriptor(
     name: String,
     className: ClassName,
@@ -75,11 +75,11 @@ private[jade] enum Value {
   /** 同じ相手への、まとめて届いたメッセージです。JADE は、送信が溜まるとまとめて送ります。こちらからは送りません。 */
   case Messages(payloads: Seq[AclMessage])
 
-  /** 外のプラットフォームから来たメッセージの封筒です。本体の表現と文字コードを持ちます。 */
+  /** 外のプラットフォームから来たメッセージのエンベロープです。本体の表現と文字コードを持ちます。 */
   /** @param representation
     *   本文の表現です。空なら、LEAP の形です
     * @param properties
-    *   利用者定義の項目です
+    *   ユーザー定義の項目です
     */
   case Envelope(
       representation: String,
@@ -89,12 +89,12 @@ private[jade] enum Value {
       properties: Seq[(String, Value)]
   )
 
-  /** Java の直列化で送る値です。受け取った中身は読みません。命令の応答では、例外です。 */
+  /** Java のシリアライズ形式で送る値です。受け取った中身は読みません。コマンドの応答では、例外です。 */
   case Serialized(data: ByteVector)
 
   case Bytes(data: ByteVector)
 
-  /** MTP の説明です。別のプラットフォームへの経路を、コンテナーに知らせます。 */
+  /** MTP の説明です。別のプラットフォームへの経路を、コンテナーに通知します。 */
   case Mtp(descriptor: MtpDescriptor)
 
   /** 中身を解釈しない値です。 */
@@ -102,7 +102,7 @@ private[jade] enum Value {
 }
 
 /** @param requester
-  *   命令を起こした利用者の principal と証明です。JADE-S は、これで権限を確かめます
+  *   コマンドを起こしたユーザーの principal と証明です。JADE-S は、これで権限を確かめます
   */
 private[jade] final case class HorizontalCommand(
     service: String,
@@ -111,14 +111,14 @@ private[jade] final case class HorizontalCommand(
     requester: Option[(Value, Value)]
 )
 
-/** コンテナー間の命令と、その応答です。 */
+/** コンテナー間のコマンドと、その応答です。 */
 private[jade] final case class Command(
     code: Int,
     objectId: NodeId,
     params: Seq[Value]
 ) {
 
-  /** 相手が断ったことは、誤りの応答か、Java の直列化の例外が返ることで分かります。 */
+  /** 相手が拒否したことは、誤りの応答か、シリアライズされた Java の例外が返ることで分かります。 */
   def refused: Boolean =
     code == Reply.Error.code || params.headOption.exists({
       case Value.Serialized(_) => true

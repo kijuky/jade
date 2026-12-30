@@ -14,11 +14,11 @@ import zio.ZIO
 
 import scala.concurrent.duration.*
 
-/** 本物の JADE の監視の道具が、ZIO のメインコンテナーから出来事を受け取ります。 */
+/** オリジナルの JADE の監視ツールが、ZIO のメインコンテナーからイベントを受け取ります。 */
 class ZioObservationSuite extends munit.FunSuite {
   override val munitTimeout: FiniteDuration = 120.seconds
 
-  test("JADE の監視の道具が、ZIO のプラットフォームの出来事を受け取る") {
+  test("JADE の監視ツールが、ZIO のプラットフォームのイベントを受け取る") {
     val provider = classOf[EchoProvider].getName
     assertEquals(
       judged(s"watcher:${classOf[JadeWatcherAgent].getName}($provider)"),
@@ -34,7 +34,7 @@ class ZioObservationSuite extends munit.FunSuite {
     )
   }
 
-  test("JADE の Sniffer と Introspector の依頼で、ZIO のエージェントの通信と状態を知らせる") {
+  test("JADE の Sniffer と Introspector の依頼で、ZIO のエージェントの通信と状態を通知する") {
     assertEquals(
       judged(s"sniffer:${classOf[JadeSnifferAgent].getName}(zio-echo)"),
       Seq(

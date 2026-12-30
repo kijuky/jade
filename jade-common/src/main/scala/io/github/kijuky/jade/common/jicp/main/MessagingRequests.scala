@@ -15,7 +15,7 @@ import io.github.kijuky.jade.common.model.ContainerName
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** メインコンテナーが受ける、配送と経路の命令です。 */
+/** メインコンテナーが受ける、配送と経路のコマンドです。 */
 private[jade] final class MessagingRequests(
     local: LocalAgents,
     directory: PlatformDirectory,

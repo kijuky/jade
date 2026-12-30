@@ -4,7 +4,7 @@ import io.github.kijuky.jade.common.model.UserName
 
 import scala.PartialFunction
 
-/** 利用者の名前とパスワードです。 */
+/** ユーザーの名前とパスワードです。 */
 final case class Credentials(user: UserName, password: String) {
 
   // パスワードは、ログに出しません
@@ -15,7 +15,7 @@ final case class Credentials(user: UserName, password: String) {
 /** JADE-S の `logincallback` の入力方法のうち、Cmdline と Text です。画面で尋ねる Dialog は持ちません。 */
 object Credentials {
 
-  /** Cmdline の形です。`利用者名:パスワード` を読みます。 */
+  /** Cmdline の形です。`ユーザー名:パスワード` を読みます。 */
   def parse(line: String): Option[Credentials] =
     PartialFunction.condOpt(line.split(":", 2)) {
       case Array(user, password) if user.nonEmpty =>

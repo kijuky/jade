@@ -10,14 +10,14 @@ import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
 
-/** 予備のメインコンテナーが引き継ぐ、メインコンテナーの状態です。
+/** バックアップのメインコンテナーが引き継ぐ、メインコンテナーの状態です。
   *
   * @param address メインコンテナーがコンテナーを受け付けていた、`jicp://` で始まるアドレスです
-  * @param registry コンテナーとエージェントの居場所です
+  * @param registry コンテナーとエージェントのロケーションです
   * @param topics トピックの登録です
   * @param leader メインコンテナーのノードの名前です
-  * @param own 写していた予備の、ノードの名前です
-  * @param behind 後から登録した予備です。引き継いだメインコンテナーが受け持ちます
+  * @param own コピーしていたバックアップの、ノードの名前です
+  * @param behind 後から登録したバックアップです。引き継いだメインコンテナーが受け持ちます
   */
 private[jade] final case class Snapshot(
     platformName: PlatformName,
@@ -29,7 +29,7 @@ private[jade] final case class Snapshot(
     behind: Seq[Replicas.Replica]
 ) {
 
-  /** メインコンテナーと一緒に止まったエージェントと、予備をやめるノードを外します。 */
+  /** メインコンテナーと一緒に止まったエージェントと、バックアップをやめるノードを外します。 */
   def survivors: Snapshot = {
     val lost = registry.residents(leader.name)
     val kept = lost.foldLeft(registry)(_.forget(_))

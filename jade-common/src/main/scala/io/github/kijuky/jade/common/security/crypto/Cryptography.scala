@@ -142,7 +142,7 @@ private[jade] object Cryptography {
     Seq.fill(in.readInt())(in.readNBytes(in.readInt()))
   }
 
-  /** 鍵の持ち主を、プラットフォームが保証するときの署名の対象です。 */
+  /** 鍵の所有者を、プラットフォームが保証するときの署名の対象です。 */
   def certified(agent: LocalName, publicKey: Array[Byte]): Array[Byte] =
     pack(
       Seq(

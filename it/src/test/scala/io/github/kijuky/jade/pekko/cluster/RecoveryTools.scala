@@ -19,7 +19,7 @@ import scala.concurrent.duration.*
 import scala.concurrent.duration.Duration
 import scala.util.Using
 
-/** メインコンテナーを止めるテストで使う道具です。 */
+/** メインコンテナーを止めるテストで使うユーティリティです。 */
 trait RecoveryTools extends JadeOutput {
 
   override val munitTimeout: Duration = 150.seconds

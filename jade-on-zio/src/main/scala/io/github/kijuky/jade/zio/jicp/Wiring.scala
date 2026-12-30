@@ -21,10 +21,10 @@ import java.util.concurrent.atomic.AtomicReference
 /** JICP でほかのコンテナーと話すコンテナーの部品です。
   *
   * プラットフォームは、メインコンテナーに参加するか、メインコンテナーになってから、[[assemble]] でできあがります。
-  * それまでに届いたメッセージと命令は、できあがるまで待たせます。
+  * それまでに届いたメッセージとコマンドは、できあがるまで待たせます。
   *
-  * @param link JICP の命令を送る口です
-  * @param bind JICP の命令に答える口を、後から渡します
+  * @param link JICP のコマンドを送るインターフェースです
+  * @param bind JICP のコマンドのハンドラーを、後から渡します
   */
 private[zio] final case class Wiring(
     engine: ZioEngine,
@@ -38,7 +38,7 @@ private[zio] final case class Wiring(
     bind: JicpLink.Bind
 ) {
 
-  /** ほかのコンテナーから、このコンテナーのエージェントに配り、操作する口です。 */
+  /** ほかのコンテナーから、このコンテナーのエージェントに配り、操作するインターフェースです。 */
   def agents(adjust: AgentControl => AgentControl): ContainerAgents =
     ContainerAgents(residents, keyring, ready, address, engine, adjust)
 
@@ -65,7 +65,7 @@ private[zio] final case class Wiring(
 
 private[zio] object Wiring {
 
-  /** `local` で JICP の命令を、`http` で HTTP の MTP を受け付け始めます。 */
+  /** `local` で JICP のコマンドを、`http` で HTTP の MTP を受け付け始めます。 */
   def make(
       local: Endpoint,
       http: Endpoint,

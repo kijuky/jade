@@ -37,7 +37,7 @@ private[pekko] final class FrontEndServer private (
 private[pekko] object FrontEndServer {
 
   /** @param create
-    *   依頼の内容から BackEnd を作ります。渡す関数で、FrontEnd に命令を送ります
+    *   依頼の内容から BackEnd を作ります。渡す関数で、FrontEnd にコマンドを送ります
     */
   def bind(at: Endpoint, security: Security)(
       create: (

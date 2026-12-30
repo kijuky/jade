@@ -7,13 +7,13 @@ import java.net.URI
 import java.nio.charset.StandardCharsets
 import java.time.Instant
 
-/** HTTP の MTP の要求を、ソケットに直接書く実行環境のための、要求のバイト列と応答の読み方です。
+/** HTTP の MTP のリクエストを、ソケットに直接書く実行環境のための、リクエストのバイト列と応答の読み方です。
   *
   * JADE の応答は長さが無く、接続も閉じないので、状態行だけを読んで接続を閉じます。
   */
 private[jade] object RawHttp {
 
-  /** `url` に `to` 宛ての `message` を送る、POST の要求です。送ったら接続を閉じるように頼みます。 */
+  /** `url` に `to` 宛ての `message` を送る、POST リクエストです。送ったら接続を閉じるように頼みます。 */
   def request(
       url: URI,
       to: AgentId,
@@ -38,7 +38,7 @@ private[jade] object RawHttp {
     head.getBytes(StandardCharsets.US_ASCII) ++ body
   }
 
-  /** 指定が無ければ、スキームの既定のポートです。 */
+  /** 指定が無ければ、スキームのデフォルトのポートです。 */
   def port(url: URI): Int =
     if (url.getPort >= 0) url.getPort
     else if (url.getScheme == "https") 443

@@ -18,7 +18,7 @@ import zio.ZIO
 
 import java.time.Clock as JavaClock
 
-/** `df` という名前で動かす、DF（黄色いページ）のエージェントです。答え方は jade-on-pekko と共有します。 */
+/** `df` という名前で動かす、DF（イエローページ）のエージェントです。答え方は jade-on-pekko と共有します。 */
 private[zio] object Directory {
   val localName: LocalName = LocalName("df")
 

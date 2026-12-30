@@ -22,7 +22,7 @@ import zio.ZIO
 import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.Future
 
-/** ほかのコンテナーから、このコンテナーのエージェントに配り、操作するための口です。
+/** ほかのコンテナーから、このコンテナーのエージェントに配り、操作するためのインターフェースです。
   *
   * プラットフォームは、メインコンテナーに参加してからできあがるので、できあがるまで `platform` で待ちます。
   * 分割コンテナーは、`adjust` で、エージェントの作成などを FrontEnd に回します。
@@ -59,7 +59,7 @@ private[zio] final class ContainerAgents(
       })
       .ignore
 
-  // できあがる前の出来事は、知らせる相手が居ないので捨てます
+  // できあがる前のイベントは、通知する相手が居ないので捨てます
   private def ready: ZIO[Any, Option[Nothing], ZioPlatform] =
     platform.poll.some.flatten
 
@@ -75,7 +75,7 @@ private[zio] final class ContainerAgents(
       receiver: AgentId,
       reason: String
   ): Unit = {
-    // 知らせる相手は送り主です。溜まりすぎたら、記録だけして捨てます
+    // 通知する相手は送信者です。溜まりすぎたら、ログにだけ出力して捨てます
     outboxes.execute(message.sender.fold("")(_.name), _ => ())(() => {
       engine.future(bounce(message, receiver, reason))
     })
@@ -113,7 +113,7 @@ private[zio] final class ContainerAgents(
 
 private[zio] object ContainerAgents {
 
-  /** メインコンテナーからの管理の命令を、このコンテナーのエージェントに反映します。 */
+  /** メインコンテナーからの管理のコマンドを、このコンテナーのエージェントに反映します。 */
   final class Control(platform: ZioPlatform, engine: ZioEngine)
       extends AgentControl {
 
@@ -147,7 +147,7 @@ private[zio] object ContainerAgents {
           .unit
       )
 
-    // 命令への応答を返してから、エージェントを止めて外れます。コンテナーの Scope は、作った側が閉じます
+    // コマンドへの応答を返してから、エージェントを止めて外れます。コンテナーの Scope は、作った側が閉じます
     def shutdown(): Unit = {
       engine.future(platform.depart.delay(Duration.fromSeconds(1)))
       ()
