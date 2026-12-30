@@ -49,6 +49,10 @@ private[load] final class Tally(clock: Clock) {
   def missing: Long =
     sent.sum - settled
 
+  /** 全部の応答が、送った順に返ってきたかどうかです。 */
+  def sound: Boolean =
+    missing == 0 && failed.sum == 0 && disordered.sum == 0
+
   // disordered は、送った順に届かなかった数です
   def report: Map[String, String] =
     Map(
