@@ -3,6 +3,7 @@ package io.github.kijuky.jade.zio
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.df.DfStore
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.local.PlatformKeys
@@ -43,7 +44,8 @@ final class ZioPlatform private[zio] (
     private[zio] val intra: Option[IntraPlatform],
     keys: PlatformKeys,
     agents: ResidentAgents,
-    private[zio] val observer: Observer
+    private[zio] val observer: Observer,
+    private[zio] val directory: DfStore
 ) {
 
   /** JADE のメインコンテナーに参加していれば、メインコンテナーが付けたこのコンテナーの名前です。メインコンテナーなら `Main-Container` です。 */
@@ -81,6 +83,13 @@ final class ZioPlatform private[zio] (
         UnsupportedOperationException("only a main container can persist")
       )
       .flatMap(found => ZIO.blocking(ZIO.fromFuture(_ => found.persist(file))))
+
+  /** DF の登録と購読を `file` に残します。前に残したものがあれば、先に戻します。参加したコンテナーには DF が無いので、失敗します。 */
+  def persistDirectory(file: Path): Task[Unit] =
+    ZIO
+      .fail(UnsupportedOperationException("no DF in this container"))
+      .unless(intra.forall(_.admin.nonEmpty)) *>
+      ZIO.attemptBlocking(directory.persist(file))
 
   /** `localName` で `agent` を起動します。名前が使われていれば失敗します。
     *

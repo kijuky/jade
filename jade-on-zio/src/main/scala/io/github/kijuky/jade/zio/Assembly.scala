@@ -3,8 +3,7 @@ package io.github.kijuky.jade.zio
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.Security
-import io.github.kijuky.jade.common.ams.AgentPlacement
-import io.github.kijuky.jade.common.ams.JadeManagement
+import io.github.kijuky.jade.common.df.DfStore
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.local.PlatformKeys
@@ -16,27 +15,21 @@ import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
-import io.github.kijuky.jade.common.security.Guard
 import io.github.kijuky.jade.common.security.crypto.Keyring
 import io.github.kijuky.jade.common.security.crypto.Unsealing
-import io.github.kijuky.jade.zio.agents.Directory
-import io.github.kijuky.jade.zio.agents.Management
 import io.github.kijuky.jade.zio.delivery.Outboxes
 import io.github.kijuky.jade.zio.delivery.Router
-import io.github.kijuky.jade.zio.jicp.ContainerAgents
 import io.github.kijuky.jade.zio.jicp.ZioEngine
 import io.github.kijuky.jade.zio.mtp.HttpPost
 import io.github.kijuky.jade.zio.mtp.HttpReceiver
 import io.github.kijuky.jade.zio.mtp.Mtps
+import zio.Clock
 import zio.Promise
 import zio.Scope
-import zio.Task
 import zio.UIO
 import zio.ZIO
 
 import java.util.concurrent.atomic.AtomicReference
-import scala.concurrent.ExecutionContext
-import scala.concurrent.Future
 
 /** コンテナーを組み立てます。 */
 private[zio] object Assembly {
@@ -67,7 +60,7 @@ private[zio] object Assembly {
           host
         )
       _ <- routed.succeed(platform.router)
-      _ <- services(platform, host, None, engine)
+      _ <- Services.start(platform, host, None, engine)
     } yield platform
 
   /** HTTP の MTP のエンドポイントです。届いたメッセージは、できあがった `routed` で配ります。 */
@@ -130,6 +123,7 @@ private[zio] object Assembly {
         ZIO.foreachDiscard(addresses)(address => {
           observer.publish(PlatformEvent.MtpAdded(address, container))
         })
+      clock <- Clock.javaClock
     } yield ZioPlatform(
       name,
       addresses,
@@ -139,7 +133,8 @@ private[zio] object Assembly {
       intra,
       keys,
       agents,
-      observer
+      observer,
+      DfStore(engine.warn)(using clock)
     )
 
   // このコンテナーに居ない宛先は、参加しているプラットフォームの、ほかのコンテナーへ送ります
@@ -187,34 +182,4 @@ private[zio] object Assembly {
           )
           .as(true)
       }))
-
-  /** AMS と DF を起動します。DF の検索は 100 件までです。`guard` があれば、AMS への依頼の権限を確かめます。 */
-  def services(
-      platform: ZioPlatform,
-      host: Host,
-      guard: Option[Guard],
-      engine: ZioEngine
-  ): Task[Unit] = {
-    given ExecutionContext = engine.executionContext
-    val address = platform.addresses.headOption.getOrElse(TransportAddress(""))
-    val placement =
-      AgentPlacement(
-        platform.name,
-        host,
-        () => engine.future(platform.platformNames),
-        platform.intra.flatMap(_.admin)
-      )
-    val management =
-      JadeManagement(
-        placement,
-        Future.successful(ContainerAgents.Control(platform, engine)),
-        platform.observer.introspection,
-        platform.observer.origins,
-        guard
-      )
-    val names = platform.platformNames.map(_.map(_.toString))
-    val ams = Management(platform.name, address, names, management)
-    platform.spawn(LocalName(AgentName.Ams), ams.agent) *>
-      platform.spawn(Directory.localName, Directory.agent(100)).unit
-  }
 }

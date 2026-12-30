@@ -6,6 +6,7 @@ import io.github.kijuky.jade.common.ams.AgentPlacement
 import io.github.kijuky.jade.common.ams.JadeManagement
 import io.github.kijuky.jade.common.ams.Origins
 import io.github.kijuky.jade.common.ams.observation.Introspection
+import io.github.kijuky.jade.common.df.DfStore
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.local.PlatformKeys
@@ -60,7 +61,8 @@ final class PekkoPlatform private[pekko] (
     mtps: Mtps,
     private[pekko] val introspection: Introspection,
     private val origins: Origins,
-    private val guard: Option[Guard]
+    private val guard: Option[Guard],
+    private[pekko] val directory: DfStore
 ) extends AutoCloseable {
   private val system = scope.system
 
@@ -114,6 +116,17 @@ final class PekkoPlatform private[pekko] (
         UnsupportedOperationException("only a main container can persist")
       )
     )(_.persist(file))
+
+  /** DF の登録と購読を `file` に残します。前に残したものがあれば、戻してから完了します。
+    *
+    * 参加したコンテナーには DF が無いので、失敗します。残せない登録は、失敗を返して断ります。
+    */
+  def persistDirectory(file: Path): Future[Unit] =
+    if (intra.forall(_.admin.nonEmpty)) {
+      Future(directory.persist(file))(using system.executionContext)
+    } else {
+      Future.failed(UnsupportedOperationException("no DF in this container"))
+    }
 
   def agentId(localName: LocalName): AgentId =
     AgentId(s"$localName@$name", Seq(address))

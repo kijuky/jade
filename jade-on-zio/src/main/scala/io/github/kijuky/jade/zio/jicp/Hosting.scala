@@ -8,7 +8,7 @@ import io.github.kijuky.jade.common.jicp.replication.Follower
 import io.github.kijuky.jade.common.jicp.replication.Snapshot
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.security.Guard
-import io.github.kijuky.jade.zio.Assembly
+import io.github.kijuky.jade.zio.Services
 import io.github.kijuky.jade.zio.ZioPlatform
 import io.github.kijuky.jade.zio.ZioStandby
 import zio.Promise
@@ -100,6 +100,6 @@ private[zio] object Hosting {
         })
       _ <- ZIO.addFinalizer(ZIO.fromFuture(_ => main.close()).ignore)
       platform <- wiring.assemble(name, main)
-      _ <- Assembly.services(platform, containers.host, guard, wiring.engine)
+      _ <- Services.start(platform, containers.host, guard, wiring.engine)
     } yield (platform, main)
 }
