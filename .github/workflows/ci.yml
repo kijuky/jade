@@ -35,7 +35,7 @@ jobs:
               unzip -p "$jar" META-INF/LICENSE | grep -m1 . | grep "$2" > /dev/null || exit 1
             done
           }
-          check jade-4.6.0 'GNU LESSER'
+          check jade-4.6.1 'GNU LESSER'
           check jade-for-scala 'Apache License'
           check jade-common 'GNU LESSER'
           check jade-iiop-common 'GNU LESSER'

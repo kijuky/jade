@@ -11,8 +11,8 @@ object JadeManifest {
     val section = Attributes()
     section.putValue("Specification-Version", jadeVersion)
     section.putValue("Implementation-Version", version)
-    section.putValue("SVN-Revision", "6869")
-    section.putValue("SVN-Date", "30-11-2022 14:47:03")
+    section.putValue("SVN-Revision", "6874")
+    section.putValue("SVN-Date", "11-07-2023 14:59:35")
     manifest.getEntries.put("Jade Informations", section)
     Package.JarManifest(manifest)
   }

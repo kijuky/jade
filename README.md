@@ -1,21 +1,22 @@
 # jade (unofficial)
 
-[JADE](https://jade.tilab.com/) (Java Agent DEvelopment Framework) 4.6.0 を Maven Central から使えるようにする、**非公式**の配布です。Telecom Italia とは関係がありません。
+[JADE](https://jade.tilab.com/) (Java Agent DEvelopment Framework) 4.6.1 を Maven Central から使えるようにする、**非公式**の配布です。Telecom Italia とは関係がありません。
 
 ```scala
-libraryDependencies += "io.github.kijuky" % "jade-4.6.0" % "2.0.0"
+libraryDependencies += "io.github.kijuky" % "jade-4.6.1" % "<version>"
 ```
 
-artifactId は元の JADE のバージョン、version はこの配布のバージョンです。
+artifactId は元の JADE のバージョン、version はこの配布のバージョンです。`jade-4.6.0` から移るときは、`jade-4.6.0` への依存を外してください。別の名前なので、両方を入れると、同じクラスの入った jar が 2 つ並びます。
 
-| バージョン | 必要な Java | 内容 |
-|---|---|---|
-| 2.x | 25 以降 | JDK 25 向けのリリースビルドです |
-| 1.0.0 | 8 以降 | 公式の 4.6.0 の jar と同じバイトコードになるように、Java 5 向けにビルドしたものです |
+| バージョン | artifactId | 必要な Java | 内容 |
+|---|---|---|---|
+| 2.1.0 以降 | `jade-4.6.1` | 25 以降 | JDK 25 向けのリリースビルドです |
+| 2.0.0 | `jade-4.6.0` | 25 以降 | JDK 25 向けのリリースビルドです |
+| 1.0.0 | `jade-4.6.0` | 8 以降 | 公式の 4.6.0 の jar と同じバイトコードになるように、Java 5 向けにビルドしたものです |
 
 ## jade-for-scala
 
-JADE を Scala 3 らしく書くためのライブラリです。`jade-4.6.0` に依存します。
+JADE を Scala 3 らしく書くためのライブラリです。`jade-4.6.1` に依存します。
 
 ```scala
 libraryDependencies += "io.github.kijuky" %% "jade-for-scala" % "<version>"
@@ -46,7 +47,7 @@ platform.start("echo", echoAgent)
 
 | モジュール | 内容 | 説明 |
 |---|---|---|
-| `jade-4.6.0` | JADE 本体 | [JADE からの変更点](https://github.com/kijuky/jade/wiki/JADE-からの変更点) |
+| `jade-4.6.1` | JADE 本体 | [JADE からの変更点](https://github.com/kijuky/jade/wiki/JADE-からの変更点) |
 | `jade-for-scala` | JADE を Scala 3 らしく書くためのライブラリ | [上の例](#jade-for-scala) |
 | `jade-on-pekko`、`jade-on-pekko-iiop` | Apache Pekko の上で動く FIPA のプラットフォーム。JADE のコンテナーとも、メインコンテナーともつながります | [jade-on-pekko](https://github.com/kijuky/jade/wiki/jade-on-pekko)、[セキュリティ](https://github.com/kijuky/jade/wiki/jade-on-pekko-のセキュリティ) |
 | `jade-on-zio`、`jade-on-zio-iiop` | ZIO の上で動く FIPA のプラットフォーム（実験的） | [jade-on-zio](https://github.com/kijuky/jade/wiki/jade-on-zio) |

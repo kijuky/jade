@@ -1,4 +1,4 @@
-val jadeVersion = "4.6.0"
+val jadeVersion = "4.6.1"
 val lgpl =
   Seq(
     License(
