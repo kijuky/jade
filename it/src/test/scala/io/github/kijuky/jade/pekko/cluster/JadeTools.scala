@@ -77,7 +77,7 @@ private[jade] object JadeTools {
     runtime.createMainContainer(settings)
   }
 
-  /** 前のテストの JADE は、止めてから 1 秒ほど通信を閉じません。その間は、別の名前のプラットフォームを起動できないので、閉じるまで待ちます。 */
+  /** JADE の停止は非同期です。前のテストの JADE が動いている間は、別の名前のプラットフォームを起動できないので、閉じるまで待ちます。 */
   def awaitClosed(): Unit = {
     awaitClosed(tries = 200)
   }
