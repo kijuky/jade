@@ -290,6 +290,7 @@ JADE の `doMove()`（同じプラットフォームの中の、コンテナー�
 - JavaCC と IDL コンパイラの生成物はリポジトリに置かず、ビルドのときに `.jj` と `fipa.idl` から生成します。
 - 分割コンテナーの FrontEnd がつなぎ直したときに、BackEnd が固まったり、同じメッセージが 2 回届いたりしないように、`jade.imtp.leap.JICP.BIBEDispatcher`、`jade.imtp.leap.nio.NIOBEDispatcher`、`jade.imtp.leap.MicroStub` を変えています。
 - メインコンテナーの起動と分割コンテナーの BackEnd の参加が重なっても、起動が失敗しないように、`jade.core.PlatformManagerImpl` を変えています。
+- 別のプラットフォームのエージェントに続けて送っても届くように、`jade.core.messaging.OutBox` を変えています。
 - Java 25 の既定の XML パーサーで HTTP の MTP が受信できるように、`jade.mtp.http.XMLCodec` のパーサーの作り方を変えています。
 - 同じ接続に 2 つのスレッドが同時に書いてもパケットが壊れず、FrontEnd がつないだ返事が BackEnd からのコマンドより先に届くように、`jade.imtp.leap.JICP.JICPConnection`、`jade.imtp.leap.JICP.JICPServer`、`jade.imtp.leap.nio.BEManagementService` を変えています。
 - 同じ JVM で JADE を終えてすぐに次のコンテナーを起動しても、前のコンテナーの後片付けに巻き込まれないように、`jade.imtp.leap.CommandDispatcher` と `jade.imtp.leap.LEAPIMTPManager` を変えています。

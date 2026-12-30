@@ -11,8 +11,10 @@ import io.github.kijuky.jade.pekko.TestClock.given
 import io.github.kijuky.jade.pekko.interop.JadeFlooderAgent
 import io.github.kijuky.jade.pekko.interop.JadeOutput
 import io.github.kijuky.jade.pekko.interop.JadeProcesses
+import io.github.kijuky.jade.scaladsl.*
 import io.github.kijuky.jade.zio.ZioPlatform
 import io.github.kijuky.jade.zio.ZioTesting
+import jade.core.AID
 import org.apache.pekko.actor.typed.scaladsl.Behaviors
 import zio.Duration
 import zio.Queue
@@ -21,10 +23,12 @@ import zio.ZIO
 
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.logging.Level
+import java.util.logging.Logger
 import scala.concurrent.duration.*
 import scala.util.Using
 
-/** 本物の JADE が、同じ相手への溜まった送信をまとめて送っても、1 通ずつ順に届きます。 */
+/** 本物の JADE から、同じ相手に続けて送っても、1 通ずつ順に届きます。 */
 class BurstSuite extends JadeOutput {
   override val munitTimeout: FiniteDuration = 90.seconds
 
@@ -38,31 +42,34 @@ class BurstSuite extends JadeOutput {
       s"flooder:${classOf[JadeFlooderAgent].getName}(counter,$Count)"
     )
 
+  private def counter(got: LinkedBlockingQueue[String]): PekkoAgent =
+    PekkoAgent(_ => {
+      Behaviors.receiveMessage[AclMessage](message => {
+        got.put(message.content)
+        Behaviors.same
+      })
+    })
+
+  // 届かないときは、10 秒であきらめて、届いた分を返します
+  private def received(got: LinkedBlockingQueue[String]): Seq[String] =
+    Iterator
+      .continually(Option(got.poll(10, TimeUnit.SECONDS)))
+      .take(Count)
+      .takeWhile(_.nonEmpty)
+      .flatten
+      .toSeq
+
   test("Pekko のエージェントに、続けて送ったメッセージが順に届く") {
     val got = LinkedBlockingQueue[String]()
-    val counter =
-      PekkoAgent(_ => {
-        Behaviors.receiveMessage[AclMessage](message => {
-          got.put(message.content)
-          Behaviors.same
-        })
-      })
     Using.resource(
       ContainerTools.await(
         PekkoPlatform.main(PlatformName("net"), port = Port.Any)
       )
     )(pekko => {
-      ContainerTools.await(pekko.spawn(LocalName("counter"), counter))
+      ContainerTools.await(pekko.spawn(LocalName("counter"), counter(got)))
       val jade = flood(ContainerTools.joinPort(pekko))
       Using.resource(JadeProcesses.jadeResource(jade))(_ => {
-        val received =
-          Iterator
-            .continually(Option(got.poll(10, TimeUnit.SECONDS)))
-            .take(Count)
-            .takeWhile(_.nonEmpty)
-            .flatten
-            .toSeq
-        assertEquals(received, expected)
+        assertEquals(received(got), expected)
       })
     })
   }
@@ -91,5 +98,35 @@ class BurstSuite extends JadeOutput {
         messages <- got.takeAll
       } yield messages.map(_.content).toSeq)
     assertEquals(received, expected)
+  }
+
+  test("別のプラットフォームのエージェントに、HTTP で続けて送ったメッセージが順に届く") {
+    // JADE は起動と終了をログに出すので、テストの間は止めます
+    Logger.getLogger("").setLevel(Level.OFF)
+    val got = LinkedBlockingQueue[String]()
+    Using.resource(
+      ContainerTools.await(
+        PekkoPlatform.start(PlatformName("far"), port = Port.Any)
+      )
+    )(pekko => {
+      ContainerTools.await(pekko.spawn(LocalName("counter"), counter(got)))
+      val peer = AID("counter@far", AID.ISGUID)
+      peer.addAddresses(pekko.address)
+      val flooder =
+        ScalaAgent {
+          oneShot {
+            expected.foreach(content => {
+              send(Message(Performative.Inform, Seq(peer), content))
+            })
+          }
+        }
+      val address = s"http://127.0.0.1:${ContainerTools.freePort}/acc"
+      val main = JadeTools.httpMain("near", address)
+      main.acceptNewAgent("flooder", JadeAgent(flooder)).start()
+      val found = received(got)
+      main.getPlatformController.kill()
+
+      assertEquals(found, expected)
+    })
   }
 }
