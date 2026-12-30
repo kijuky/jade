@@ -118,6 +118,8 @@ private[zio] object Assembly {
       keys =
         PlatformKeys(name, keyring, names, intra)(using engine.executionContext)
       sending = Sending(router, intra, keyring, engine, observer)
+      agents =
+        ResidentAgents(residents, intra, keys, sending, observer, scope)
       // HTTP の MTP は、このコンテナーのものです
       container = intra.fold(ContainerName.Main)(_.name)
       _ <-
@@ -131,9 +133,8 @@ private[zio] object Assembly {
       router,
       mtps,
       intra,
-      scope,
       keys,
-      sending,
+      agents,
       observer
     )
 

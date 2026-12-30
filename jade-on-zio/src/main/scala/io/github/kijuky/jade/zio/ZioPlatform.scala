@@ -21,7 +21,6 @@ import io.github.kijuky.jade.zio.jicp.Hosting
 import io.github.kijuky.jade.zio.jicp.Joining
 import io.github.kijuky.jade.zio.mtp.MtpProvider
 import io.github.kijuky.jade.zio.mtp.Mtps
-import zio.Promise
 import zio.Scope
 import zio.Task
 import zio.UIO
@@ -42,9 +41,8 @@ final class ZioPlatform private[zio] (
     private[zio] val router: Router,
     mtps: Mtps,
     private[zio] val intra: Option[IntraPlatform],
-    scope: Scope,
     keys: PlatformKeys,
-    sending: Sending,
+    agents: ResidentAgents,
     private[zio] val observer: Observer
 ) {
 
@@ -88,37 +86,10 @@ final class ZioPlatform private[zio] (
     *
     * JADE のメインコンテナーに参加していれば、メインコンテナーに名前を登録してから起動します。
     */
-  def spawn(localName: LocalName, agent: ZioAgent): Task[AgentId] =
-    for {
-      _ <-
-        ZIO.when(localName.isEmpty)(
-          ZIO.fail(IllegalArgumentException("the agent name is empty"))
-        )
-      mailbox <- Mailbox.make
-      stop <- Promise.make[Nothing, Unit]
-      resident = Resident(localName, mailbox, stop)
-      claimed <- residents.claim(localName, resident)
-      _ <-
-        ZIO.unless(claimed)(
-          ZIO.fail(IllegalArgumentException(s"$localName is already used"))
-        )
-      id = agentId(localName)
-      _ <- announce(id).tapError(_ => residents.release(localName, resident))
-      // 鍵の証明に失敗したら、メインに登録した名前も返します
-      _ <-
-        ZIO
-          .fromFuture(_ => keys.registered(localName))
-          .tapError(_ => leave(id) *> residents.release(localName, resident))
-      _ <- observer.born(localName, containerName)
-      context = AgentContext(id, mailbox, sending.from(id), observer)
-      _ <-
-        ZIO
-          .scoped(agent.run(context))
-          .raceFirst(stop.await)
-          .tapErrorCause(ZIO.logErrorCause(s"agent ${id.name} failed", _))
-          .ensuring(residents.release(localName, resident) *> leave(id))
-          .forkIn(scope)
-    } yield id
+  def spawn(localName: LocalName, agent: ZioAgent): Task[AgentId] = {
+    val id = agentId(localName)
+    agents.spawn(localName, id, agent).as(id)
+  }
 
   /** `localName` のエージェントを止めます。居なければ `false` です。 */
   def kill(localName: LocalName): UIO[Boolean] =
@@ -169,13 +140,6 @@ final class ZioPlatform private[zio] (
   /** エージェントの外から送ります。送信者は、メッセージに書いたままです。 */
   def send(message: AclMessage): UIO[Unit] =
     router.route(message)
-
-  private def announce(id: AgentId): Task[Unit] =
-    intra.fold(ZIO.unit)(found => ZIO.fromFuture(_ => found.started(id)))
-
-  private def leave(id: AgentId): UIO[Unit] =
-    observer.publish(PlatformEvent.AgentDead(id.localName)) *>
-      ZIO.succeed(intra.foreach(_.stopped(id)))
 }
 
 object ZioPlatform {
