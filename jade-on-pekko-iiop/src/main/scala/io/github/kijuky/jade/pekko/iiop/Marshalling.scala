@@ -42,7 +42,7 @@ private[iiop] final class Marshalling(orb: ORB) {
     FipaMessage(Array(envelope), payload)
   }
 
-  /** 宛先は intended-receiver を優先します。無ければ to です。封筒が複数あれば、後のものを使います。 */
+  /** 宛先は intended-receiver を優先します。無ければ to です。エンベロープが複数あれば、後のものを使います。 */
   def receivers(message: FipaMessage): Seq[AgentId] = {
     def last(field: Envelope => Array[AgentID]) =
       message.messageEnvelopes.toSeq.map(field).findLast(_.nonEmpty)

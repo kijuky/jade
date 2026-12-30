@@ -135,7 +135,7 @@ lazy val `jade-for-scala` =
     )
 
 // Pekko にも ZIO にも依存しない、メッセージの形と符号化です。
-// ACL、HTTP の MTP の封筒、JICP、JADE-S の暗号を、どの実行環境の版からも使えるようにします
+// ACL、HTTP の MTP のエンベロープ、JICP、JADE-S の暗号を、どの実行環境の版からも使えるようにします
 lazy val `jade-common` =
   lgplModule("jade-common")
     .settings(

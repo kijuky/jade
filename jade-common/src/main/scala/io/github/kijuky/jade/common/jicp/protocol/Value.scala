@@ -75,7 +75,7 @@ private[jade] enum Value {
   /** 同じ相手への、まとめて届いたメッセージです。JADE は、送信が溜まるとまとめて送ります。こちらからは送りません。 */
   case Messages(payloads: Seq[AclMessage])
 
-  /** 外のプラットフォームから来たメッセージの封筒です。本体の表現と文字コードを持ちます。 */
+  /** 外のプラットフォームから来たメッセージのエンベロープです。本体の表現と文字コードを持ちます。 */
   /** @param representation
     *   本文の表現です。空なら、LEAP の形です
     * @param properties

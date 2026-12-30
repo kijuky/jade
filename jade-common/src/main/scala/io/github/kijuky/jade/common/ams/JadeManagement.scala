@@ -34,7 +34,7 @@ private[jade] final class JadeManagement(
 
   /** 監視の道具の、購読の開始と終了です。返事があれば返します。
     *
-    * @param notice 購読した道具に送る知らせの、宛先などを持つ封筒です
+    * @param notice 購読した道具に送る知らせの、宛先などを持つエンベロープです
     */
   def watch(
       message: AclMessage,

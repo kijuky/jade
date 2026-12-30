@@ -15,7 +15,7 @@ import java.util.Base64
 import javax.xml.parsers.DocumentBuilderFactory
 import scala.util.Try
 
-/** メッセージの封筒の XML 表現（FIPA SC00085）のうち、配送に使う項目です。 */
+/** メッセージのエンベロープの XML 表現（FIPA SC00085）のうち、配送に使う項目です。 */
 private[jade] final case class Envelope(
     to: Seq[AgentId],
     from: Option[AgentId],

@@ -8,16 +8,16 @@ import io.github.kijuky.jade.common.security.crypto.Sealed
 import java.nio.charset.StandardCharsets
 import java.time.Instant
 
-/** HTTP の MTP（FIPA SC00084）で送る、封筒とメッセージの 2 つの部分です。送受信の仕方は、実行環境ごとに書きます。 */
+/** HTTP の MTP（FIPA SC00084）で送る、エンベロープとメッセージの 2 つの部分です。送受信の仕方は、実行環境ごとに書きます。 */
 private[jade] object HttpMessage {
 
-  /** 封筒の部分の `Content-Type` です。 */
+  /** エンベロープの部分の `Content-Type` です。 */
   val EnvelopeType = "application/xml; charset=UTF-8"
 
   /** メッセージの部分の `Content-Type` です。ACL の表現の名前は MIME の型の形ではないので、JADE も使う application/text にします。 */
   val PayloadType = "application/text; charset=UTF-8"
 
-  /** `to` に送る、封筒とメッセージの部分を作ります。保護されたメッセージは、JADE-S と同じく、本文と封筒の項目に分けます。 */
+  /** `to` に送る、エンベロープとメッセージの部分を作ります。保護されたメッセージは、JADE-S と同じく、本文とエンベロープの項目に分けます。 */
   def encode(
       to: AgentId,
       message: AclMessage,
@@ -44,7 +44,7 @@ private[jade] object HttpMessage {
     )
   }
 
-  /** 1 つ目の部分が封筒、2 つ目がメッセージです。メッセージと、封筒の宛先を返します。 */
+  /** 1 つ目の部分がエンベロープ、2 つ目がメッセージです。メッセージと、エンベロープの宛先を返します。 */
   def decode(
       parts: Seq[Array[Byte]]
   ): Either[String, (AclMessage, Seq[AgentId])] =
@@ -57,7 +57,7 @@ private[jade] object HttpMessage {
       case _ => Left("expected an envelope and a message")
     }
 
-  /** HTTP の要求の `Content-Type` と本文から、メッセージと、封筒の宛先を取り出します。 */
+  /** HTTP の要求の `Content-Type` と本文から、メッセージと、エンベロープの宛先を取り出します。 */
   def decode(
       contentType: Option[String],
       body: Array[Byte]
@@ -69,7 +69,7 @@ private[jade] object HttpMessage {
       received <- decode(parts)
     } yield received
 
-  // 封筒に `X-security` があれば、本文は読まず、配るときに確かめて開きます
+  // エンベロープに `X-security` があれば、本文は読まず、配るときに確かめて開きます
   private def message(
       envelope: Envelope,
       payload: Array[Byte]

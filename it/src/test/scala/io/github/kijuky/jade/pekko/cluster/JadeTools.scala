@@ -89,7 +89,7 @@ private[jade] object JadeTools {
       awaitClosed(tries - 1)
     }
 
-  /** 封筒で UTF-8 を指定します。指定が無いと、US-ASCII で書けないときだけ UTF-8 で送ります。 */
+  /** エンベロープで UTF-8 を指定します。指定が無いと、US-ASCII で書けないときだけ UTF-8 で送ります。 */
   def utf8(message: ACLMessage): ACLMessage = {
     message.setDefaultEnvelope()
     message.getEnvelope.setPayloadEncoding(StandardCharsets.UTF_8.name)

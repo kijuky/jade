@@ -20,7 +20,7 @@ private[jade] final case class SecurityData(
     publicKey: Array[Byte]
 )
 
-/** 封筒の `X-security` に入る、JADE-S の `SecurityObject[]` です。 */
+/** エンベロープの `X-security` に入る、JADE-S の `SecurityObject[]` です。 */
 private[jade] final case class SecurityObjects(
     signature: Option[SecurityData],
     encryption: Option[SecurityData],
@@ -29,7 +29,7 @@ private[jade] final case class SecurityObjects(
 
 private[jade] object SecurityObjects {
 
-  /** 封筒の利用者定義の項目の名前です。 */
+  /** エンベロープの利用者定義の項目の名前です。 */
   val Name = "X-security"
 
   // 保護の区分です。番号は JADE-S の `SecurityObject` の種類です

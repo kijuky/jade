@@ -43,7 +43,7 @@ private[jade] enum Serialized {
 /** 直列化の読み書きです。
   *
   * 外から届くデータを `ObjectInputStream` で読むと、任意のクラスを作らされます。ここではクラスを作らずに、値だけを読みます。
-  * 対応するのは、JADE-S の封筒に現れる形（int と参照のフィールドを持つクラス、byte と参照の配列、文字列）です。
+  * 対応するのは、JADE-S のエンベロープに現れる形（int と参照のフィールドを持つクラス、byte と参照の配列、文字列）です。
   * フィールドの型は、`I` か、参照の型の署名（`[B` や `Ljava/lang/String;`）で表します。
   */
 private[jade] object Serialized {

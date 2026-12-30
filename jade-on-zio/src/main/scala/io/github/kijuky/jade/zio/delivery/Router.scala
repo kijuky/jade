@@ -28,7 +28,7 @@ private[zio] final class Router(
   def route(message: AclMessage): UIO[Unit] =
     deliver(message, message.receivers)
 
-  /** HTTP で外から届いたメッセージを、封筒の宛先のうち、このプラットフォームのものに配ります。
+  /** HTTP で外から届いたメッセージを、エンベロープの宛先のうち、このプラットフォームのものに配ります。
     *
     * このプラットフォームのエージェントは MTP を通らないので、そう名乗る送り主は偽りです。配ると、その名前の持ち主の権限で AMS が操作します。
     */

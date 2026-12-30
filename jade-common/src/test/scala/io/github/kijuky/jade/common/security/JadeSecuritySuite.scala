@@ -22,7 +22,7 @@ class JadeSecuritySuite extends munit.FunSuite {
   private def bytes(lines: Seq[String]): Array[Byte] =
     Base64.getDecoder.decode(lines.mkString)
 
-  // 封筒の X-security の値です
+  // エンベロープの X-security の値です
   private val security =
     bytes(
       Seq(

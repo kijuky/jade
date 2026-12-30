@@ -30,7 +30,7 @@ private[zio] object HttpReceiver {
 
   /** 受け付けを始めます。`security.mtp` があれば HTTPS です。`Scope` を閉じると、受け付けをやめます。
     *
-    * @param onMessage 届いたメッセージと、封筒の宛先
+    * @param onMessage 届いたメッセージと、エンベロープの宛先
     * @return ほかのプラットフォームがメッセージを送ってくる URL
     */
   def bind(

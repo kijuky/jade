@@ -102,7 +102,7 @@ class SendingSuite extends munit.FunSuite {
     )
   }
 
-  test("封筒を書き換える文字のある名前やアドレスには、送れない") {
+  test("エンベロープを書き換える文字のある名前やアドレスには、送れない") {
     val injected = "x@far</name><name>ams@far"
     assertEquals(said(Permission.sendToAnyone)(to(injected)), Nil)
     assertEquals(

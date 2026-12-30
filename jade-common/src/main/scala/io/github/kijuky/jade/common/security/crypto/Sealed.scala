@@ -11,7 +11,7 @@ import java.nio.charset.StandardCharsets
 import scala.PartialFunction
 import scala.util.Try
 
-/** 保護されたメッセージの中身です。通信路では、本文と封筒の項目に分けて送ります。
+/** 保護されたメッセージの中身です。通信路では、本文とエンベロープの項目に分けて送ります。
   *
   * @param payload ACL の文字列表現です。暗号化していれば、その暗号文です
   * @param security `X-security` の中身です
@@ -49,7 +49,7 @@ private[jade] final case class Sealed(
 private[jade] object Sealed {
   private val Mark = "JADE-sealed"
 
-  /** 封筒の利用者定義の項目の名前です。 */
+  /** エンベロープの利用者定義の項目の名前です。 */
   val SecurityProperty: String = SecurityObjects.Name
   val CertificateProperty = "X-jade-on-pekko-certificate"
 

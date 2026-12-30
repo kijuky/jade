@@ -32,7 +32,7 @@ class MultipleMessagesSuite extends munit.FunSuite {
     GenericMessage(message)
   }
 
-  // JADE-S と同じく、本文は封をして、鍵などを封筒の項目に入れます
+  // JADE-S と同じく、本文は封をして、鍵などをエンベロープの項目に入れます
   private def protectedMessage(payload: String): GenericMessage = {
     val envelope = Envelope()
     envelope.setFrom(AID("sender@p", AID.ISGUID))

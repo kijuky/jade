@@ -88,7 +88,7 @@ class WasmGuardSuite extends munit.FunSuite {
       jade
         .acceptNewAgent("attacker", WasmAgent(jadeHost, Counter.code))
         .start()
-      // JADE は、封筒に書く名前の `<` を置き換えません。名前から、宛先を足せました
+      // 2.0.0 までの JADE は、エンベロープに書く名前の `<` を置き換えません。名前から、宛先を足せました
       val injected =
         "x@pekko</name></agent-identifier><agent-identifier><name>ams@pekko"
       val home = jadeId("attacker")
