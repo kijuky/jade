@@ -33,6 +33,7 @@ private[jade] enum FrontCode(val number: Int) {
   case SuspendAgent extends FrontCode(12)
   case ResumeAgent extends FrontCode(13)
   case MessageIn extends FrontCode(14)
+  case Exit extends FrontCode(15)
   case Synch extends FrontCode(16)
 
   // BackEnd が受けるコマンドです
@@ -61,11 +62,18 @@ private[jade] object FrontCommand {
 
   // JADE の誤りの応答は、想定した誤りかどうか、例外のクラス名、理由の 3 つです
   def refused(reason: String): FrontCommand =
+    problem("jade.core.NotFoundException", reason)
+
+  /** 相手が居ないことのほかの理由で、できなかったという応答です。JADE は、居ないという応答だと、作れなかったことに気づきません。 */
+  def failed(reason: String): FrontCommand =
+    problem("jade.core.IMTPException", reason)
+
+  private def problem(exception: String, reason: String) =
     FrontCommand(
       FrontCode.Error,
       Seq(
         FrontValue.Flag(true),
-        FrontValue.Text("jade.core.NotFoundException"),
+        FrontValue.Text(exception),
         FrontValue.Text(reason)
       )
     )

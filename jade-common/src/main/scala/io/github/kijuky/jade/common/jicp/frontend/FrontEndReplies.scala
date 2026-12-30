@@ -31,7 +31,10 @@ private[jade] final class FrontEndReplies(
 
   /** 再接続した接続の、始めの応答です。 */
   val ack: JicpPacket =
-    response(FrontEndReplies.HandshakeSession, host.value)
+    response(
+      FrontEndReplies.HandshakeSession,
+      host.value.getBytes(StandardCharsets.ISO_8859_1)
+    )
 
   /** BackEnd を作って、その名前などを返す、始めの応答です。 */
   def created(request: JicpPacket): Future[(MediatorId, JicpPacket)] =
@@ -41,8 +44,8 @@ private[jade] final class FrontEndReplies(
         val answer =
           session.backEnd.properties :+ ("mediator-id" -> id) :+
             ("local-host" -> host.value)
-        val text = answer.map((key, value) => s"$key=$value").mkString("#")
-        (id, response(FrontEndReplies.HandshakeSession, text))
+        val data = FrontEndProperties.write(answer)
+        (id, response(FrontEndReplies.HandshakeSession, data))
       })
 
   /** 再接続した接続の役目です。 */
@@ -94,18 +97,22 @@ private[jade] final class FrontEndReplies(
       sessions
         .get(id)
         .fold[Future[Option[JicpPacket]]](Future.successful(None))(session => {
-          Future
-            .delegate(session.backEnd.handle(FrontCommand.decode(request.data)))
-            .recover(error => FrontCommand.refused(error.toString))
-            .map(answer => reply(FrontCommand.encode(answer)))
+          session.once(request.session)(
+            Future
+              .delegate(
+                session.backEnd.handle(FrontCommand.decode(request.data))
+              )
+              .recover(error => FrontCommand.refused(error.toString))
+              .map(FrontCommand.encode)
+          ).map(reply)
         })
   }
 
-  private def response(session: SessionId, text: String): JicpPacket =
+  private def response(session: SessionId, data: Array[Byte]): JicpPacket =
     JicpPacket(
       PacketType.Response,
       0,
-      text.getBytes(StandardCharsets.ISO_8859_1),
+      data,
       Some(session),
       None
     )

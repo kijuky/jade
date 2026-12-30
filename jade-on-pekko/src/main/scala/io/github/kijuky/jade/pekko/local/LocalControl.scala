@@ -3,6 +3,7 @@ package io.github.kijuky.jade.pekko.local
 import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.model.ClassName
 import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.PekkoAgentProvider
 import io.github.kijuky.jade.pekko.PekkoPlatform
 import org.apache.pekko.actor.typed.ActorRef
@@ -44,6 +45,15 @@ private[pekko] final class LocalControl(
     Future(provider(className).agent(arguments))
       .flatMap(platform.spawn(localName, _))
       .map(_ => ())
+
+  override def installMtp(
+      address: TransportAddress,
+      className: ClassName
+  ): Future[TransportAddress] =
+    platform.installer.install(className, address)
+
+  override def uninstallMtp(address: TransportAddress): Future[Boolean] =
+    platform.installer.uninstall(address)
 
   override def shutdown(): Unit = {
     // コマンドへの応答を返してから閉じます。閉じる処理は待つので、actor の dispatcher では動かしません

@@ -40,6 +40,7 @@ private[jade] final class MemberContainer(
     extends JicpContainer(transport, node) {
   // メインコンテナーが代わると、まれに名前が変わります
   private val container = AtomicReference(joinedAs)
+  private val mtps = AtomicReference(Set.empty[TransportAddress])
 
   override def name: ContainerName =
     container.get().name
@@ -84,8 +85,30 @@ private[jade] final class MemberContainer(
         Future.traverse(local.topics.all.filter(mine(residents, _)))(
           subscription(_, true)
         )
+      _ <- Future.traverse(mtps.get().toSeq)(tellMtp(_, Verb.NewMtp))
     } yield ()
   }
+
+  override def mtpInstalled(address: TransportAddress): Future[Unit] = {
+    mtps.updateAndGet(_ + address)
+    tellMtp(address, Verb.NewMtp)
+  }
+
+  override def mtpRemoved(address: TransportAddress): Future[Unit] = {
+    mtps.updateAndGet(_ - address)
+    tellMtp(address, Verb.DeadMtp)
+  }
+
+  // メインコンテナーが、ほかのコンテナーに経路を通知します
+  private def tellMtp(address: TransportAddress, verb: Verb): Future[Unit] =
+    link
+      .call(
+        verb,
+        Value.Mtp(Services.mtp(address)),
+        Value.Container(container.get())
+      )
+      .map(_ => ())
+      .recover(error => local.warn(s"cannot report an MTP: $error"))
 
   private def mine(
       residents: Seq[AgentId],

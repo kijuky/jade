@@ -4,6 +4,7 @@
 package io.github.kijuky.jade.common.jicp.member
 
 import io.github.kijuky.jade.common.jicp.codec.RequestDecoder
+import io.github.kijuky.jade.common.jicp.codec.RouteOut
 import io.github.kijuky.jade.common.jicp.protocol.AgentRequest
 import io.github.kijuky.jade.common.jicp.protocol.AgentState
 import io.github.kijuky.jade.common.jicp.protocol.Command
@@ -14,6 +15,7 @@ import io.github.kijuky.jade.common.jicp.protocol.MessagingRequest
 import io.github.kijuky.jade.common.jicp.protocol.SecurityRequest
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.jicp.registry.Services
 import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.local.LocalAgents
 import io.github.kijuky.jade.common.model.AgentId
@@ -58,6 +60,20 @@ private[jade] final class MemberCommands(
       case SecurityRequest.CheckAccess(words) =>
         Future.successful(Value.Flag(permitted(words)))
       case MessagingRequest.Notice => Future.successful(Value.Null)
+      case MessagingRequest.InstallMtp(address, className) =>
+        local.control
+          .flatMap(_.installMtp(address, className))
+          .map(installed => Value.Mtp(Services.mtp(installed)))
+          .recover(error => {
+            JadeException.notFound(s"cannot install $className: $error")
+          })
+      case MessagingRequest.UninstallMtp(address) =>
+        local.control
+          .flatMap(_.uninstallMtp(address))
+          .map(answer(_, s"no MTP at $address"))
+      case MessagingRequest.RouteOut(envelope, payload, receiver, address) =>
+        RouteOut.serve(envelope, payload, receiver, address, local)
+        Future.successful(Value.Null)
       case _ => refuse(s"${command.service}/${command.name}")
     }
 
@@ -90,10 +106,10 @@ private[jade] final class MemberCommands(
   ): Future[Value] =
     local.control
       .flatMap(change)
-      .map(found => {
-        if (found) Value.Null
-        else JadeException.notFound(s"no agent ${id.name}")
-      })
+      .map(answer(_, s"no agent ${id.name}"))
+
+  private def answer(found: Boolean, problem: String): Value =
+    if (found) Value.Null else JadeException.notFound(problem)
 
   private def refuse(command: String): Future[Value] = {
     local.warn(s"unsupported command: $command")

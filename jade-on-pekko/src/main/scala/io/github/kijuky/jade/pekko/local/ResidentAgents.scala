@@ -130,7 +130,7 @@ private[pekko] object ResidentAgents {
           receiver: AgentId,
           reason: String
       ): Unit = {
-        local.undeliverable(message, receiver, reason)
+        local.refused(message, receiver, reason)
       }
 
       def warn(problem: String): Unit = {
