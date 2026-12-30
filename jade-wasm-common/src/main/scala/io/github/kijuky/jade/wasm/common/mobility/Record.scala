@@ -41,6 +41,12 @@ private[wasm] enum Stage {
   /** 移動しようとしています。まだ、ここで動くエージェントです。 */
   case Leaving(data: ByteVector, conversation: ConversationId, dock: AgentId)
 
+  /** 同じプラットフォームのほかのコンテナーに運ばれています。移動元と移動先の両方が残します。
+    *
+    * どちらが本人かは、プラットフォームの中で 1 つしか使えない名前で決めます。
+    */
+  case Crossing(data: ByteVector)
+
   /** 本人は、もうここにいません。 */
   case Gone(conversation: ConversationId, to: AgentId, confirmed: Boolean)
 

@@ -7,6 +7,7 @@ import io.github.kijuky.jade.wasm.common.WasmHost
 import io.github.kijuky.jade.wasm.common.mobility.Automaton
 import io.github.kijuky.jade.wasm.common.mobility.Effect
 import io.github.kijuky.jade.wasm.common.mobility.Reaction
+import io.github.kijuky.jade.wasm.common.mobility.Reason
 import io.github.kijuky.jade.zio.AgentContext
 import io.github.kijuky.jade.zio.ZioAgent
 import io.github.kijuky.jade.zio.ZioPlatform
@@ -96,7 +97,13 @@ private final class Performing(
         reaction.effects
       })
       .tap(ZIO.foreachDiscard(_)(perform))
-      .map(!_.contains(Effect.Stop))
+      .flatMap(effects => {
+        if (effects.contains(Effect.Stop)) ZIO.succeed(false)
+        // 受け入れエージェントは、プラットフォームに 1 つです
+        else if (effects.exists(_.isInstanceOf[Effect.Carry]))
+          react(_.stranded(Reason.AlreadyPresent))
+        else ZIO.succeed(true)
+      })
 
   private def perform(effect: Effect): ZIO[Scope, Throwable, Unit] =
     effect match {
@@ -108,11 +115,11 @@ private final class Performing(
         ZIO.foreachDiscard(platform)(
           _.spawn(name, moved).catchAll(problem => {
             ZIO.logWarning(s"cannot start $name: $problem") *>
-              ZIO.foreachDiscard(refused())(context.send)
+              ZIO.foreachDiscard(refused(false))(context.send)
           })
         )
       case Effect.Log(text) => ZIO.logInfo(s"${context.id.name}: $text")
-      case Effect.Stop      => ZIO.unit
+      case _: Effect.Carry | Effect.Stop => ZIO.unit
     }
 
   private def wakeAfter(delay: FiniteDuration): ZIO[Scope, Nothing, Unit] =

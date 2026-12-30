@@ -15,7 +15,7 @@ import scala.annotation.tailrec
 
 /** 別の JVM で動く、受け入れエージェントの居るプラットフォーム `far` です。強制終了しても、同じ場所から起動し直せます。
   *
-  * @param port 待ち受けるポートです
+  * @param port 待ち受けるポートです。`right` のコンテナーなら、参加する先のポートです
   */
 private[jade] final class CrashHost(port: Port) {
   private val directory = Files.createTempDirectory("far")
@@ -28,7 +28,7 @@ private[jade] final class CrashHost(port: Port) {
 
   /** 起動し終えるまで待ちます。
     *
-    * @param kind `jade`、`pekko`、`zio` のプラットフォームです
+    * @param kind `jade`、`pekko`、`zio` のプラットフォームか、JADE のコンテナーの `container` です。`counter` は、カウンターも居るコンテナーです
     * @param stuckAt ここまで来たら、そこで止まります。`awaited before` なら、[[CrashHost.stages]] の `awaited` を残す直前です。空なら止まりません
     */
   def start(kind: String, stuckAt: String): CrashHost.Running = {
@@ -63,6 +63,12 @@ private[jade] object CrashHost {
       close()
     }
 
+    /** ここで強制終了します。 */
+    def kill(): Unit = {
+      Files.createFile(stuck)
+      close()
+    }
+
     def output: String = Files.readString(log)
 
     override def close(): Unit = {
@@ -83,6 +89,7 @@ private[jade] object CrashHost {
     Map(
       "awaited" -> Seq(":stage (awaited"),
       "settled" -> Seq(":stage (staying"),
+      "crossing" -> Seq(":stage (crossing"),
       "leaving" -> Seq(":stage (leaving"),
       "departed" -> Seq(":stage (gone", ":confirmed \"false\""),
       "confirmed" -> Seq(":stage (gone", ":confirmed \"true\"")
@@ -93,11 +100,15 @@ private[jade] object CrashHost {
       extends AgentStore {
     export store.close
     export store.read
-    export store.remove
 
     private def stop(): Unit = {
       Files.createFile(stuck)
       Thread.sleep(Long.MaxValue)
+    }
+
+    override def remove(key: String): Unit = {
+      if (stuckAt == "removed before") stop()
+      store.remove(key)
     }
 
     override def write(key: String, data: ByteVector): Unit = {

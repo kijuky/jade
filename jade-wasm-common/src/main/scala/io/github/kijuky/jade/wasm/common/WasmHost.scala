@@ -10,6 +10,7 @@ import io.github.kijuky.jade.wasm.common.mobility.Automaton
 import io.github.kijuky.jade.wasm.common.mobility.Dock
 import io.github.kijuky.jade.wasm.common.mobility.Identity
 import io.github.kijuky.jade.wasm.common.mobility.Journal
+import io.github.kijuky.jade.wasm.common.mobility.Landing
 import io.github.kijuky.jade.wasm.common.mobility.Resident
 import io.github.kijuky.jade.wasm.common.mobility.Residents
 import io.github.kijuky.jade.wasm.common.runtime.WasmRuntime
@@ -17,6 +18,7 @@ import scodec.bits.ByteVector
 
 import java.nio.charset.StandardCharsets
 import java.time.Clock
+import java.time.Instant
 import java.util.UUID
 import scala.collection.concurrent.TrieMap
 
@@ -61,6 +63,9 @@ final class WasmHost private (
   }
 
   private[wasm] val residents = Residents()
+
+  /** 同じプラットフォームのほかのコンテナーから来て、まだ動き始めていないエージェントです。 */
+  private[wasm] val landings = TrieMap.empty[Identity, Landing]
 
   private val codes = TrieMap.empty[CodeHash, AgentCode]
 
@@ -134,6 +139,10 @@ final class WasmHost private (
       )
     Guest.load(runtime, code.bytes, reach, limits)(using clock)
   }
+
+  /** いま頼んだことの答えを待つ期限です。 */
+  private[wasm] def deadline: Instant =
+    clock.instant.plusMillis(limits.answer.toMillis)
 
   private[wasm] def newConversation(): ConversationId =
     ConversationId(UUID.randomUUID().toString)

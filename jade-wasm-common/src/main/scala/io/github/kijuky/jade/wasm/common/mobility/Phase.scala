@@ -11,6 +11,9 @@ import scodec.bits.ByteVector
 private[mobility] enum Phase {
   case Running(guest: Guest)
 
+  /** 同じプラットフォームのほかのコンテナーに、運ばれるのを待っています。 */
+  case Packed(guest: Guest)
+
   /** 受け入れてもらえるかを尋ねています。 */
   case Asking(guest: Guest, trip: Trip)
 
@@ -30,6 +33,7 @@ private[mobility] enum Phase {
   def held: Option[Guest] =
     this match {
       case Running(guest)      => Some(guest)
+      case Packed(guest)       => Some(guest)
       case Asking(guest, _)    => Some(guest)
       case Creating(guest, _)  => Some(guest)
       case Waiting(arrival, _) => Some(arrival.guest)
@@ -51,6 +55,17 @@ private[mobility] final case class Trip(
 
   /** やめたことを、`agent` のモジュールに伝えるメッセージです。 */
   def notice(agent: AgentId, reason: Reason): AclMessage =
+    Trip.notice(agent, conversation, reason)
+}
+
+private[mobility] object Trip {
+
+  /** 移動できなかったことを、`agent` のモジュールに伝えるメッセージです。 */
+  def notice(
+      agent: AgentId,
+      conversation: ConversationId,
+      reason: Reason
+  ): AclMessage =
     Handoff
       .Failed(reason)
       .to(agent, conversation)

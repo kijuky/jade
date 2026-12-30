@@ -12,6 +12,14 @@ private[mobility] trait Departing {
   self: Resident =>
 
   def leave(guest: Guest, dock: AgentId): Turn =
+    if (id.platformName.exists(dock.claims))
+      Turn(
+        copy(phase = Phase.Packed(guest)),
+        Seq(Effect.Carry(dock, host.deadline))
+      )
+    else ask(guest, dock)
+
+  private def ask(guest: Guest, dock: AgentId): Turn =
     guest
       .save()
       .fold(

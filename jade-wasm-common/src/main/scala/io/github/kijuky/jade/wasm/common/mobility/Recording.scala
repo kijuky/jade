@@ -34,8 +34,33 @@ private[mobility] trait Recording {
       entrust(turn, host.journal.write(written, code.bytes), Some(written))
   }
 
+  /** いまの段階です。動いていれば、モジュールに状態を書き出させます。 */
+  def stage: Either[String, Stage] =
+    phase match {
+      case Phase.Running(guest)    => guest.save().map(Stage.Staying.apply)
+      case Phase.Packed(guest)     => guest.save().map(Stage.Crossing.apply)
+      case Phase.Asking(_, trip)   => Right(trip.stage)
+      case Phase.Creating(_, trip) => Right(trip.stage)
+      case gone: Phase.Gone        => Right(Stage.of(gone))
+      case Phase.Waiting(arrival, before) =>
+        Right(
+          Stage.Awaited(
+            arrival.data,
+            arrival.conversation,
+            arrival.from,
+            before.map(Stage.of)
+          )
+        )
+    }
+
   /** `stage` の段階として残す内容です。 */
-  def recordedAt(stage: Stage): Record =
+  def recordedAt(stage: Stage): Record = {
+    // 運ばれる途中で落ちたら、続けるモジュールに、移動できなかったことを最初に通知します
+    val notice =
+      phase match {
+        case _: Phase.Packed => Seq(crossingNotice(Reason.Interrupted))
+        case _               => Nil
+      }
     Record(
       identity,
       id.localName,
@@ -43,11 +68,12 @@ private[mobility] trait Recording {
       code.needs,
       origin,
       stage,
-      held,
+      notice ++ held,
       visits,
       aborted,
       alarm
     )
+  }
 
   private def entrust(
       turn: Turn,

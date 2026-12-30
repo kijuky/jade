@@ -6,8 +6,10 @@ import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.wasm.common.mobility.Automaton
 import io.github.kijuky.jade.wasm.common.mobility.Effect
 import io.github.kijuky.jade.wasm.common.mobility.Reaction
+import io.github.kijuky.jade.wasm.common.mobility.Reason
 import jade.core.AID
 import jade.core.Agent
+import jade.core.NameClashException
 import jade.core.behaviours.Behaviour
 import jade.core.behaviours.CyclicBehaviour
 import jade.core.behaviours.WakerBehaviour
@@ -25,11 +27,13 @@ import scala.util.Try
   */
 abstract class AutomatonAgent private[wasm] (
     create: AutomatonAgent => Either[String, Automaton]
-) extends Agent {
+) extends Agent
+    with Moving {
   private val current = AtomicReference(Option.empty[Automaton])
   private val alarm = AtomicReference(Option.empty[Behaviour])
 
   final override protected def setup(): Unit = {
+    onSetup()
     create(this).fold(
       problem => {
         log(problem)
@@ -39,7 +43,8 @@ abstract class AutomatonAgent private[wasm] (
         val mailbox: Behaviour =
           new CyclicBehaviour(this) {
             override def action(): Unit = {
-              Option(receive()).fold(block())(message => {
+              val message = Option.unless(isPaused)(receive(Whereabouts.others))
+              message.flatMap(Option.apply).fold(block())(message => {
                 AclConversion
                   .read(message)
                   .fold(log, read => react(_.receive(read)))
@@ -53,7 +58,25 @@ abstract class AutomatonAgent private[wasm] (
   }
 
   final override protected def takeDown(): Unit = {
+    onTakeDown()
     current.getAndSet(None).foreach(_.close())
+  }
+
+  /** `setup` の最初に呼びます。 */
+  private[wasm] def onSetup(): Unit = {}
+
+  private[wasm] def onTakeDown(): Unit = {}
+
+  override private[wasm] def automaton: Option[Automaton] = current.get()
+
+  override private[wasm] def onDeparted(): Unit = {
+    current.getAndSet(None).foreach(_.departed())
+  }
+
+  override private[wasm] def onStranded(reason: Reason): Unit = {
+    react(_.stranded(reason))
+    // 待っている間に溜まったメッセージも、受け取り始めます
+    doWake()
   }
 
   private[wasm] def id: AgentId =
@@ -76,6 +99,7 @@ abstract class AutomatonAgent private[wasm] (
       case Effect.WakeAfter(delay)            => wakeAfter(delay)
       case Effect.Spawn(name, agent, refused) => spawn(name, agent, refused)
       case Effect.Log(text)                   => log(text)
+      case Effect.Carry(dock, until)          => carry(dock, until)
       case Effect.Stop                        => doDelete()
     }
   }
@@ -103,7 +127,7 @@ abstract class AutomatonAgent private[wasm] (
   private def spawn(
       name: LocalName,
       agent: Automaton,
-      refused: () => Option[AclMessage]
+      refused: Boolean => Option[AclMessage]
   ): Unit = {
     val started =
       Try(
@@ -113,11 +137,13 @@ abstract class AutomatonAgent private[wasm] (
       )
     started.failed.foreach(problem => {
       log(s"cannot start $name: $problem")
-      refused().foreach(post)
+      val taken =
+        Option(problem.getCause).exists(_.isInstanceOf[NameClashException])
+      refused(taken).foreach(post)
     })
   }
 
-  private def log(text: String): Unit = {
+  private[wasm] def log(text: String): Unit = {
     AutomatonAgent.logger.info(s"$getLocalName: $text")
   }
 }

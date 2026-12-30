@@ -185,10 +185,12 @@ private[wasm] final class World(
       case Effect.Spawn(local, agent, refused) =>
         val made = s"$local@${platformOf(name)}"
         if (agents.contains(made))
-          refused().foreach(answer => {
+          refused(true).foreach(answer => {
             post(answer.copy(sender = Some(AgentId(name))))
           })
         else start(made, agent)
+      case _: Effect.Carry =>
+        tell(name)(_.stranded(Reason.AlreadyPresent))
       case Effect.Stop =>
         agents.remove(name).foreach(_.close())
         alarms.remove(name).foreach(events.remove)

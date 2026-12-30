@@ -42,6 +42,7 @@ private[wasm] final case class Resident private[mobility] (
     with Timing
     with Arriving
     with Conversing
+    with Carrying
     with Recording {
   override def begin: Reaction =
     react({
@@ -62,7 +63,7 @@ private[wasm] final case class Resident private[mobility] (
     react(heard(message))
 
   /** 次の姿を残してから、頼むことを返します。[[WasmHost.close]] の後は、何も起きません。 */
-  private def react(turn: => Turn): Reaction = {
+  private[mobility] def react(turn: => Turn): Reaction = {
     val done = if (host.journal.isClosed) Turn(this, Nil) else commit(turn)
     Reaction(done.next, done.effects)
   }
@@ -75,13 +76,14 @@ private[wasm] final case class Resident private[mobility] (
       case Phase.Gone(there, to, false) => transfer(there, to)
       case Phase.Gone(_, _, true)       => Turn(this, Seq(Effect.Stop))
       case Phase.Running(guest)         => ring(guest)
+      case _: Phase.Packed              => Turn(this, Nil)
     }
 
   // 移動の途中なら、どちらが本人かが決まっていないので、残したものは消しません
   override def close(): Unit = {
     host.residents.ended(identity)
     phase match {
-      case _: Phase.Running | Phase.Gone(_, _, true) =>
+      case _: Phase.Running | _: Phase.Packed | Phase.Gone(_, _, true) =>
         host.journal.remove(identity)
       case _ => ()
     }
@@ -92,24 +94,6 @@ private[wasm] final case class Resident private[mobility] (
   def release(): Unit = {
     phase.held.foreach(_.close())
   }
-
-  /** いまの段階です。動いていれば、モジュールに状態を書き出させます。 */
-  private[mobility] def stage: Either[String, Stage] =
-    phase match {
-      case Phase.Running(guest)    => guest.save().map(Stage.Staying.apply)
-      case Phase.Asking(_, trip)   => Right(trip.stage)
-      case Phase.Creating(_, trip) => Right(trip.stage)
-      case gone: Phase.Gone        => Right(Stage.of(gone))
-      case Phase.Waiting(arrival, before) =>
-        Right(
-          Stage.Awaited(
-            arrival.data,
-            arrival.conversation,
-            arrival.from,
-            before.map(Stage.of)
-          )
-        )
-    }
 
   // モジュールを動かした結果
 
@@ -195,6 +179,29 @@ private[wasm] object Resident {
       Set.empty,
       None,
       Entry.Done,
+      None
+    )
+
+  /** 同じプラットフォームのほかのコンテナーから、`from` の名前で運ばれてきたエージェントです。 */
+  def landed(
+      host: WasmHost,
+      id: AgentId,
+      from: AgentId,
+      luggage: Luggage,
+      prepared: Prepared
+  ): Resident =
+    new Resident(
+      host,
+      id,
+      prepared.code,
+      luggage.move.identity,
+      Some(from),
+      Phase.Running(prepared.guest),
+      Queue.empty,
+      luggage.visits,
+      luggage.aborted,
+      None,
+      Entry.Resumed(prepared.first, Nil),
       None
     )
 

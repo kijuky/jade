@@ -49,7 +49,7 @@ object CrashMain {
     val host =
       WasmHost(
         EndiveRuntime,
-        WasmHosts.admitting(Counter.code, "jade", "pekko"),
+        WasmHosts.admitting(Counter.code, "jade", "pekko", "net"),
         CrashMain.limits,
         store
       )
@@ -66,6 +66,26 @@ object CrashMain {
         val far =
           ContainerTools.await(PekkoPlatform.start(PlatformName("far"), port))
         ContainerTools.await(far.spawn(dock, PekkoWasm.dock(far, host)))
+        ready()
+      case "container" =>
+        JadeNet.join("right", port, host)
+        ready()
+      case "counter" =>
+        val stuck = directory.resolve("stuck")
+        val committed =
+          () => {
+            if (stuckAt == "committed") {
+              Files.createFile(stuck)
+              Thread.sleep(Long.MaxValue)
+            }
+          }
+        JadeNet
+          .join("right", port, host)
+          .acceptNewAgent(
+            "counter",
+            CommittingAgent(host, Counter.code, committed)
+          )
+          .start()
         ready()
       case "zio" =>
         ZioTesting.run(Duration.fromSeconds(600))(for {

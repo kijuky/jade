@@ -13,6 +13,17 @@ class WasmAgent(host: WasmHost, code: AgentCode)
       host.agent(agent.id, code, arguments)
     })
 
-/** 移動してくるエージェントを受け入れる、受け入れエージェントです。`host` の `admission` が許すものだけを、このコンテナーで起動します。 */
+/** 移動してくるエージェントを受け入れる、受け入れエージェントです。`host` の `admission` が許すものだけを、このコンテナーで起動します。
+  *
+  * 同じプラットフォームのほかのコンテナーから、`doMove`、`doClone` や AMS の依頼で来るものも、同じように受け入れます。コンテナーごとに、別の `host` を渡します。
+  */
 class WasmDock(host: WasmHost)
-    extends AutomatonAgent(agent => Right(host.dock(agent.id, agent.idOf)))
+    extends AutomatonAgent(agent => Right(host.dock(agent.id, agent.idOf))) {
+  override private[wasm] def onSetup(): Unit = {
+    Site.open(host, this)
+  }
+
+  override private[wasm] def onTakeDown(): Unit = {
+    Site.close(this)
+  }
+}

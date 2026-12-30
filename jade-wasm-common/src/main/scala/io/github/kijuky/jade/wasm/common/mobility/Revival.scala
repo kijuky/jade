@@ -16,13 +16,16 @@ private[mobility] object Revival {
     host.journal
       .takeLeft()
       .map(_.flatMap(record => {
-        resident(host, agentId(record.name), record).left
+        val crossing = record.stage.isInstanceOf[Stage.Crossing]
+        resident(host, agentId(record.name), record)
+          .map(crossing -> _)
+          .left
           .map(problem => s"cannot continue ${record.name}: $problem")
       }))
       .map(
         _.fold(
           Effect.Log.apply,
-          resident => {
+          (crossing, resident) => {
             // 起動し終える前に、同じエージェントを受け入れないように、先にレジストリに載せます
             val away = resident.phase.held.isEmpty
             val name = resident.id.localName
@@ -31,8 +34,9 @@ private[mobility] object Revival {
             Effect.Spawn(
               name,
               resident,
-              () => {
-                resident.release()
+              taken => {
+                // 運ばれる途中で落ちたのなら、同じ名前のエージェントが本人です。ほかは、残しておきます
+                if (taken && crossing) resident.close() else resident.release()
                 None
               }
             )
@@ -61,6 +65,7 @@ private final class Revival(
   def resident: Either[String, Resident] =
     record.stage match {
       case Stage.Staying(data)                     => running(data)
+      case Stage.Crossing(data)                    => running(data)
       case Stage.Leaving(data, conversation, dock) =>
         resumed(record.origin, data).map((guest, first) => {
           val trip = Trip(conversation, dock, data)

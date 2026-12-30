@@ -84,6 +84,8 @@ private[mobility] object RecordText {
     stage match {
       case Stage.Staying(data) =>
         Expression.list("staying", Slots.write(":data" -> data.toBase64))
+      case Stage.Crossing(data) =>
+        Expression.list("crossing", Slots.write(":data" -> data.toBase64))
       case Stage.Leaving(data, conversation, dock) =>
         moving("leaving", conversation, dock)(":data" -> data.toBase64)
       case Stage.Gone(conversation, to, confirmed) =>
@@ -115,8 +117,9 @@ private[mobility] object RecordText {
       values.text(":conversation").map(ConversationId.apply)
     val peer = values.get(":peer").flatMap(AgentIdentifier.read)
     head match {
-      case "staying" => data.map(Stage.Staying.apply)
-      case "leaving" =>
+      case "staying"  => data.map(Stage.Staying.apply)
+      case "crossing" => data.map(Stage.Crossing.apply)
+      case "leaving"  =>
         data.zip(conversation).zip(peer).map { case ((state, there), dock) =>
           Stage.Leaving(state, there, dock)
         }

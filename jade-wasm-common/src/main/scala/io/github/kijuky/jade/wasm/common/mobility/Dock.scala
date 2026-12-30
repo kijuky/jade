@@ -8,6 +8,7 @@ import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.wasm.common.AgentCode
 import io.github.kijuky.jade.wasm.common.WasmHost
+import scodec.bits.ByteVector
 
 import java.time.Duration
 import java.time.Instant
@@ -30,6 +31,13 @@ private[wasm] final case class Dock(
   override def wake: Reaction = Reaction(this, Nil)
 
   override def close(): Unit = {}
+
+  override def pack(leaving: Boolean): Either[String, ByteVector] =
+    Left("a dock stays in its container")
+
+  override def stranded(reason: Reason): Reaction = Reaction(this, Nil)
+
+  override def departed(): Unit = {}
 
   override def receive(message: AclMessage): Reaction = {
     val conversation = message.conversationId
@@ -113,7 +121,7 @@ private[wasm] final case class Dock(
     Effect.Spawn(
       own.localName,
       resident,
-      () => {
+      _ => {
         resident.close()
         Some(
           Handoff
