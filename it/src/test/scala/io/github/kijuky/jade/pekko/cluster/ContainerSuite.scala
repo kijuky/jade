@@ -134,7 +134,6 @@ class ContainerSuite extends JadeOutput {
     })
   }
 
-  // JADE は、文字コードを指定していない返事を US-ASCII で外に送るので、ASCII だけにします
   private def farAsks(far: PekkoPlatform, to: AgentId): String = {
     val got = Promise[String]()
     val asking =

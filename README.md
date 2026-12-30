@@ -285,13 +285,14 @@ JADE の `doMove()`（同じプラットフォームの中の、コンテナー�
 - ソースは [dpsframework/jade-platform](https://github.com/dpsframework/jade-platform) の [`3f503ae`](https://github.com/dpsframework/jade-platform/commit/3f503ae) から、`jade/src/main/java/jade`、`jade/src/main/java/FIPA`、`jade/src/main/java/fipa.idl`、`LICENSE` を取り込んだものです。
 - `LICENSE` は、jar に入る `jade/src/main/resources/META-INF/LICENSE` に移しています。内容は変えていません。
 - 同梱されていた `org/omg` は取り込まず、[GlassFish CORBA](https://github.com/eclipse-ee4j/orb) への依存にしています。
-- 画像、ヘルプの HTML、`dfproxy.inf`、文法ファイル(`.jj`)、`fipa.idl` は、`jade/src/main/java` から `jade/src/main/resources` に移しています。内容は変えていません。
+- 画像、ヘルプの HTML、`dfproxy.inf`、文法ファイル(`.jj`)、`fipa.idl` は、`jade/src/main/java` から `jade/src/main/resources` に移しています。日本語の名前を読めるように変えた `ACLParser.jj` のほかは、内容は変えていません。
 - アプレット関係のクラス(`jade.AppletBoot`、`jade.tools.applet`、`jade.domain.DFGUIManagement`、DF のアプレット向けの処理)は削除しています。
 - JavaCC と IDL コンパイラの生成物はリポジトリに置かず、ビルドのときに `.jj` と `fipa.idl` から生成します。
 - 分割コンテナーの FrontEnd がつなぎ直したときに、BackEnd が固まったり、同じメッセージが 2 回届いたりしないように、`jade.imtp.leap.JICP.BIBEDispatcher`、`jade.imtp.leap.nio.NIOBEDispatcher`、`jade.imtp.leap.MicroStub` を変えています。
 - メインコンテナーの起動と分割コンテナーの BackEnd の参加が重なっても、起動が失敗しないように、`jade.core.PlatformManagerImpl` を変えています。
 - 別のプラットフォームのエージェントに続けて送っても届くように、`jade.core.messaging.OutBox` を変えています。
 - Java 25 の既定の XML パーサーで HTTP の MTP が受信できるように、`jade.mtp.http.XMLCodec` のパーサーの作り方を変えています。
+- HTTP で別のプラットフォームとやり取りしても、日本語のエージェント名が壊れないように、`jade.mtp.http.HTTPIO`、`jade.lang.acl.StringACLCodec`、`jade.core.messaging.OutgoingEncodingFilter`、`ACLParser.jj` を変えています。
 - 同じ接続に 2 つのスレッドが同時に書いてもパケットが壊れず、FrontEnd がつないだ返事が BackEnd からのコマンドより先に届くように、`jade.imtp.leap.JICP.JICPConnection`、`jade.imtp.leap.JICP.JICPServer`、`jade.imtp.leap.nio.BEManagementService` を変えています。
 - 同じ JVM で JADE を終えてすぐに次のコンテナーを起動しても、前のコンテナーの後片付けに巻き込まれないように、`jade.imtp.leap.CommandDispatcher` と `jade.imtp.leap.LEAPIMTPManager` を変えています。
 - それ以外の Java のソースは、上の削除に伴う変更、IIOP を Java 25 で動かすための `jade.mtp.iiop.MessageTransportProtocol` の数行、使っている名前のエージェントの起動を手元で断る `jade.core.management.AgentManagementService` の変更と、分割コンテナーの BackEnd を作り直すときのデッドロックを直す `jade.imtp.leap.JICP.BIFEDispatcher` と `jade.imtp.leap.MicroStub` の変更のほかは、取得元から変更していません。
