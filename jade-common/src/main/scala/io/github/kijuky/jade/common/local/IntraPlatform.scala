@@ -69,8 +69,11 @@ private[jade] trait IntraPlatform {
       registered: Boolean
   ): Future[Unit]
 
-  /** このコンテナーが足した IIOP のエンドポイントを、ほかのコンテナーに通知します。 */
-  def mtpInstalled(address: TransportAddress): Unit = ()
+  /** このコンテナーが MTP を足したことを、ほかのコンテナーに通知します。通知し終えると完了します。 */
+  def mtpInstalled(address: TransportAddress): Future[Unit]
+
+  /** このコンテナーが MTP をやめたことを、ほかのコンテナーに通知します。通知し終えると完了します。 */
+  def mtpRemoved(address: TransportAddress): Future[Unit]
 
   /** コンテナーの一覧をファイルに残し、前回のものを呼び戻します。メインコンテナーだけができます。 */
   def persist(@unused file: Path): Future[Unit] =

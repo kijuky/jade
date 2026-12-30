@@ -131,11 +131,9 @@ private[jade] final class JadeManagement(
         done(lifecycle.exit(container))
       case ManagementRequest.Shutdown => done(lifecycle.shutdown())
       case ManagementRequest.InstallMtp(container, address, className) =>
-        done(
-          placement.elsewhere(_.installMtp(container, address, className))
-        )
+        done(lifecycle.installMtp(container, address, className))
       case ManagementRequest.UninstallMtp(container, address) =>
-        done(placement.elsewhere(_.uninstallMtp(container, address)))
+        done(lifecycle.uninstallMtp(container, address))
       case ManagementRequest.Relocate(agent, destination, newName) =>
         done(lifecycle.relocate(agent, destination, newName))
       case ManagementRequest.Observe(kind, on, tool, targets) =>

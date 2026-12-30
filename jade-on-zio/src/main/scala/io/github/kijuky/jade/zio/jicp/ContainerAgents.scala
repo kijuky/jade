@@ -9,6 +9,7 @@ import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ClassName
 import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.common.security.crypto.Keyring
 import io.github.kijuky.jade.zio.Assembly
 import io.github.kijuky.jade.zio.Residents
@@ -146,6 +147,15 @@ private[zio] object ContainerAgents {
           .flatMap(platform.spawn(localName, _))
           .unit
       )
+
+    def installMtp(
+        address: TransportAddress,
+        className: ClassName
+    ): Future[TransportAddress] =
+      engine.future(platform.installer.install(className, address))
+
+    def uninstallMtp(address: TransportAddress): Future[Boolean] =
+      engine.future(platform.installer.uninstall(address))
 
     // コマンドへの応答を返してから、エージェントを止めて外れます。コンテナーの Scope は、作った側が閉じます
     def shutdown(): Unit = {

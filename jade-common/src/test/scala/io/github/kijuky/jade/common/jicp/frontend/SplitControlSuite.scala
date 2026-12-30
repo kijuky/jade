@@ -4,6 +4,7 @@ import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.ClassName
 import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.TransportAddress
 
 import scala.collection.mutable
 import scala.concurrent.Await
@@ -18,6 +19,12 @@ class SplitControlSuite extends munit.FunSuite {
     def kill(localName: LocalName): Future[Boolean] = Future.successful(true)
     def suspend(localName: LocalName): Future[Boolean] = Future.successful(true)
     def resume(localName: LocalName): Future[Boolean] = Future.successful(true)
+    def installMtp(
+        address: TransportAddress,
+        className: ClassName
+    ): Future[TransportAddress] = Future.successful(address)
+    def uninstallMtp(address: TransportAddress): Future[Boolean] =
+      Future.successful(true)
     def shutdown(): Unit = ()
     def create(
         localName: LocalName,

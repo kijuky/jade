@@ -5,7 +5,6 @@ import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.df.DfStore
 import io.github.kijuky.jade.common.local.IntraPlatform
-import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.local.PlatformKeys
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
@@ -63,13 +62,15 @@ final class ZioPlatform private[zio] (
     * @return 足した MTP のアドレス。相手に通知する [[io.github.kijuky.jade.common.model.AgentId]] のアドレスに使います
     */
   def install(provider: MtpProvider): Task[TransportAddress] =
-    mtps
-      .install(provider, router.receive)
-      .tap(address => {
-        val container = containerName.getOrElse(ContainerName.Main)
-        ZIO.succeed(intra.foreach(_.mtpInstalled(address))) *>
-          observer.publish(PlatformEvent.MtpAdded(address, container))
-      })
+    installer.install(provider, None)
+
+  /** [[install]] で足した MTP をやめます。`address` に無ければ `false` です。 */
+  def uninstall(address: TransportAddress): UIO[Boolean] =
+    installer.uninstall(address)
+
+  // AMS への install-mtp も使います
+  private[zio] val installer =
+    mtps.installer(observer, intra, router.receive)
 
   /** 参加しているコンテナーを `file` に残し、このメインコンテナーが落ちても、起動し直して呼び戻せるようにします。
     *

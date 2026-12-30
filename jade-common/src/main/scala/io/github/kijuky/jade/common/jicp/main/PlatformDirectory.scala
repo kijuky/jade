@@ -49,13 +49,16 @@ private[jade] final class PlatformDirectory(
       descriptor: MtpDescriptor,
       container: ContainerName,
       origin: Origin
-  ): Unit = {
-    routes.installed(descriptor, container)
+  ): Future[Unit] = {
     announce(PlatformChange.MtpInstalled(descriptor, container, origin))
+    routes.installed(descriptor, container)
   }
 
-  def mtpRemoved(descriptor: MtpDescriptor, container: ContainerName): Unit = {
-    routes.removed(descriptor, container)
+  def mtpRemoved(
+      descriptor: MtpDescriptor,
+      container: ContainerName
+  ): Future[Unit] = {
     announce(PlatformChange.MtpRemoved(descriptor, container))
+    routes.removed(descriptor, container)
   }
 }

@@ -138,7 +138,7 @@ private[pekko] object PlatformWiring {
           local,
           intra,
           http,
-          Mtps(inbound, local.warn),
+          Mtps(inbound, local.warn, security),
           introspection,
           origins,
           guard,

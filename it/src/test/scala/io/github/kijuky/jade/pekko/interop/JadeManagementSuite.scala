@@ -98,7 +98,7 @@ class JadeManagementSuite extends JadeOutput {
           "search=1,true",
           "suspended=true,made:hi,true,jade:hi",
           "killed=INFORM,true,INFORM,true",
-          "mtp=INFORM,INFORM"
+          "mtp=INFORM,true,INFORM,INFORM,true,INFORM"
         ).mkString(" ")
       )
       // shutdown-platform で、両方のコンテナーが終了します
