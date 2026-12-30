@@ -35,6 +35,7 @@ import java.nio.file.Path
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.concurrent.Promise
+import scala.concurrent.duration.*
 
 /** オリジナルの JADE のコンテナーが参加できる、メインコンテナーです。 */
 private[jade] final class MainContainer private (
@@ -53,7 +54,8 @@ private[jade] final class MainContainer private (
       directory.containerRemoved,
       restored.fold(Registry())(_.registry)
     )
-  private val monitor = NodeMonitor(registry, transport, node)
+  private val monitor =
+    NodeMonitor(registry, transport, node, MainContainer.MonitorInterval)
   private val routes = Routes(registry, transport, local)
   private val mobility = Mobility(registry, transport, local)
   private val recovery = Recovery(platformName, registry, transport, local)
@@ -182,12 +184,14 @@ private[jade] final class MainContainer private (
   override def close(): Future[Unit] =
     outboxes.close().flatMap(_ => {
       node.exit()
+      monitor.close()
       transport.close()
     })
 
 }
 
 private[jade] object MainContainer {
+  private val MonitorInterval = 30.seconds
 
   /** `bind` で JICP のコマンドの受け付けを始めます。`bind` は、コマンドのハンドラーを受け取り、リンクを返します。 */
   def start(

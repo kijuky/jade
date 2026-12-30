@@ -3,6 +3,8 @@ package io.github.kijuky.jade.zio.jicp
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.jicp.protocol.Command
+import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.zio.ZioTesting
 import zio.Exit
 import zio.Promise
@@ -13,6 +15,7 @@ import zio.ZIO
 
 import java.io.IOException
 import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketTimeoutException
 import scala.concurrent.Future
@@ -31,6 +34,36 @@ class JicpSocketsSuite extends munit.FunSuite {
         })
       )
     assertEquals(waiting, 0)
+  }
+
+  test("応答を待つのをやめると、接続を閉じる") {
+    val closed =
+      ZioTesting.run(for {
+        engine <- ZioEngine.make
+        server <- ZIO.fromAutoCloseable(ZIO.attemptBlocking(ServerSocket(0)))
+        opened <-
+          JicpSockets.open(Endpoint.loopback(Port.Any), Security.none, engine)
+        (sockets, _) = opened
+        stop <- Promise.make[Nothing, Unit]
+        holding <-
+          ZIO
+            .fromFuture(_ => {
+              sockets.hold(
+                Endpoint.loopback(Port(server.getLocalPort)),
+                Command.ok(Value.Null),
+                engine.future(stop.await)
+              )
+            })
+            .exit
+            .fork
+        socket <- ZIO.fromAutoCloseable(ZIO.attemptBlocking(server.accept()))
+        input = socket.getInputStream
+        _ <- ZIO.attemptBlocking(input.read(Array.ofDim[Byte](1024)))
+        _ <- stop.succeed(())
+        end <- ZIO.attemptBlocking(input.read())
+        _ <- holding.join
+      } yield end)
+    assertEquals(closed, -1)
   }
 
   // 受け付けを閉じながら接続して、切られないまま残った接続を数えます

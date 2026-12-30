@@ -19,6 +19,7 @@ import java.io.InputStream
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketException
+import java.util.concurrent.CancellationException
 import scala.concurrent.Future
 
 /** JICP のコマンドを、ソケットで送受信します。送るときは、コマンドごとに接続します。 */
@@ -30,19 +31,37 @@ private[zio] final class JicpSockets private (
   private val TimeoutMillis = 30_000
 
   def call(to: Endpoint, command: Command): Future[Command] =
-    engine.future(
-      ZIO.scoped(
-        ZIO
-          .fromAutoCloseable(ZIO.attemptBlocking(connect(to)))
-          .flatMap(socket => {
-            ZIO.attemptBlocking({
-              val output = socket.getOutputStream
-              output.write(JicpExchange.request(command).encode.toArray)
-              output.flush()
-              JicpExchange.reply(JicpSockets.next(socket.getInputStream))
-            })
-          })
-      )
+    engine.future(exchange(to, command, TimeoutMillis))
+
+  def hold(
+      to: Endpoint,
+      command: Command,
+      stop: Future[Unit]
+  ): Future[Command] = {
+    val stopped =
+      ZIO.fromFuture(_ => stop) *>
+        ZIO.fail(CancellationException("stopped waiting"))
+    engine.future(exchange(to, command, 0).raceFirst(stopped))
+  }
+
+  // 応答を `patience` ミリ秒まで待ちます。0 なら、いつまでも待ちます。中断すると、接続を閉じます
+  private def exchange(
+      to: Endpoint,
+      command: Command,
+      patience: Int
+  ): Task[Command] =
+    ZIO.scoped(
+      ZIO
+        .fromAutoCloseable(ZIO.attemptBlocking(connect(to)))
+        .flatMap(socket => {
+          ZIO.attemptBlockingCancelable({
+            socket.setSoTimeout(patience)
+            val output = socket.getOutputStream
+            output.write(JicpExchange.request(command).encode.toArray)
+            output.flush()
+            JicpExchange.reply(JicpSockets.next(socket.getInputStream))
+          })(ZIO.succeed(socket.close()))
+        })
     )
 
   // 受け付けのソケットは Scope で閉じます
@@ -56,7 +75,6 @@ private[zio] final class JicpSockets private (
       InetSocketAddress(to.host.value, to.port.number),
       TimeoutMillis
     )
-    socket.setSoTimeout(TimeoutMillis)
     socket
   }
 }

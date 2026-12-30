@@ -40,6 +40,12 @@ class RecoverySuite extends munit.FunSuite {
       Future.successful(Command.ok(Value.Null))
     }
 
+    override def hold(
+        to: Endpoint,
+        command: Command,
+        stop: Future[Unit]
+    ): Future[Command] = call(to, command)
+
     override def close(): Future[Unit] = Future.unit
   }
 
