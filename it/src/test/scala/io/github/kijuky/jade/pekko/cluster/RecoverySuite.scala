@@ -9,6 +9,7 @@ import io.github.kijuky.jade.pekko.cluster.ContainerTools
 import io.github.kijuky.jade.pekko.interop.JadeEchoAgent
 import io.github.kijuky.jade.pekko.interop.JadeProcesses
 import io.github.kijuky.jade.pekko.interop.JadeReporterAgent
+import jade.core.faultRecovery.LateRecoveryStorage
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -65,6 +66,20 @@ class RecoverySuite extends RecoveryTools {
   }
 
   test("起動し直した JADE のメインに、Pekko のコンテナーが戻る") {
+    returnsToJade(Nil)
+  }
+
+  test("JADE のメインが起動し終える前に、コンテナーが参加しても、前のコンテナーが戻る") {
+    returnsToJade(
+      Seq(
+        "-jade_core_faultRecovery_FaultRecoveryService_persistentstorage",
+        classOf[LateRecoveryStorage].getName
+      )
+    )
+  }
+
+  // `options` を足して JADE のメインを起動し、止めてから、起動し直します
+  private def returnsToJade(options: Seq[String]): Unit = {
     val port = ContainerTools.freePort
     val directory = Files.createTempDirectory("main")
     def main(agents: Seq[String]) =
@@ -84,7 +99,7 @@ class RecoverySuite extends RecoveryTools {
           recovery,
           "-jade_core_faultRecovery_FSPersistentStorage_location",
           directory.toString
-        ) ++ agents
+        ) ++ options ++ agents
       )
     val first = main(Nil)
     val judge = Judge()

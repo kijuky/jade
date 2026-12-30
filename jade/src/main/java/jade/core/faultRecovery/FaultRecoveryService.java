@@ -21,6 +21,9 @@
  Boston, MA  02111-1307, USA.
  *****************************************************************/
 
+// Modified on 2026-12-30 from the original JADE 4.6.0 source: a container joining while the Main Container is
+// starting neither hides the nodes to recover nor gets lost from the persistent storage.
+
 package jade.core.faultRecovery;
 
 //#J2ME_EXCLUDE_FILE
@@ -38,6 +41,8 @@ import jade.core.Agent;
 import jade.core.AID;
 import jade.core.Node;
 import jade.core.NodeDescriptor;
+import jade.core.NotFoundException;
+import jade.core.ContainerID;
 import jade.core.AgentContainer;
 import jade.core.MainContainer;
 import jade.core.Profile;
@@ -99,6 +104,13 @@ public class FaultRecoveryService extends BaseService {
 	private NodeSerializer nodeSerializer;
 	
 	private boolean bootComplete = false;
+	
+	// The address and the nodes of the previous run of this platform (if any). They are read before any node can join,
+	// since a node joining before the recovery procedure may get the name of (and overwrite) one of the nodes to recover
+	private String previousAddress;
+	private Map previousNodes;
+	private Map previousChildNodes;
+	
 	private String orphanNodePolicy;
 	
 	public void init(AgentContainer ac, Profile p) throws ProfileException {
@@ -127,6 +139,7 @@ public class FaultRecoveryService extends BaseService {
 					myLogger.log(Logger.CONFIG, "Clearing PersistentStorage ...");
 					myPS.clear(true);
 				}
+				readPreviousRun();
 			}
 			catch (Exception e) {
 				String msg = "Error initializing PersistentStorage. ";
@@ -143,16 +156,43 @@ public class FaultRecoveryService extends BaseService {
 		}
 	}
 	
+	private void readPreviousRun() throws Exception {
+		String[] platformInfo = myPS.getPlatformInfo();
+		if (platformInfo != null && myContainer.getPlatformID().equals(platformInfo[0])) {
+			previousAddress = platformInfo[1];
+			previousNodes = myPS.getAllNodes(false);
+			previousChildNodes = myPS.getAllNodes(true);
+		}
+		else {
+			// This is a different platform and we don't want to reattach agents with a different platform name.
+			// Also clear old stuff in the persistent storage
+			myPS.clear(false);
+		}
+	}
+	
+	/**
+	 Store the nodes that are already in the platform. A node may have joined before this service was able to intercept it,
+	 or its record may have been removed since it got the name of a node that could not be recovered.
+	 */
+	private void storeJoinedNodes() throws Exception {
+		ContainerID[] ids = myMain.containerIDs();
+		for (int i = 0; i < ids.length; ++i) {
+			try {
+				handleNewNode(myMain.getContainerNode(ids[i]));
+			}
+			catch (NotFoundException nfe) {
+				// The container left in the meanwhile. Just ignore it
+			}
+		}
+	}
+	
 	public void boot(Profile p) throws ServiceException {
 		if (myMain != null) {
 			try {
-				String[] platformInfo = myPS.getPlatformInfo();
-				String oldPlatformName = (platformInfo != null ? platformInfo[0] : null);
-				String oldAddress = (platformInfo != null ? platformInfo[1] : null);
 				String currentPlatformName = myContainer.getPlatformID();
 				String currentAddress = myContainer.getServiceManager().getLocalAddress();
 				myPS.storePlatformInfo(currentPlatformName, currentAddress);
-				if (currentPlatformName.equals(oldPlatformName)) {
+				if (previousNodes != null) {
 					MainReplicationService replService = (MainReplicationService) myContainer.getServiceFinder().findService(MainReplicationService.NAME);
 					// Do not activate the fault recovery procedure if the Main Container is replicated: in that case all containers were already adopted
 					// by existing Main Container replicas. 
@@ -160,28 +200,24 @@ public class FaultRecoveryService extends BaseService {
 						// FAULT RECOVERY PROCEDURE
 						myLogger.log(Logger.INFO, "Initiating fault recovery procedure...");
 						// Recover all non-child nodes first
-						Map allNodes = myPS.getAllNodes(false);
+						Map allNodes = previousNodes;
 						Iterator it = allNodes.keySet().iterator();
 						while (it.hasNext()) {
 							String name = (String) it.next();
-							checkNode(name, (byte[]) allNodes.get(name), oldAddress, currentAddress);
+							checkNode(name, (byte[]) allNodes.get(name), previousAddress, currentAddress);
 						}
 						// Then recover all child nodes
-						allNodes = myPS.getAllNodes(true);
+						allNodes = previousChildNodes;
 						it = allNodes.keySet().iterator();
 						while (it.hasNext()) {
 							String name = (String) it.next();
-							checkNode(name, (byte[]) allNodes.get(name), oldAddress, currentAddress);
+							checkNode(name, (byte[]) allNodes.get(name), previousAddress, currentAddress);
 						}
 						
 						myLogger.log(Logger.INFO, "Fault recovery procedure completed.");
 					}
 				}
-				else {
-					// This is a different platform and we don't want to reattach agents with a different platform name.
-					// Also clear old stuff in the persistent storage
-					myPS.clear(false);
-				}
+				storeJoinedNodes();
 			}
 			catch (Exception e) {
 				String msg = "Error recovering from previous fault. ";
