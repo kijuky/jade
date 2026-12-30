@@ -35,11 +35,15 @@ private[jade] object JadeException {
       s"Name-clash $agent already exists"
     )
 
-  /** 命令の対象がありません。 */
-  /** JADE の `JADESecurityException` です。 */
+  /** 権限がありません。 */
   def security(problem: String): Value =
-    write(ClassName("jade.security.JADESecurityException"), 1L, problem)
+    write(
+      ClassName("jade.security.JADESecurityException"),
+      5873789336675756258L,
+      problem
+    )
 
+  /** 命令の対象がありません。 */
   def notFound(problem: String): Value =
     write(
       ClassName("jade.core.NotFoundException"),
