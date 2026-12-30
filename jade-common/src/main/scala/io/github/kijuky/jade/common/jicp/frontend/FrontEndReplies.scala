@@ -29,7 +29,7 @@ private[jade] final class FrontEndReplies(
       "Not-found".getBytes(StandardCharsets.ISO_8859_1)
     )
 
-  /** つなぎ直した接続の、始めの応答です。 */
+  /** 再接続した接続の、始めの応答です。 */
   val ack: JicpPacket =
     response(FrontEndReplies.HandshakeSession, host.value)
 
@@ -45,7 +45,7 @@ private[jade] final class FrontEndReplies(
         (id, response(FrontEndReplies.HandshakeSession, text))
       })
 
-  /** つなぎ直した接続の役目です。 */
+  /** 再接続した接続の役目です。 */
   def connected(request: JicpPacket): FrontEndReplies.Connection = {
     val id = request.recipient.getOrElse(MediatorId(""))
     sessions
@@ -60,7 +60,7 @@ private[jade] final class FrontEndReplies(
       })
   }
 
-  /** 命令を送る側の接続が切れました。SYNCH を送り直し、つなぎ直されなければ、コンテナーを閉じます。 */
+  /** コマンドを送る側の接続が切れました。SYNCH を送り直し、再接続されなければ、コンテナーを閉じます。 */
   def detached(
       id: MediatorId,
       session: FrontEndSession,
@@ -81,7 +81,7 @@ private[jade] final class FrontEndReplies(
     ()
   }
 
-  /** FrontEnd の命令に答えます。終了の知らせには、返事をしません。 */
+  /** FrontEnd のコマンドに答えます。終了の通知には、返事をしません。 */
   def serve(id: MediatorId, request: JicpPacket): Future[Option[JicpPacket]] = {
     def reply(data: Array[Byte]) =
       Some(JicpPacket(PacketType.Response, 0, data, request.session, None))
@@ -116,7 +116,7 @@ private[jade] object FrontEndReplies {
   // 接続の始めの応答に付ける番号です
   private val HandshakeSession = SessionId(31)
 
-  /** つなぎ直した接続が、何をするかです。 */
+  /** 再接続した接続が、何をするかです。 */
   enum Connection {
 
     /** 知らない BackEnd です。[[FrontEndReplies.notFound]] を返して閉じます。 */
@@ -125,10 +125,10 @@ private[jade] object FrontEndReplies {
     /** FrontEnd が終えました。何も返さずに閉じます。 */
     case Ended
 
-    /** BackEnd から FrontEnd へ命令を送る接続です。応答は SYNCH のものだけを見ます。 */
+    /** BackEnd から FrontEnd へコマンドを送る接続です。応答は SYNCH のものだけを見ます。 */
     case Downward(id: MediatorId, session: FrontEndSession)
 
-    /** FrontEnd から BackEnd へ命令を送る接続です。 */
+    /** FrontEnd から BackEnd へコマンドを送る接続です。 */
     case Upward(id: MediatorId)
   }
 }

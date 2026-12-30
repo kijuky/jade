@@ -73,7 +73,7 @@ class KeyringSuite extends munit.FunSuite {
     bytes(at.toInt) = 'B'
     val changed = made.copy(byteContent = Some(ByteVector(bytes)))
     assert(ring.opening.open(changed, b).isLeft)
-    // 送り主をすり替えても、開けません
+    // 送信者をすり替えても、開けません
     assert(ring.opening.open(made.copy(sender = Some(b)), b).isLeft)
   }
 

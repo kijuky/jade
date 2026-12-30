@@ -1,6 +1,6 @@
 package io.github.kijuky.jade.common.security.serialization
 
-/** Java の直列化の形の、区切りの番号です。 */
+/** Java のシリアライズ形式の、区切りの番号です。 */
 private[jade] object SerializationCodes {
   val Magic = 0xaced0005
   val NullCode = 0x70

@@ -17,7 +17,7 @@ import zio.ZIO
 
 import java.util.concurrent.LinkedBlockingQueue
 
-/** ZIO の JADE-S のメインコンテナーが、参加するコンテナーの利用者を確かめ、その権限で起動と送信を許します。 */
+/** ZIO の JADE-S のメインコンテナーが、参加するコンテナーのユーザーを確かめ、その権限で起動と送信を許します。 */
 class ZioSecuredMainSuite extends SecuredPlatform {
   private val any = Endpoint.loopback(Port.Any)
 
@@ -38,7 +38,7 @@ class ZioSecuredMainSuite extends SecuredPlatform {
       })
     )(found => ZIO.attemptBlocking(found.close()).ignore)
 
-  test("利用者を確かめられないコンテナーは、ZIO のメインコンテナーに参加できない") {
+  test("ユーザーを確かめられないコンテナーは、ZIO のメインコンテナーに参加できない") {
     val joined =
       ZioTesting.run(for {
         found <- main
@@ -48,7 +48,7 @@ class ZioSecuredMainSuite extends SecuredPlatform {
     assertEquals(joined, false)
   }
 
-  test("コンテナーの持ち主に許されたエージェントだけを起動して、送れる") {
+  test("コンテナーの所有者に許されたエージェントだけを起動して、送れる") {
     val replies = LinkedBlockingQueue[AclMessage]()
     val result =
       ZioTesting.run(Duration.fromSeconds(60))(

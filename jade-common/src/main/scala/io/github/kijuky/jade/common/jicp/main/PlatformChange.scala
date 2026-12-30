@@ -8,7 +8,7 @@ import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 
-/** 変化が起きた場所です。このコンテナー自身の出来事は、コンテナーの側が知らせます。 */
+/** 変化が起きた場所です。このコンテナー自身のイベントは、コンテナーの側が通知します。 */
 private[jade] enum Origin {
   case Here
   case Elsewhere

@@ -57,7 +57,7 @@ private[jade] object HttpMessage {
       case _ => Left("expected an envelope and a message")
     }
 
-  /** HTTP の要求の `Content-Type` と本文から、メッセージと、エンベロープの宛先を取り出します。 */
+  /** HTTP リクエストの `Content-Type` と本文から、メッセージと、エンベロープの宛先を取り出します。 */
   def decode(
       contentType: Option[String],
       body: Array[Byte]

@@ -6,7 +6,7 @@ import io.github.kijuky.jade.common.model.LocalName
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** ほかのコンテナーからの管理の命令を、このコンテナーのエージェントに反映する口です。対象が居なければ false を返します。 */
+/** ほかのコンテナーからの管理のコマンドを、このコンテナーのエージェントに反映するインターフェースです。対象が居なければ false を返します。 */
 private[jade] trait AgentControl {
   def kill(localName: LocalName): Future[Boolean]
 
@@ -25,7 +25,7 @@ private[jade] trait AgentControl {
   /** このコンテナーを終了します。 */
   def shutdown(): Unit
 
-  /** エージェントの起動を `creator` に任せ、中断と再開を `changed` にも知らせます。 */
+  /** エージェントの起動を `creator` に任せ、中断と再開を `changed` にも通知します。 */
   def forwarding(
       creator: AgentControl.Creator,
       changed: (String, Boolean) => Unit

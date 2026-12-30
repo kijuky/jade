@@ -11,13 +11,13 @@ private[jade] trait BackEnd {
   /** 作るように頼まれたときに返す、エージェントの本当の名前などです。 */
   def properties: Seq[(String, String)]
 
-  /** FrontEnd がエージェントを知らせ直し始めます。終わるまで、知らないエージェントの送信は取っておきます。 */
+  /** FrontEnd がエージェントを通知し直し始めます。終わるまで、知らないエージェントの送信は取っておきます。 */
   def resynchronising(): Unit
 
-  /** FrontEnd がエージェントを知らせ直し終えました。 */
+  /** FrontEnd がエージェントを通知し直し終えました。 */
   def resynchronised(): Unit
 
-  /** FrontEnd からの命令に答えます。 */
+  /** FrontEnd からのコマンドに答えます。 */
   def handle(command: FrontCommand): Future[FrontCommand]
 
   def close(): Unit

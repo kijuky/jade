@@ -13,10 +13,10 @@ import io.github.kijuky.jade.pekko.interop.JadeProcesses
 import java.util.concurrent.TimeUnit
 import scala.util.Using
 
-/** メインコンテナーが止まると予備が引き継ぐことを、本物の JADE で確かめます。 */
+/** メインコンテナーが止まるとバックアップが引き継ぐことを、オリジナルの JADE で確かめます。 */
 class TakeoverSuite extends RecoveryTools {
 
-  test("複製した JADE のメインが止まっても、Pekko のコンテナーは引き継いだ側と話せる") {
+  test("レプリケーションを有効にした JADE のメインが止まっても、Pekko のコンテナーは引き継いだ側と話せる") {
     val port = ContainerTools.freePort
     val backupPort = ContainerTools.freePort.toString
     val replication =
@@ -40,7 +40,7 @@ class TakeoverSuite extends RecoveryTools {
     val echoAgent = s"jade-echo:${classOf[JadeEchoAgent].getName}"
     val leader = jadeMain(port.toString, Seq("-platform-id", "ring"))
     Using.resource(JadeProcesses.jadeResource(leader))(_ => {
-      // 予備のメインより前に起動を確かめます
+      // バックアップのメインより前に起動を確かめます
       awaitMain(port)
       val backup =
         jadeMain(backupPort, Seq("-backupmain", "-agents", echoAgent))
@@ -55,7 +55,7 @@ class TakeoverSuite extends RecoveryTools {
     })
   }
 
-  test("Pekko のメインが止まると予備が引き継ぎ、JADE と Pekko のコンテナーと話せる") {
+  test("Pekko のメインが止まるとバックアップが引き継ぎ、JADE と Pekko のコンテナーと話せる") {
     val port = ContainerTools.freePort
     val leader =
       ContainerTools.await(PekkoPlatform.main(PlatformName("net"), port))
@@ -73,7 +73,7 @@ class TakeoverSuite extends RecoveryTools {
       withMember(port, judge)(member => {
         Using.resource(leader)(_ => {
           until(judge, "jade:hello", 20)(greet(member, judge))
-          // 予備が状態を受け取り直すのを待ちます
+          // バックアップが状態を受け取り直すのを待ちます
           TimeUnit.SECONDS.sleep(3)
         })
         Using.resource(standby)(_ => {
@@ -85,7 +85,7 @@ class TakeoverSuite extends RecoveryTools {
     })
   }
 
-  test("Pekko のメインが止まると、JADE の予備のメインが引き継ぐ") {
+  test("Pekko のメインが止まると、JADE のバックアップのメインが引き継ぐ") {
     Using.resource(
       ContainerTools.await(
         PekkoPlatform.main(PlatformName("net"), port = Port.Any)
@@ -123,7 +123,7 @@ class TakeoverSuite extends RecoveryTools {
     })
   }
 
-  test("JADE のメインが止まると、Pekko の予備のメインが引き継ぐ") {
+  test("JADE のメインが止まると、Pekko のバックアップのメインが引き継ぐ") {
     val port = ContainerTools.freePort
     val main =
       JadeProcesses.boot(

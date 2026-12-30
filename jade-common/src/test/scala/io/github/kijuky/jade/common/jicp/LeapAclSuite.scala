@@ -8,7 +8,7 @@ import io.github.kijuky.jade.common.model.TransportAddress
 
 class LeapAclSuite extends munit.FunSuite {
 
-  test("宛先と住所が多くても読める") {
+  test("宛先とアドレスが多くても読める") {
     val addresses = Seq.tabulate(100000)(i => s"http://host/$i")
     val message =
       AclMessage(Performative.Inform).copy(
@@ -23,7 +23,7 @@ class LeapAclSuite extends munit.FunSuite {
     assertEquals(read, message)
   }
 
-  test("利用者定義の項目が 63 個を超えると、送らずに失敗する") {
+  test("ユーザー定義の項目が 63 個を超えると、送らずに失敗する") {
     val parameters = Seq.tabulate(64)(i => s"k$i" -> "v").toMap
     val message =
       AclMessage(Performative.Inform).copy(userParameters = parameters)

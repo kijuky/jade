@@ -59,7 +59,7 @@ private[jade] final class Opening(keyring: Keyring) {
       .own(receiver.localName)
       .toRight(s"no keys for ${receiver.name}")
       .filterOrElse(
-        // 方式の名前は送り主が指定するので、useKeys で決めたものだけを受け付けます
+        // 方式の名前は送信者が指定するので、useKeys で決めたものだけを受け付けます
         _ => data.algorithm == keyring.algorithms.symmetric,
         s"unsupported cipher ${data.algorithm}"
       )
@@ -70,7 +70,7 @@ private[jade] final class Opening(keyring: Keyring) {
         )
       })
 
-  // 外側の送り主と、署名した中の送り主が同じことを確かめます
+  // 外側の送信者と、署名した中の送信者が同じことを確かめます
   private def decoded(
       plain: Array[Byte],
       representation: String,
@@ -87,7 +87,7 @@ private[jade] final class Opening(keyring: Keyring) {
         "the sender does not match"
       )
 
-  // 署名が正しくなければ Left です。正しければ、鍵の持ち主を確かめられたかを返します
+  // 署名が正しくなければ Left です。正しければ、鍵の所有者を確かめられたかを返します
   private def verified(
       from: AgentId,
       plain: Array[Byte],
@@ -102,7 +102,7 @@ private[jade] final class Opening(keyring: Keyring) {
             signature.publicKey,
             certificate
           )
-        // 鍵を登録した送り主は、その鍵でなければ断ります。ほかは、持ち主を確かめられていないまま届けます
+        // 鍵を登録した送信者は、その鍵でなければ拒否します。ほかは、所有者を確かめられていないまま届けます
         val required = keyring.trustedKey(from).isDefined && !local(from)
         val valid =
           Signatures.matches(signature.algorithm) &&

@@ -12,7 +12,7 @@ import scodec.bits.ByteVector
 import java.nio.file.Files
 import scala.util.Using
 
-/** 本物の JADE の側の、別の JVM との移動、種類の名前での起動、大きいモジュールです。 */
+/** オリジナルの JADE の側の、別の JVM との移動、種類の名前での起動、大きいモジュールです。 */
 class WasmJadeSuite extends munit.FunSuite {
   private val dock = WasmHosts.dock
 

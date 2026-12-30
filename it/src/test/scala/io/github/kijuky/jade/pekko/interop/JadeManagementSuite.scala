@@ -24,7 +24,7 @@ import scala.concurrent.duration.*
 import scala.concurrent.duration.Duration
 import scala.util.Using
 
-/** 本物の JADE のコンテナーから、こちらのメインコンテナーを管理します。 */
+/** オリジナルの JADE のコンテナーから、こちらのメインコンテナーを管理します。 */
 class JadeManagementSuite extends JadeOutput {
   override val munitTimeout: Duration = 90.seconds
 
@@ -107,7 +107,7 @@ class JadeManagementSuite extends JadeOutput {
     })
   }
 
-  test("JADE の監視の道具が、プラットフォームの出来事を受け取る") {
+  test("JADE の監視ツールが、プラットフォームのイベントを受け取る") {
     judged("watcher", classOf[JadeWatcherAgent])((_, _, report) => {
       assertEquals(
         report,
@@ -124,7 +124,7 @@ class JadeManagementSuite extends JadeOutput {
     })
   }
 
-  test("JADE の Sniffer と Introspector の依頼で、通信と状態を知らせる") {
+  test("JADE の Sniffer と Introspector の依頼で、通信と状態を通知する") {
     judged("sniffer", classOf[JadeSnifferAgent])((_, _, report) => {
       assertEquals(
         report,
@@ -166,7 +166,7 @@ class JadeManagementSuite extends JadeOutput {
     })
   }
 
-  // 届いた知らせを 1 つ受け取るエージェントです
+  // 届いた通知を 1 つ受け取るエージェントです
   private def judge(got: Promise[String]): PekkoAgent =
     PekkoAgent(_ => {
       Behaviors.receiveMessage[AclMessage](message => {
@@ -189,7 +189,7 @@ class JadeManagementSuite extends JadeOutput {
     })
   }
 
-  // JADE のコンテナーでエージェントを起動して、judge に届いた知らせを調べます
+  // JADE のコンテナーでエージェントを起動して、judge に届いた通知を調べます
   private def judged(name: String, agent: Class[?])(
       check: (PekkoPlatform, Process, String) => Unit
   ): Unit = {

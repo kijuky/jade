@@ -15,7 +15,7 @@ import zio.ZIO
 
 import java.util.concurrent.TimeUnit
 
-/** ZIO の受け口で、本物の `jade.MicroBoot` の FrontEnd を受け、メインコンテナーに参加させます。 */
+/** ZIO のエンドポイントで、実際の `jade.MicroBoot` の FrontEnd を受け、メインコンテナーに参加させます。 */
 class ZioSplitContainerSuite extends FrontEndTools {
 
   test("FrontEnd のエージェントが、トピックに登録して受け取り、AMS の create-agent で増える") {

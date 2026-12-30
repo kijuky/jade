@@ -92,7 +92,7 @@ final class PekkoPlatform private[pekko] (
 
   /** HTTP のほかの MTP を足します。IIOP は `jade-on-pekko-iiop` にあります。
     *
-    * @return 足した MTP のアドレス。相手に知らせる [[io.github.kijuky.jade.common.model.AgentId]] のアドレスに使います
+    * @return 足した MTP のアドレス。相手に通知する [[io.github.kijuky.jade.common.model.AgentId]] のアドレスに使います
     */
   def install(provider: MtpProvider): Future[TransportAddress] =
     mtps
@@ -106,7 +106,7 @@ final class PekkoPlatform private[pekko] (
   /** メインコンテナーの障害からの復旧に備えます。
     *
     * 参加しているコンテナーを `file` に残します。前に残したコンテナーがあれば、呼び戻します。
-    * 呼び戻すには、前と同じ名前とポートで起動してください。JADE のコンテナーは、FaultRecoveryService を指定して起動してあるものが、エージェントも知らせ直します。
+    * 呼び戻すには、前と同じ名前とポートで起動してください。JADE のコンテナーは、FaultRecoveryService を指定して起動してあるものが、エージェントも通知し直します。
     */
   def persist(file: Path): Future[Unit] =
     intra.fold(
@@ -156,7 +156,7 @@ final class PekkoPlatform private[pekko] (
 
   private val closing = AtomicBoolean()
 
-  /** このコンテナーの中で起きた中断と再開を反映して、メインコンテナーに知らせます。 */
+  /** このコンテナーの中で起きた中断と再開を反映して、メインコンテナーに通知します。 */
   private[pekko] def stateChanged(
       localName: LocalName,
       suspended: Boolean

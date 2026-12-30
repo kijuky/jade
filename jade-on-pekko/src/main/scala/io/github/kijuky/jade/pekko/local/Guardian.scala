@@ -12,7 +12,7 @@ import org.apache.pekko.actor.typed.scaladsl.Behaviors
 
 import scala.collection.concurrent.TrieMap
 
-/** エージェントの actor を起動し、止まったものを名簿から外します。 */
+/** エージェントの actor を起動し、止まったものをレジストリから外します。 */
 private[pekko] object Guardian {
   sealed trait Request
 
@@ -60,7 +60,7 @@ private[pekko] object Guardian {
           val key = AgentName.key(name)
           agents.remove(key)
           stopped(name)
-          // 名簿から外して知らせた後に答えるので、同じ名前ですぐ起動できます
+          // レジストリから外して通知した後に答えるので、同じ名前ですぐ起動できます
           stopping.getOrElse(key, Nil).foreach(_ ! true)
           serve(stopping.removed(key))
         }
@@ -76,7 +76,7 @@ private[pekko] object Guardian {
   ): Unit = {
     val isNew = !agents.contains(AgentName.key(spawn.name))
     if (isNew) {
-      // 起動の処理で送ったメッセージへの返事が、名簿に載る前に届かないように、actor が自分で先に載ります
+      // 起動の処理で送ったメッセージへの返事が、レジストリに載る前に届かないように、actor が自分で先に載ります
       val registered =
         Behaviors.setup[AclMessage](self => {
           agents.put(AgentName.key(spawn.name), self.self)
@@ -86,7 +86,7 @@ private[pekko] object Guardian {
       context.watch(agent)
       // spawn の返事より後に送れば届くように、こちらでも載せます
       agents.put(AgentName.key(spawn.name), agent)
-      // 止まったことと同じ actor から知らせるので、順番は入れ替わりません
+      // 止まったことと同じ actor から通知するので、順番は入れ替わりません
       started(spawn.name)
     }
     spawn.replyTo ! isNew

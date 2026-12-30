@@ -12,7 +12,7 @@ import scala.collection.concurrent.TrieMap
 
 /** 1 つのコンテナーの鍵です。
   *
-  * 同じプラットフォームの送り主の鍵は、メインコンテナーの署名（証明）で確かめます。ほかのプラットフォームの送り主の鍵は、[[trust]] で登録したものと比べます。
+  * 同じプラットフォームの送信者の鍵は、メインコンテナーの署名（証明）で確かめます。ほかのプラットフォームの送信者の鍵は、[[trust]] で登録したものと比べます。
   *
   * @param platform プラットフォームの名前
   * @param authority 証明に使う、メインコンテナーの公開鍵
@@ -58,7 +58,7 @@ private[jade] object Keyring {
 
   final case class Own(keys: KeyPair, certificate: Array[Byte])
 
-  /** 送り主が自分で付けた、確かめた印を取り除きます。 */
+  /** 送信者が自分で付けた、確かめた印を取り除きます。 */
   def unmarked(message: AclMessage): AclMessage =
     message.copy(userParameters = message.userParameters -- Protection.Marks)
 }

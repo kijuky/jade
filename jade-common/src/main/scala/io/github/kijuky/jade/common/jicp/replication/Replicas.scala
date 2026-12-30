@@ -28,10 +28,10 @@ import java.util.concurrent.atomic.AtomicReference
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** JADE の予備のメインコンテナー（`-backupmain`）に、こちらの状態を写します。
+/** JADE のバックアップのメインコンテナー（`-backupmain`）に、こちらの状態をコピーします。
   *
-  * JADE の PlatformManager の複製と、MainReplicationService のうち、メインコンテナーの側の役目をします。
-  * こちらが止まると、予備はここで知ったコンテナーを引き継ぎます。
+  * JADE の PlatformManager のレプリケーションと、MainReplicationService のうち、メインコンテナーの側の役目をします。
+  * こちらが止まると、バックアップはここで知ったコンテナーを引き継ぎます。
   */
 private[jade] final class Replicas(
     platformName: PlatformName,
@@ -43,7 +43,7 @@ private[jade] final class Replicas(
 )(using engine: Engine) {
   private given ExecutionContext = engine.executionContext
 
-  /** 予備を、足した順に持ちます。順番は JADE の輪の番号です。 */
+  /** バックアップを、足した順に持ちます。順番は JADE のリングの番号です。 */
   private val replicas = AtomicReference(Vector.empty[Replicas.Replica])
 
   private val numbers = AtomicInteger()
@@ -53,17 +53,17 @@ private[jade] final class Replicas(
   private val briefing =
     ReplicaBriefing(platformName, host, registry, link, () => nodes)
 
-  /** 予備のメインコンテナーの名前に付ける番号です。 */
+  /** バックアップのメインコンテナーの名前に付ける番号です。 */
   def next(): Int =
     numbers.incrementAndGet()
 
-  /** 予備を足します。これまでのコンテナーと、ほかの予備を知らせ終えると完了します。 */
+  /** バックアップを足します。これまでのコンテナーと、ほかのバックアップを通知し終えると完了します。 */
   def add(manager: TransportAddress): Future[Unit] = {
     val address = ManagerAddress.read(manager)
     val added = Replicas.Replica(manager, address, None)
     val others = replicas.getAndUpdate(_ :+ added)
     for {
-      // 予備同士が互いを知らないと、止まったときに、どれも引き継いでしまいます
+      // バックアップ同士が互いを知らないと、止まったときに、どれも引き継いでしまいます
       _ <-
         Future.traverse(others)(other => {
           tellReplica(address, other.manager)
@@ -77,7 +77,7 @@ private[jade] final class Replicas(
     } yield ()
   }
 
-  /** 予備のコンテナーが参加しました。 */
+  /** バックアップのコンテナーが参加しました。 */
   def joined(node: NodeRef): Unit = {
     val port = node.addresses.headOption.map(_.port)
     replicas.updateAndGet(_.map(replica => {
@@ -89,13 +89,13 @@ private[jade] final class Replicas(
   }
 
   def added(node: NodeRef): Unit = {
-    // 予備に、自分自身は知らせません。名前の違う同じノードが増えて、輪の番号がずれます
+    // バックアップに、自分自身は通知しません。名前の違う同じノードが増えて、リングの番号がずれます
     replicas.get()
       .filterNot(named(_, node.name))
       .foreach(replica => briefing.joined(replica.address, node))
   }
 
-  /** 引き継ぐ前から後ろに居た予備を受け持ちます。止まったメインコンテナーは、輪から外させます。 */
+  /** 引き継ぐ前から後ろに居たバックアップを受け持ちます。止まったメインコンテナーは、リングから外させます。 */
   def inherit(behind: Seq[Replicas.Replica], gone: NodeRef): Unit = {
     replicas.set(behind.toVector)
     val manager =
@@ -104,7 +104,7 @@ private[jade] final class Replicas(
     behind.foreach(forget(_, TransportAddress(manager), 0, gone.name))
   }
 
-  // 予備に、輪の `index` 番が居なくなったことを知らせます
+  // バックアップに、リングの `index` 番が居なくなったことを通知します
   private def forget(
       replica: Replicas.Replica,
       manager: TransportAddress,
@@ -139,7 +139,7 @@ private[jade] final class Replicas(
     before
       .filterNot(named(_, name))
       .foreach(replica => {
-        // 輪の番号を詰めさせます。このメインコンテナーが 0 番です
+        // リングの番号を詰めさせます。このメインコンテナーが 0 番です
         before
           .lift(index)
           .fold({
@@ -195,23 +195,23 @@ private[jade] final class Replicas(
     )
   }
 
-  /** 予備からの、MainReplicationService の命令に答えます。 */
+  /** バックアップからの、MainReplicationService のコマンドに答えます。 */
   def serve(request: ReplicationRequest): Future[Value] =
     request match {
-      // このメインコンテナーは、輪の先頭です
+      // このメインコンテナーは、リングの先頭です
       case ReplicationRequest.GetLabel =>
         Future.successful(Value.Number(0))
       case ReplicationRequest.GetAddress =>
         Future.successful(Value.Text(own))
       case ReplicationRequest.AddReplica(name) =>
         briefing.fill(name).map(_ => Value.Null)
-      // 予備の上のエージェントは、予備が知らせてきます
+      // バックアップの上のエージェントは、バックアップが通知してきます
       case ReplicationRequest.Born(id, to) =>
         registry.claim(id.localName, to.name).map(_ => Value.Null)
       case ReplicationRequest.Dead(id) =>
         registry.update(_.forget(id.localName))
         Future.successful(Value.Null)
-      // 表と MTP は、こちらから予備に知らせるものです
+      // 表と MTP は、こちらからバックアップに通知するものです
       case ReplicationRequest.FillTable(_) |
           ReplicationRequest.MtpInstalled(_, _) |
           ReplicationRequest.MtpRemoved(_, _) | ReplicationRequest.Ignored =>
@@ -228,7 +228,7 @@ private[jade] final class Replicas(
 
 private[jade] object Replicas {
 
-  /** 1 つの予備です。`manager` は `jicp://` で始まるアドレスです。 */
+  /** 1 つのバックアップです。`manager` は `jicp://` で始まるアドレスです。 */
   final case class Replica(
       manager: TransportAddress,
       address: Endpoint,

@@ -19,9 +19,9 @@ import java.time.Clock
 import java.util.UUID
 import scala.collection.concurrent.TrieMap
 
-/** WASM のエージェントを動かす、プラットフォームごとの設定と名簿です。
+/** WASM のエージェントを動かす、プラットフォームごとの設定とレジストリです。
   *
-  * 1 つのプラットフォームの受け入れ係とエージェントには、同じ `WasmHost` を渡します。戻ってきたエージェントを、元の名前に戻すためです。
+  * 1 つのプラットフォームの受け入れエージェントとエージェントには、同じ `WasmHost` を渡します。戻ってきたエージェントを、元の名前に戻すためです。
   *
   * @param admission 移動してくるエージェントのうち、受け入れるものです
   */
@@ -36,7 +36,7 @@ final class WasmHost(
 
   private val located = TrieMap.empty[String, Seq[TransportAddress]]
 
-  // 移動で届いたモジュールです。申告は相手が書いたものなので、バイト列だけを持ちます
+  // 移動で届いたモジュールです。宣言は相手が書いたものなので、バイト列だけを持ちます
   private val received = TrieMap.empty[CodeHash, ByteVector]
 
   /** モジュールを、前もって持っておきます。種類の名前で起動でき、移動のときには送ってもらいません。 */
@@ -60,7 +60,7 @@ final class WasmHost(
     received.put(code.kind.hash, code.bytes)
   }
 
-  /** `code` のエージェントを、`id` で新しく作ります。自分で起動するものなので、申告した権限をすべて渡します。
+  /** `code` のエージェントを、`id` で新しく作ります。自分で起動するものなので、宣言した権限をすべて渡します。
     *
     * `arguments` は、改行でつないで、モジュールの `start` に渡します。
     */
@@ -76,9 +76,9 @@ final class WasmHost(
       Resident.fresh(this, id, code, guest, ByteVector.view(joined))
     })
 
-  /** 受け入れ係です。
+  /** 受け入れエージェントです。
     *
-    * @param id 受け入れ係の ID です
+    * @param id 受け入れエージェントの ID です
     * @param agentId このプラットフォームのエージェントの ID を作ります
     */
   private[jade] def dock(

@@ -15,7 +15,7 @@ import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.concurrent.duration.*
 
-/** HTTP で届いた要求から、メッセージを取り出します。 */
+/** HTTP で届いたリクエストから、メッセージを取り出します。 */
 private[http] final class HttpReceiver(
     onMessage: (AclMessage, Seq[AgentId]) => Unit,
     onError: String => Unit

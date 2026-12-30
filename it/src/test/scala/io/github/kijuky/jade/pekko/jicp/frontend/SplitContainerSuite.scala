@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
 import scala.annotation.tailrec
 import scala.util.Using
 
-/** JADE の分割コンテナーの FrontEnd を、本物の `jade.MicroBoot` で確かめます。 */
+/** JADE の分割コンテナーの FrontEnd を、実際の `jade.MicroBoot` で確かめます。 */
 class SplitContainerSuite extends FrontEndTools {
 
   test("FrontEnd のエージェントが、プラットフォームのエージェントとして話せる") {
@@ -136,7 +136,7 @@ class SplitContainerSuite extends FrontEndTools {
           )
           assertEquals(next(), "topic:second")
 
-          // FrontEnd のコンテナーに作ったエージェントも、トピックに登録して知らせてきます
+          // FrontEnd のコンテナーに作ったエージェントも、トピックに登録して通知してきます
           val create =
             "((action (agent-identifier :name ams@net) (create-agent " +
               s":agent-name added :class-name $listener " +

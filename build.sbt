@@ -15,7 +15,7 @@ val glassfishCorba =
     "org.glassfish.gmbal" % "gmbal" % "4.1.2"
   )
 
-// 出来上がる jar が動く Java の版です。ビルドに使う JDK (.tool-versions) とは別の指定です
+// 出来上がる jar が動く Java のバージョンです。ビルドに使う JDK (.tool-versions) とは別の指定です
 val javaRelease = "25"
 val scala3Version = "3.10.1"
 val pekkoVersion = "2.0.0"
@@ -23,7 +23,7 @@ val pekkoHttpVersion = "2.0.1"
 val parserCombinatorsVersion = "2.5.0"
 val scodecVersion = "2.3.3"
 val endiveVersion = "1.3.1"
-// Pekko が使う slf4j-api と同じ版にします
+// Pekko が使う slf4j-api と同じバージョンにします
 val slf4jVersion = "2.0.20"
 
 // Scala のサブプロジェクトで共通の設定です
@@ -91,7 +91,7 @@ lazy val jade =
         "",
         uri("https://jade.tilab.com/")
       ),
-      // Java だけのライブラリなので、Scala のライブラリも版の接尾辞も付けません
+      // Java だけのライブラリなので、Scala のライブラリもバージョンの接尾辞も付けません
       autoScalaLibrary := false,
       crossPaths := false,
       libraryDependencies ++= glassfishCorba,
@@ -134,8 +134,8 @@ lazy val `jade-for-scala` =
       description := "Idiomatic Scala 3 syntax for JADE (Java Agent DEvelopment Framework)."
     )
 
-// Pekko にも ZIO にも依存しない、メッセージの形と符号化です。
-// ACL、HTTP の MTP のエンベロープ、JICP、JADE-S の暗号を、どの実行環境の版からも使えるようにします
+// Pekko にも ZIO にも依存しない、メッセージのモデルとコーデックです。
+// ACL、HTTP の MTP のエンベロープ、JICP、JADE-S の暗号を、どの実行環境の実装からも使えるようにします
 lazy val `jade-common` =
   lgplModule("jade-common")
     .settings(
@@ -180,7 +180,7 @@ lazy val `jade-on-pekko-iiop` =
       )
     )
 
-// JADE に依存しない、ZIO の上のプラットフォームです。符号化は jade-common を Pekko 版と共有します
+// JADE に依存しない、ZIO の上のプラットフォームです。コーデックは jade-common を Pekko 版と共有します
 lazy val `jade-on-zio` =
   lgplModule("jade-on-zio")
     .dependsOn(`jade-common` % "compile->compile;test->test")
@@ -189,7 +189,7 @@ lazy val `jade-on-zio` =
       libraryDependencies += "dev.zio" %% "zio" % "2.1.28"
     )
 
-// WASM で書いたエージェントのプロトコル (https://github.com/kijuky/jade/wiki/WASM-エージェントの移動プロトコル) と、移動の手順です。どの実行環境の版からも使います
+// WASM で書いたエージェントのプロトコル (https://github.com/kijuky/jade/wiki/WASM-エージェントの移動プロトコル) と、移動の手順です。どの実行環境の実装からも使います
 lazy val `jade-wasm-common` =
   lgplModule("jade-wasm-common")
     .dependsOn(`jade-common` % "compile->compile;test->test")
@@ -222,7 +222,7 @@ lazy val `jade-on-zio-wasm` =
       description := "WebAssembly agents that move between platforms, for jade-on-zio."
     )
 
-// 本物の JADE や IIOP との通信を確かめる結合テストです。`sbt it/test` で動かします。
+// オリジナルの JADE や IIOP との通信を確かめる結合テストです。`sbt it/test` で動かします。
 // 別の JVM を起動して時間がかかるので、root には含めません
 lazy val it =
   project

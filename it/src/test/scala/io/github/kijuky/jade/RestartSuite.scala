@@ -22,7 +22,7 @@ import scala.util.Using
 class RestartSuite extends munit.FunSuite {
   override val munitTimeout: FiniteDuration = 90.seconds
 
-  // 前の JADE は、終わりを知らせてから 1 秒後に後片付けをしていました
+  // 前の JADE は、終わりを通知してから 1 秒後にクリーンアップをしていました
   private val Cleanup = 1500L
 
   private def start(name: String, port: Port): AgentContainer = {
@@ -34,7 +34,7 @@ class RestartSuite extends munit.FunSuite {
       .getOrElse(fail(s"$name did not start"))
   }
 
-  // 終わりの知らせを待つだけで、後片付けは待ちません
+  // 終わりの通知を待つだけで、クリーンアップは待ちません
   private def stop(main: AgentContainer): Unit = {
     val stopped = Promise[Unit]()
     JadeRuntime.instance().invokeOnTermination(() => stopped.success(()))
@@ -42,7 +42,7 @@ class RestartSuite extends munit.FunSuite {
     Await.result(stopped.future, 30.seconds)
   }
 
-  // ほかのコンテナーが残るので、JADE 全体の終わりの知らせは来ません。kill は終わるまで戻りません
+  // ほかのコンテナーが残るので、JADE 全体の終わりの通知は来ません。kill は終わるまで戻りません
   private def stopOnly(container: AgentContainer): Unit = {
     container.kill()
   }

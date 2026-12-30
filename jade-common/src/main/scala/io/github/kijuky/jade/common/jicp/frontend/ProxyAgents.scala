@@ -97,7 +97,7 @@ private[jade] final class ProxyAgents(
 
 private[jade] object ProxyAgents {
 
-  /** @param stopped FrontEnd が終了を知らせたので、止めている代わりです */
+  /** @param stopped FrontEnd が終了を通知したので、止めている代わりです */
   final case class Entry(
       proxy: Future[SplitMember.Proxy],
       stopped: AtomicBoolean

@@ -12,16 +12,16 @@ import io.github.kijuky.jade.common.model.ConversationId
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
 
-/** Sniffer と Introspector が、このコンテナーのどのエージェントを見ているかと、道具への知らせです。
+/** Sniffer と Introspector が、このコンテナーのどのエージェントを見ているかと、ツールへの通知です。
   *
-  * @param watchers 見られているエージェントの名前の鍵と、観測の種類から、道具を引きます
+  * @param watchers 見られているエージェントの名前の鍵と、観測の種類から、ツールを引きます
   */
 private[jade] final case class Observations(
     platform: PlatformName,
     watchers: Map[(String, Observation), Map[String, AgentId]]
 ) {
 
-  /** 観測を始めて、その知らせを返します。 */
+  /** 観測を始めて、その通知を返します。 */
   def start(
       kind: Observation,
       tool: AgentId,
@@ -63,7 +63,7 @@ private[jade] final case class Observations(
     copy(watchers = watchers.updated(key, left))
   }
 
-  /** 出来事を見ている道具への知らせと、反映した後の状態を返します。 */
+  /** イベントを見ているツールへの通知と、反映した後の状態を返します。 */
   def react(event: PlatformEvent): (Observations, Seq[Observations.News]) =
     event match {
       case PlatformEvent.MessageSent(message) =>
@@ -181,14 +181,14 @@ private[jade] final case class Observations(
 
 private[jade] object Observations {
 
-  /** 道具に送る中身です。`conversation` は、会話の ID の、道具の名前に続く部分です。 */
+  /** ツールに送る中身です。`conversation` は、会話の ID の、ツールの名前に続く部分です。 */
   final case class News(
       tool: AgentId,
       conversation: ConversationId,
       content: Expression
   )
 
-  /** 出来事の知らせの形にします。SL の述語の引数は、名前を付けずに並べます。 */
+  /** イベントの通知の形にします。SL の述語の引数は、名前を付けずに並べます。 */
   private def occurred(event: Expression): Expression = {
     val record =
       Expression.list(

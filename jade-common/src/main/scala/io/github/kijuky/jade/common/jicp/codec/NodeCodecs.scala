@@ -78,7 +78,7 @@ private[jade] object NodeCodecs {
     )
   }
 
-  /** ノード、コンテナー、親ノード、利用者名、認証などの 4 つの値の順です。後ろは使いません。 */
+  /** ノード、コンテナー、親ノード、ユーザー名、認証などの 4 つの値の順です。後ろは使いません。 */
   def description(value: Codec[Value]): Codec[Value.NodeDescription] = {
     val parent =
       Wire.flag.consume(codecs.conditional(_, node(value)))(_.isDefined)
@@ -88,7 +88,7 @@ private[jade] object NodeCodecs {
         parent ::
         Wire.optionalString ::
         codecs.listOfN(codecs.provide(4), value)
-    // 利用者名と、4 つの値の先頭のパスワードは、JADE-S と同じ形です
+    // ユーザー名と、4 つの値の先頭のパスワードは、JADE-S と同じ形です
     layout.xmap(
       (ref, id, _, user, values) => {
         val password =
@@ -110,7 +110,7 @@ private[jade] object NodeCodecs {
               ByteVector(owner.password.getBytes(StandardCharsets.UTF_8))
             )
           })
-        // JADE-S のメインコンテナーは、3 つ目の持ち主の principal で、参加の権限を確かめます
+        // JADE-S のメインコンテナーは、3 つ目の所有者の principal で、参加の権限を確かめます
         val principal =
           description.owner.fold(Value.Null)(owner => {
             Value.Serialized(ByteVector(SecurityObjects.principal(owner.user)))

@@ -55,7 +55,7 @@ private[jade] final class Outboxes(engine: Engine) {
       val box = boxes.getOrElse(destination, Box(Future.unit, 0))
       val accepted = !closed.get() && box.waiting < Capacity
       if (accepted) {
-        // 片付けてから完了にします
+        // クリーンアップしてから完了にします
         val next =
           box.tail
             .transformWith(_ => task())

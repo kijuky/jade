@@ -17,7 +17,7 @@ import scodec.codecs
 import java.nio.charset.Charset
 import scala.util.Try
 
-/** 命令に入る ACL のメッセージの形です。 */
+/** コマンドに入る ACL のメッセージの形です。 */
 private[jade] object MessageCodecs {
 
   // 本体、エンベロープ、AMS の失敗の通知かどうか、追跡用の ID の順です
@@ -43,7 +43,7 @@ private[jade] object MessageCodecs {
         }
       )
 
-  /** まとめて送るメッセージの 1 通です。前に付く送り主は、メッセージにもあるので使いません。 */
+  /** まとめて送るメッセージの 1 通です。前に付く送信者は、メッセージにもあるので使いません。 */
   lazy val sent: Codec[AclMessage] =
     (LeapAgent.codec :: codec).xmap(
       (_, message) => message,

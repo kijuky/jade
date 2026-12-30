@@ -24,9 +24,9 @@ object Protection {
 
   private[jade] val Marks = Seq(SignedBy, SignerKey, Encrypted)
 
-  /** 署名の持ち主と確かめられた送り主の名前です。署名が無いか、鍵の持ち主を確かめられなければ `None` です。
+  /** 署名者と確かめられた送信者の名前です。署名が無いか、鍵の所有者を確かめられなければ `None` です。
     *
-    * 同じプラットフォームの jade-on-pekko の送り主はメインコンテナーの証明で、ほかの送り主（JADE-S のエージェントを含みます）は
+    * 同じプラットフォームの jade-on-pekko の送信者はメインコンテナーの証明で、ほかの送信者（JADE-S のエージェントを含みます）は
     * `trust` した鍵で確かめます。
     *
     * 参加するコンテナーは信頼する前提です。メインコンテナーは依頼元を問わず証明を出すので、参加したコンテナーが他の名前を使うことは、署名でも見分けられません。
@@ -36,7 +36,7 @@ object Protection {
 
   /** 正しい署名が付いていたかどうかです。JADE-S の `getUseSignature` にあたります。
     *
-    * 鍵の持ち主は問いません。送り主を信じる判断には [[signer]] を使ってください。
+    * 鍵の所有者は問いません。送信者を信じる判断には [[signer]] を使ってください。
     */
   def signed(message: AclMessage): Boolean =
     message.userParameters.contains(SignerKey)
@@ -77,11 +77,11 @@ final case class Algorithms(
 
 object Algorithms {
 
-  /** jade-on-pekko どうしで使う方式です。本物の JADE-S は、この暗号化を読めません。 */
+  /** jade-on-pekko どうしで使う方式です。オリジナルの JADE-S は、この暗号化を読めません。 */
   val standard: Algorithms =
     Algorithms("RSA", 2048, "AES/GCM/NoPadding", 128, "SHA256withRSA")
 
-  /** 本物の JADE-S と暗号化をやり取りする方式です。ECB は本文の繰り返しが暗号文に現れるので、必要なときだけ使います。
+  /** オリジナルの JADE-S と暗号化をやり取りする方式です。ECB は本文の繰り返しが暗号文に現れるので、必要なときだけ使います。
     *
     * 鍵は、JADE-S の初期値の 512 ビットでなく 2048 ビットにしています。
     */

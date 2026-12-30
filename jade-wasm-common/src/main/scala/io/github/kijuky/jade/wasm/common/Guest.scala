@@ -15,9 +15,9 @@ import java.util.concurrent.atomic.AtomicReference
 /** モジュールを 1 回呼ぶ間に頼まれたことです。
   *
   * @param sent 送るメッセージです
-  * @param destination 移動先の受け入れ係です
+  * @param destination 移動先の受け入れエージェントです
   * @param quits 終了を頼まれたかどうかです
-  * @param logged 記録に残す文です
+  * @param logged ログに出力する文です
   * @param saved `save` が渡した状態です
   */
 private[wasm] final case class Step(
@@ -86,7 +86,7 @@ private[wasm] object Guest {
   private val Required =
     Set("memory", "alloc", "start", "resume", "receive", "save")
 
-  /** モジュールを読み込み、エージェントの実体を作ります。まだ動かしません。
+  /** モジュールをロードし、エージェントのインスタンスを作ります。まだ動かしません。
     *
     * @param reach モジュールに使わせるものです
     */

@@ -6,7 +6,7 @@ import io.github.kijuky.jade.pekko.mtp.MtpProvider
 /** FIPA の IIOP 転送（SC00075）です。`platform.install(Iiop.at(endpoint))` で足します。 */
 object Iiop {
 
-  /** @param at 受け口の待ち受けです。ポートが [[io.github.kijuky.jade.common.Port.Any]] なら、空いているポートを使います */
+  /** @param at 待ち受けるアドレスです。ポートが [[io.github.kijuky.jade.common.Port.Any]] なら、空いているポートを使います */
   def at(at: Endpoint): MtpProvider =
     context => IiopMtp.open(at, context)
 }

@@ -65,7 +65,7 @@ def answer(
 
 /** メッセージを送り、その返信を待ちます。時間内に返信が無ければ `None` を渡します。
   *
-  * 送るのは、足した Behaviour が動いたときで、`timeout` もそこから数えます。`message` は書き換えず、写しを送ります。
+  * 送るのは、足した Behaviour が動いたときで、`timeout` もそこから数えます。`message` は書き換えず、コピーを送ります。
   */
 def ask(message: ACLMessage, timeout: FiniteDuration)(
     onReply: Option[ACLMessage] => Unit

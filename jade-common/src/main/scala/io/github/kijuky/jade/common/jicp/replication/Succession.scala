@@ -9,7 +9,7 @@ import io.github.kijuky.jade.common.local.LocalAgents
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** 予備が引き継いだ状態を、新しいメインコンテナーの持ち物にします。 */
+/** バックアップが引き継いだ状態を、新しいメインコンテナーの持ち物にします。 */
 private[jade] final class Succession(
     monitor: NodeMonitor,
     replicas: Replicas,
@@ -17,7 +17,7 @@ private[jade] final class Succession(
     local: LocalAgents
 )(using ExecutionContext) {
 
-  /** 引き継いだコンテナーに、メインコンテナーが代わったことを知らせて、見張り始めます。 */
+  /** 引き継いだコンテナーに、メインコンテナーが代わったことを通知して、監視を始めます。 */
   def inherit(snapshot: Snapshot): Future[Unit] = {
     snapshot.topics.foreach(local.topics.change(_, true))
     snapshot.registry.containers.keys.foreach(monitor.watch)

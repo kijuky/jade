@@ -29,7 +29,7 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import scala.util.Using
 
-/** ZIO のコンテナーが、JADE-S のメインコンテナーに、利用者を確かめて参加し、その権限で起動して送ります。 */
+/** ZIO のコンテナーが、JADE-S のメインコンテナーに、ユーザーを確かめて参加し、その権限で起動して送ります。 */
 class ZioSecuritySuite extends SecuredPlatform {
   private val any = Endpoint.loopback(Port.Any)
 
@@ -45,7 +45,7 @@ class ZioSecuritySuite extends SecuredPlatform {
       login
     )
 
-  test("利用者を確かめられなければ、参加できない") {
+  test("ユーザーを確かめられなければ、参加できない") {
     Using.resource(secured)(main => {
       val wrong =
         Login(
@@ -58,7 +58,7 @@ class ZioSecuritySuite extends SecuredPlatform {
     })
   }
 
-  test("コンテナーの持ち主に許されたエージェントだけを起動して、送れる") {
+  test("コンテナーの所有者に許されたエージェントだけを起動して、送れる") {
     Using.resource(secured)(main => {
       val alice = LinkedBlockingQueue[AclMessage]()
       val friend = LinkedBlockingQueue[AclMessage]()

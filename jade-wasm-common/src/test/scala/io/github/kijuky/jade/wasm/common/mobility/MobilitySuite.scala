@@ -8,12 +8,12 @@ import io.github.kijuky.jade.wasm.common.Permission
 import scala.collection.mutable
 import scala.concurrent.duration.*
 
-/** 移動の決まりです。通信と時計は偽物で、モジュールは本物を動かします。 */
+/** 移動の決まりです。通信と時計は偽物で、モジュールは実際のものを動かします。 */
 class MobilitySuite extends munit.FunSuite {
   private def go(platform: String): String =
     s"go (agent-identifier :name dock@$platform)"
 
-  /** 送られた移動の会話を、`送り主 パフォーマティブ 内容の最初の語` で並べます。 */
+  /** 送られた移動の会話を、`送信者 パフォーマティブ 内容の最初の語` で並べます。 */
   private def talk(world: World): Seq[String] =
     world.sent.toSeq.collect {
       case message if Handoff.isPartOf(message) =>
@@ -77,7 +77,7 @@ class MobilitySuite extends munit.FunSuite {
       world.sent.count(_.content.contains(":code \"AGFzbQ")),
       1
     )
-    // どちらの名前に送っても、今の居場所に届きます
+    // どちらの名前に送っても、今のロケーションに届きます
     world.request("counter@a", "add")
     world.advance(1.second)(())
     assertEquals(world.answers.last, "count 4")
@@ -121,7 +121,7 @@ class MobilitySuite extends munit.FunSuite {
     assertEquals(world.running.sorted, Seq("counter@a", "counter@b"))
   }
 
-  test("必須の権限を渡さない所には移れず、任意の権限が無い所では断られる") {
+  test("必須の権限を渡さない所には移れず、任意の権限が無い所では拒否される") {
     def permitting(permissions: Permission*): World =
       World(
         Seq("a", "b"),
@@ -175,7 +175,7 @@ class MobilitySuite extends munit.FunSuite {
     assertEquals(world.hosts("b").residents.count, 0)
   }
 
-  test("移動の会話でない依頼や、知らない会話には、受け入れ係が断りを返す") {
+  test("移動の会話でない依頼や、知らない会話には、受け入れエージェントが拒否を返す") {
     val world = World.reliable("a")
     world.request("dock@a", "hello")
     world.advance(1.second)(())

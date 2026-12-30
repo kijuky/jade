@@ -13,7 +13,7 @@ import io.github.kijuky.jade.common.security.Guard
 /** 状態の変化を受けて、それぞれが自分の後始末をします。 */
 private[jade] object DirectoryListeners {
 
-  /** いなくなったエージェントの持ち主を消します。 */
+  /** いなくなったエージェントの所有者を消します。 */
   def ownership(guard: Option[Guard]): PlatformChange => Unit = {
     case PlatformChange.AgentDead(id, _) =>
       guard.foreach(_.died(id.localName))
@@ -22,7 +22,7 @@ private[jade] object DirectoryListeners {
     case _ => ()
   }
 
-  /** 予備のメインコンテナーに知らせます。 */
+  /** バックアップのメインコンテナーに通知します。 */
   def replication(replicas: Replicas): PlatformChange => Unit = {
     case PlatformChange.AgentBorn(id, container, _) =>
       replicas.born(id, container)
@@ -34,7 +34,7 @@ private[jade] object DirectoryListeners {
       replicas.mtp(descriptor, container, false)
   }
 
-  /** 監視ツールに出来事を知らせます。 */
+  /** 監視ツールにイベントを通知します。 */
   def introspection(local: LocalAgents): PlatformChange => Unit = {
     case PlatformChange.AgentBorn(id, container, Origin.Elsewhere) =>
       local.publish(PlatformEvent.AgentBorn(id.localName, container))

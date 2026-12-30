@@ -35,7 +35,7 @@ private[jade] final case class FrontEndSession(
 /** 接続してきた FrontEnd の一覧です。
   *
   * @param create
-  *   依頼の内容から BackEnd を作ります。渡す関数で、FrontEnd に命令を送ります
+  *   依頼の内容から BackEnd を作ります。渡す関数で、FrontEnd にコマンドを送ります
   */
 private[jade] final class FrontEndSessions(
     host: Host,
@@ -75,7 +75,7 @@ private[jade] final class FrontEndSessions(
           s"BE-${host.value}-${numbers.incrementAndGet()}"
         )
       )
-    // 命令の番号は、FrontEnd が最後に受け取ったものの次から始めます
+    // コマンドの番号は、FrontEnd が最後に受け取ったものの次から始めます
     val next =
       asked
         .get("lastsid")
@@ -99,7 +99,7 @@ private[jade] final class FrontEndSessions(
         )
       // 同じ mediator-id の依頼が重なると、先に作ったものが残っているので閉じます
       sessions.put(id, session).foreach(close)
-      // 番号を持って来た FrontEnd は、前のコンテナーを失っています。エージェントを知らせ直させます
+      // 番号を持って来た FrontEnd は、前のコンテナーを失っています。エージェントを通知し直させます
       if (asked.contains("mediator-id")) {
         backEnd.resynchronising()
         synchLater(id, session)
@@ -135,7 +135,7 @@ private[jade] final class FrontEndSessions(
     }
   }
 
-  /** 切れた接続がつなぎ直されるのを待つ時間です。FrontEnd の指定が無いときは、JADE と同じ 10 分です。 */
+  /** 切れた接続が再接続されるのを待つ時間です。FrontEnd の指定が無いときは、JADE と同じ 10 分です。 */
   private def grace(asked: Map[String, String]): FiniteDuration =
     asked
       .get("max-disconnection-time")

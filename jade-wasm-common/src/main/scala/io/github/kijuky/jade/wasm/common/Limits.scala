@@ -6,13 +6,13 @@ import scala.concurrent.duration.*
   *
   * @param step モジュールを 1 回呼ぶ時間です
   * @param memoryPages 線形メモリの大きさです。1 ページは 64 KiB です
-  * @param perCall 1 回の呼び出しで送れる量です。記録に残せる量も、別に数えて、同じだけです
-  * @param perMinute 1 分の間に送れる量です。記録に残せる量も、同じです
+  * @param perCall 1 回の呼び出しで送れる量です。ログに出力できる量も、別に数えて、同じだけです
+  * @param perMinute 1 分の間に送れる量です。ログに出力できる量も、同じです
   * @param codeSize 受け入れるモジュールの、バイト数です
   * @param dataSize 受け入れる状態の、バイト数です
-  * @param residents 受け入れ係が動かしておくエージェントの数です
+  * @param residents 受け入れエージェントが動かしておくエージェントの数です
   * @param answer 移動の返事を待つ時間です。過ぎると、元の場所で続けます
-  * @param resend 返事が来ない知らせを、送り直す間隔です
+  * @param resend 返事が来ない通知を、送り直す間隔です
   * @param forwarding 移動した後に、元の名前に届いたメッセージを転送する時間です
   */
 final case class Limits(
@@ -28,7 +28,7 @@ final case class Limits(
     forwarding: FiniteDuration
 )
 
-/** 送信や記録の量です。
+/** 送信やログの量です。
   *
   * @param count 数です。宛先が 2 つ以上あるメッセージは、宛先の数だけ送ったものとして数えます
   * @param bytes 大きさの合計です

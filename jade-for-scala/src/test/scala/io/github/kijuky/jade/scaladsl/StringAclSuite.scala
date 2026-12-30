@@ -26,7 +26,7 @@ class StringAclSuite extends munit.FunSuite {
     assertEquals(message.getProtocol, "挨拶")
   }
 
-  test("前の版の JADE が読めるように、名前を引用符で囲んで書く") {
+  test("前のバージョンの JADE が読めるように、名前を引用符で囲んで書く") {
     val message = ACLMessage(ACLMessage.INFORM)
     message.setSender(AID(name, AID.ISGUID))
 

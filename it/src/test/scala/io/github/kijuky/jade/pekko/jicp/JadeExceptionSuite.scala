@@ -11,7 +11,7 @@ import java.io.ByteArrayInputStream
 import java.io.ObjectInputStream
 import scala.util.Using
 
-/** JADE に返す例外を、本物の JADE のクラスで読めることを確かめます。 */
+/** JADE に返す例外を、オリジナルの JADE のクラスで読めることを確かめます。 */
 class JadeExceptionSuite extends munit.FunSuite {
 
   private def read(value: Value): AnyRef =

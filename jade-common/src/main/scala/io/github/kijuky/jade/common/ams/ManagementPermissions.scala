@@ -19,7 +19,7 @@ private[jade] final class ManagementPermissions(
     origins: Origins,
     guard: Option[Guard]
 )(using ExecutionContext) {
-  // 移動と複製の権限は JADE-S に無いので、断ります
+  // 移動とクローンの権限は JADE-S に無いので、拒否します
   def allows(
       sender: Option[AgentId],
       request: ManagementRequest
@@ -64,7 +64,7 @@ private[jade] final class ManagementPermissions(
 
   /** プラットフォーム全体の操作をしてよいかです。停止と、監視、MTP の追加と削除が当たります。
     *
-    * 監視はほかの利用者の本文が読めるので、停止と同じ、プラットフォームの kill の権限で決めます。
+    * 監視はほかのユーザーの本文が読めるので、停止と同じ、プラットフォームの kill の権限で決めます。
     */
   def mayManage(sender: Option[AgentId]): Boolean =
     guard.forall(found => {
@@ -88,7 +88,7 @@ private[jade] final class ManagementPermissions(
       )
     })
 
-  /** エージェントの中断か再開をしてよいかです。説明の変更を断る相手には、状態も変えさせません。 */
+  /** エージェントの中断か再開をしてよいかです。説明の変更を拒否する相手には、状態も変えさせません。 */
   def mayChangeState(
       sender: Option[AgentId],
       name: LocalName,

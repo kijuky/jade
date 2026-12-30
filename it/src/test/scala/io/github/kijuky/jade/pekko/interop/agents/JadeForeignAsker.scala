@@ -5,7 +5,7 @@ import jade.core.Agent
 import jade.core.behaviours.CyclicBehaviour
 import jade.lang.acl.ACLMessage
 
-/** 引数の名前とアドレスの相手に尋ねて、返事の内容を judge に知らせます。 */
+/** 引数の名前とアドレスの相手に尋ねて、返事の内容を judge に通知します。 */
 class JadeForeignAsker extends Agent {
 
   override protected def setup(): Unit = {

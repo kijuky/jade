@@ -72,7 +72,7 @@ class MutualTlsSuite extends munit.FunSuite {
     })
   }
 
-  test("権限を使う分割コンテナーの受け口は、指定が無ければ相互 TLS でないと開かない") {
+  test("権限を使う分割コンテナーのエンドポイントは、指定が無ければ相互 TLS でないと開かない") {
     val here = Endpoint.loopback(Port.Any)
     assert(
       Try(
@@ -81,7 +81,7 @@ class MutualTlsSuite extends munit.FunSuite {
     )
   }
 
-  test("相互 TLS では、参加でき、証明書の無い相手の命令は届かない") {
+  test("相互 TLS では、参加でき、証明書の無い相手のコマンドは届かない") {
     Using.resource(ContainerTools.await(main(mutual, realm)))(started => {
       Using.resource(ContainerTools.await(join(started, mutual)))(member => {
         assertEquals(member.name, "net")

@@ -12,7 +12,7 @@ import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.util.Failure
 
-/** [[FrontEnds]] を作る入口です。 */
+/** [[FrontEnds]] を作るエントリーポイントです。 */
 trait FrontEndServing {
 
   private[pekko] def scopes: Scopes
@@ -39,7 +39,7 @@ trait FrontEndServing {
   )(using clock: Clock): Future[FrontEnds] =
     serving(leader, at, security, None)
 
-  /** 権限を確かめるプラットフォームの FrontEnd を受け付けます。FrontEnd のコンテナーは `login` の利用者のものになります。 */
+  /** 権限を確かめるプラットフォームの FrontEnd を受け付けます。FrontEnd のコンテナーは `login` のユーザーのものになります。 */
   def serve(
       leader: Endpoint,
       at: Endpoint,

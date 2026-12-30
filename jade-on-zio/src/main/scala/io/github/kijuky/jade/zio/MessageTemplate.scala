@@ -40,7 +40,7 @@ object MessageTemplate {
   def inReplyTo(id: ReplyId): MessageTemplate =
     MessageTemplate(_.inReplyTo == id)
 
-  /** 送り主の名前で比べます。JADE と同じく、大文字と小文字は区別しません。 */
+  /** 送信者の名前で比べます。JADE と同じく、大文字と小文字は区別しません。 */
   def sender(agent: AgentId): MessageTemplate =
     MessageTemplate(_.sender.exists(_.name.equalsIgnoreCase(agent.name)))
 

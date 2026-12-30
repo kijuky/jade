@@ -29,7 +29,7 @@ import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.util.Using
 
-/** 参加しているコンテナーに、JADE と同じ命令を送ります。 */
+/** 参加しているコンテナーに、JADE と同じコマンドを送ります。 */
 private[jade] final class MemberAdmin(
     registry: ContainerRegistry,
     transport: JicpLink,
@@ -77,7 +77,7 @@ private[jade] final class MemberAdmin(
       className: ClassName,
       arguments: Seq[String]
   ): Future[Boolean] =
-    // 持ち主と認証情報は使いません。最後は、すぐに起動するかどうかです
+    // 所有者と認証情報は使いません。最後は、すぐに起動するかどうかです
     send(
       container,
       Verb.CreateAgent,
@@ -216,7 +216,7 @@ private[jade] final class MemberAdmin(
       node.addresses.headOption.fold(host)(_.host)
     )
 
-  // create-agent の引数は、文字列の `Object[]` を Java で直列化した形です
+  // create-agent の引数は、文字列の `Object[]` を Java でシリアライズした形です
   private def array(items: Seq[String]): Value = {
     val bytes = ByteArrayOutputStream()
     Using.resource(ObjectOutputStream(bytes))(

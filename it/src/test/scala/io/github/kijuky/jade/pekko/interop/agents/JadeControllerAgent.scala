@@ -20,7 +20,7 @@ import jade.lang.acl.MessageTemplate
 
 import scala.annotation.tailrec
 
-/** エージェントを作って、コンテナーの間で移し、増やして、その結果を judge に知らせます。 */
+/** エージェントを作って、コンテナーの間で移し、増やして、その結果を judge に通知します。 */
 class JadeControllerAgent extends JadeRequests {
 
   override def setup(): Unit = {

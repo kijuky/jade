@@ -37,14 +37,14 @@ object Permission {
   def send(target: String): Permission =
     Permission("send", target)
 
-  /** `target` の受け入れ係の所へ移動します。 */
+  /** `target` の受け入れエージェントの所へ移動します。 */
   def move(target: String): Permission =
     Permission("move", target)
 
   /** 現在時刻を知ります。 */
   val now: Permission = Permission("now", Anyone)
 
-  /** 記録に残します。 */
+  /** ログに出力します。 */
   val log: Permission = Permission("log", Anyone)
 
   /** AMS と DF のほかの、誰とでも話せる権限です。 */
@@ -58,7 +58,7 @@ object Permission {
     s"@$platform"
 }
 
-/** モジュールが要ると申告する権限です。申告は許可ではありません。渡すものは、動かすホストが決めます。
+/** モジュールが要ると宣言する権限です。宣言は許可ではありません。渡すものは、動かすホストが決めます。
   *
   * @param required 必須かどうかです。必須のものを渡せないホストには、移動できません
   */
@@ -68,7 +68,7 @@ object Need {
   def required(permission: Permission): Need =
     Need(permission, true)
 
-  /** 無くても動けるものです。渡されなければ、使ったときに断られます。 */
+  /** 無くても動けるものです。渡されなければ、使ったときに拒否されます。 */
   def optional(permission: Permission): Need =
     Need(permission, false)
 }

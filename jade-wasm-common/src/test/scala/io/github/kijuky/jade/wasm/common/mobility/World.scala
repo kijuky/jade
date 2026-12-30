@@ -31,10 +31,10 @@ private final class ManualClock extends Clock {
   override def withZone(zone: ZoneId): Clock = this
 }
 
-/** 通信も時計も偽物の、いくつかのプラットフォームです。出来事を時刻の順に 1 つずつ進めます。
+/** 通信も時計も偽物の、いくつかのプラットフォームです。イベントを時刻の順に 1 つずつ進めます。
   *
   * @param network メッセージごとに、届くまでの時間を決めます。空なら届かず、2 つなら 2 度届きます
-  * @param unreachable 送り主に、届かなかったと知らせるかを決めます。届いていても知らせることがあります
+  * @param unreachable 送信者に、届かなかったと通知するかを決めます。届いていても通知することがあります
   * @param permissions プラットフォームごとの、移ってきたエージェントに使わせるものです
   */
 private[wasm] final class World(

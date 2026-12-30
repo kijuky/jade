@@ -29,7 +29,7 @@ import scala.jdk.CollectionConverters.*
 
 /** 参加しているコンテナーをファイルに残し、メインコンテナーを起動し直したときに呼び戻します。
   *
-  * JADE の FaultRecoveryService と同じく、コンテナーに、元のメインコンテナーは使えないと知らせます。 知らせを受けたコンテナーは、参加し直します。
+  * JADE の FaultRecoveryService と同じく、コンテナーに、元のメインコンテナーは使えないと通知します。 通知を受けたコンテナーは、参加し直します。
   */
 private[jade] final class Recovery(
     platformName: PlatformName,
@@ -94,9 +94,9 @@ private[jade] final class Recovery(
   private def recall(node: NodeRef): Future[Unit] =
     tell(node, own)
 
-  /** コンテナーに、`dead` のメインコンテナーは使えず、こちらが代わりだと知らせます。
+  /** コンテナーに、`dead` のメインコンテナーは使えず、こちらが代わりだと通知します。
     *
-    * `dead` がこのアドレスと同じなら、起動し直したという知らせになります。
+    * `dead` がこのアドレスと同じなら、起動し直したという通知になります。
     */
   def tell(node: NodeRef, dead: TransportAddress): Future[Unit] = {
     val command =

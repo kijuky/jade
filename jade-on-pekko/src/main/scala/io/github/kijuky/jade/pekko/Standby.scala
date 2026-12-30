@@ -15,7 +15,7 @@ import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.util.Failure
 
-/** 予備のメインコンテナーです。[[PekkoPlatform.standby]] で作ります。
+/** バックアップのメインコンテナーです。[[PekkoPlatform.standby]] で作ります。
   *
   * @param takenOver メインコンテナーを引き継ぐと、そのコンテナーで完了します
   */
@@ -24,9 +24,9 @@ final class Standby private (
     leave: () => Unit
 ) extends AutoCloseable {
 
-  /** 見張りをやめます。引き継いだ後のコンテナーは、閉じません。 */
+  /** 監視をやめます。引き継いだ後のコンテナーは、閉じません。 */
   override def close(): Unit = {
-    // 引き継いだ後の予備のノードは、そのコンテナーを閉じるときに終了します
+    // 引き継いだ後のバックアップのノードは、そのコンテナーを閉じるときに終了します
     if (!takenOver.isCompleted) {
       leave()
     }
@@ -68,7 +68,7 @@ private[pekko] object Standby {
         })(using ExecutionContext.parasitic)
         Standby(takenOver, () => leave())
       })(using ExecutionContext.parasitic)
-      // 見張り始められなければ、起動したものを残しません
+      // 監視を始められなければ、起動したものを残しません
       .andThen({ case Failure(_) => scope.close() })(using
         ExecutionContext.parasitic
       )

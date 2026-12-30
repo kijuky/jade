@@ -26,7 +26,7 @@ final case class AclMessage(
     byteContent: Option[ByteVector]
 ) {
 
-  /** 返信を作ります。宛先は `replyTo` があればそちら、無ければ送り主です。 */
+  /** 返信を作ります。宛先は `replyTo` があればそちら、無ければ送信者です。 */
   def reply(performative: Performative): AclMessage =
     reply(performative, "")
 

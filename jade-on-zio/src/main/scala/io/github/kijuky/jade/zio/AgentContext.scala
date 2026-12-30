@@ -18,7 +18,7 @@ final class AgentContext private[zio] (
     observer: Observer
 ) {
 
-  /** 自分を送り主にして、すべての宛先に送ります。届かなかった宛先は、JADE と同じく AMS の FAILURE で知らせます。 */
+  /** 自分を送信者にして、すべての宛先に送ります。届かなかった宛先は、JADE と同じく AMS の FAILURE で通知します。 */
   def send(message: AclMessage): UIO[Unit] =
     send(message, Protection.none)
 
@@ -45,7 +45,7 @@ final class AgentContext private[zio] (
   def poll(template: MessageTemplate): UIO[Option[AclMessage]] =
     mailbox.poll(template).tap(ZIO.foreachDiscard(_)(received))
 
-  // Introspector がエージェントを見ていれば、受け取ったことを知らせます
+  // Introspector がエージェントを見ていれば、受け取ったことを通知します
   private def received(message: AclMessage): UIO[Unit] =
     observer.observed(PlatformEvent.MessageReceived(message, id), message)
 
@@ -57,7 +57,7 @@ final class AgentContext private[zio] (
         receive(MessageTemplate.inReplyTo(replyWith), within)
     })
 
-  /** 自分のメールボックスに入れます。時間切れの知らせなど、自分あての知らせに使います。 */
+  /** 自分のメールボックスに入れます。時間切れの通知など、自分あての通知に使います。 */
   private[zio] def remind(message: AclMessage): UIO[Unit] =
     mailbox.offer(message)
 }

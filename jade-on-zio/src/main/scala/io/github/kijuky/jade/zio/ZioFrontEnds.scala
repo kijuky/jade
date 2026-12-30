@@ -22,10 +22,10 @@ import zio.ZIO
 
 import scala.concurrent.Promise
 
-/** JADE の分割コンテナー（`jade.MicroBoot` など）の FrontEnd を受ける口です。[[ZioFrontEnds.serve]] で作ります。
+/** JADE の分割コンテナー（`jade.MicroBoot` など）の FrontEnd を受け付けるエンドポイントです。[[ZioFrontEnds.serve]] で作ります。
   *
-  * FrontEnd の `-host` と `-port` には、この口を指定します。つないできた FrontEnd それぞれに、その代わりをする ZIO のコンテナーを
-  * 1 つ作り、メインコンテナーに参加させます。切れた接続は、FrontEnd の指定する時間までつなぎ直しを待ち、来なければコンテナーを閉じます。
+  * FrontEnd の `-host` と `-port` には、このエンドポイントを指定します。つないできた FrontEnd それぞれに、その代わりをする ZIO のコンテナーを
+  * 1 つ作り、メインコンテナーに参加させます。切れた接続は、FrontEnd の指定する時間まで再接続を待ち、来なければコンテナーを閉じます。
   */
 final class ZioFrontEnds private (val port: Port)
 
@@ -46,7 +46,7 @@ object ZioFrontEnds {
   ): ZIO[Scope, Throwable, ZioFrontEnds] =
     serving(leader, at, security, None)
 
-  /** JADE-S のメインコンテナーに、`login` の利用者として参加させます。FrontEnd のエージェントは、その利用者の権限で動きます。 */
+  /** JADE-S のメインコンテナーに、`login` のユーザーとして参加させます。FrontEnd のエージェントは、そのユーザーの権限で動きます。 */
   def serve(
       leader: Endpoint,
       at: Endpoint,

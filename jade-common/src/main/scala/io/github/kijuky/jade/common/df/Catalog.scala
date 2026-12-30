@@ -62,7 +62,7 @@ private[jade] final case class Catalog(
       })
     )
 
-  // 外れたものは、サービスの無い説明で知らせます
+  // 外れたものは、サービスの無い説明で通知します
   private def changed(
       key: String,
       description: Option[AgentDescription]

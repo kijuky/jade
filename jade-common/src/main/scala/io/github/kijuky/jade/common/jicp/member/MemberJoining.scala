@@ -24,7 +24,7 @@ import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.concurrent.Promise
 
-/** 元のメインコンテナーは使えないという知らせです。使えないアドレスと、知らせたメインコンテナーのアドレスです。 */
+/** 元のメインコンテナーは使えないという通知です。使えないアドレスと、通知したメインコンテナーのアドレスです。 */
 private[jade] object ManagerDead {
 
   def unapply(command: Command): Option[(String, String)] =
@@ -49,7 +49,7 @@ private[jade] object MemberJoining {
   )(using engine: Engine): Future[MemberContainer] = {
     given ExecutionContext = engine.executionContext
     val node = LocalNode()
-    // 命令への対応には、できあがったコンテナーを使います
+    // コマンドへの対応には、できあがったコンテナーを使います
     val ready = Promise[MemberContainer]()
     for {
       transport <- bind(handler(node, local, login, ready.future))

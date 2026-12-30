@@ -7,13 +7,13 @@ import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
 import io.github.kijuky.jade.common.model.Performative
 
-/** 届けられなかったことを、送り主に知らせるメッセージです（FIPA の SC00067 の 3.3.11）。 */
+/** 届けられなかったことを、送信者に通知するメッセージです（FIPA の SC00067 の 3.3.11）。 */
 private[jade] object DeliveryFailure {
 
-  /** この利用者定義の項目が `true` のメッセージは、届かなくても知らせません。JADE の項目です。 */
+  /** このユーザー定義の項目が `true` のメッセージは、届かなくても通知しません。JADE の項目です。 */
   val IgnoreFailure = "JADE-ignore-failure"
 
-  /** 送り主の無いものと、AMS が送ったものには返しません。返し続けないためです。 */
+  /** 送信者の無いものと、AMS が送ったものには返しません。返し続けないためです。 */
   def of(
       message: AclMessage,
       ams: AgentId,

@@ -1,10 +1,10 @@
 // 数えた回数と、移動を頼んだ相手を持って移動するエージェントです。
 //
 //   add            1 つ数えて、今の数を返します
-//   go <行き先>    行き先の受け入れ係に移り、着いたら頼んだ相手に知らせます
+//   go <行き先>    行き先の受け入れエージェントに移り、着いたら頼んだ相手に通知します
 //   where          自分の agent-identifier を返します
-//   say <メッセージ>  渡された ACL メッセージを、そのまま送ります。断られたら、理由を返します
-//   flood、chatter  断られるまで（多くても 20000 回）、送るか記録します。数は、最後の答えに変えます
+//   say <メッセージ>  渡された ACL メッセージを、そのまま送ります。拒否されたら、理由を返します
+//   flood、chatter  拒否されるまで（多くても 20000 回）、送るかログに出力します。数は、最後の答えに変えます
 //   quit           終わります
 //   spin、eat、trap  制限を確かめるために、止まらない、メモリを使い切る、トラップする、のどれかをします
 #include "jade_agent.h"
@@ -156,7 +156,7 @@ EXPORT("save") void save(void) {
 }
 
 EXPORT("resume") void resume(const char *data, unsigned length) {
-  // 形が違う状態は、トラップして断ります
+  // 形が違う状態は、トラップして拒否します
   if (length < sizeof kept - PEER || length > sizeof kept) __builtin_trap();
   char *to = (char *)&kept;
   for (unsigned i = 0; i < length; i++) to[i] = data[i];
@@ -189,7 +189,7 @@ EXPORT("receive") void receive(const char *data, unsigned length) {
   text protocol = plain(slot(message, ":protocol"));
   text content = plain(slot(message, ":content"));
   if (same(performative, "failure")) {
-    // 移動できなかったことは、頼んだ相手に知らせます
+    // 移動できなかったことは、頼んだ相手に通知します
     if (same(protocol, "wasm-mobility-1"))
       inform((text){kept.peer, kept.length}, none, "stayed", content);
   } else if (same(content, "add")) {

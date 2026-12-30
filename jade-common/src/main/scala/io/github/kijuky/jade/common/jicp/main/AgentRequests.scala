@@ -14,7 +14,7 @@ import io.github.kijuky.jade.common.security.Guard
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** メインコンテナーが受ける、エージェントの増減と移動の命令です。 */
+/** メインコンテナーが受ける、エージェントの増減と移動のコマンドです。 */
 private[jade] final class AgentRequests(
     local: LocalAgents,
     directory: PlatformDirectory,
@@ -50,7 +50,7 @@ private[jade] final class AgentRequests(
         done
       case AgentRequest.Transfer(id, from, to) =>
         Some(mobility.transfer(id, from, to))
-      // メインコンテナーが受ける命令ではありません
+      // メインコンテナーが受けるコマンドではありません
       case AgentRequest.Kill(_) | AgentRequest.ChangeState(_, _) |
           AgentRequest.Create(_, _, _) | AgentRequest.ExitContainer =>
         None

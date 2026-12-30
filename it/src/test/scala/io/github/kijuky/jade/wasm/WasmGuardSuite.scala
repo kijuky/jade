@@ -63,7 +63,7 @@ class WasmGuardSuite extends munit.FunSuite {
       pekko.spawn(LocalName(name), PekkoWasm.agent(host, Counter.code))
     )
 
-  test("Pekko から本物の JADE に移っても、JADE の AMS には頼めない") {
+  test("Pekko からオリジナルの JADE に移っても、JADE の AMS には頼めない") {
     val jadeHost = WasmHosts.accepting("pekko")
     val pekkoHost = WasmHosts.accepting()
     WasmHosts.between(jadeHost, pekkoHost)((jade, jadeId, pekko, judge) => {

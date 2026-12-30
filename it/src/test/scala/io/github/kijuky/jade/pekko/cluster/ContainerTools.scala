@@ -28,7 +28,7 @@ import scala.util.Random
 import scala.util.Success
 import scala.util.Try
 
-/** プラットフォームを動かすテストで使う道具です。 */
+/** プラットフォームを動かすテストで使うユーティリティです。 */
 private[jade] object ContainerTools {
 
   def await[A](future: Future[A]): A =

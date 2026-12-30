@@ -12,7 +12,7 @@ import io.github.kijuky.jade.common.security.Guard
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** エージェントとコンテナーの起動、停止、中断、移動です。居場所に合わせて、手元で実行するか、相手に送ります。 */
+/** エージェントとコンテナーの起動、停止、中断、移動です。ロケーションに合わせて、手元で実行するか、相手に送ります。 */
 private[jade] final class AgentLifecycle(
     placement: AgentPlacement,
     control: Future[AgentControl],
@@ -35,7 +35,7 @@ private[jade] final class AgentLifecycle(
           _.create(container, placement.id(name), className, arguments)
         )
       }
-    // 起動できず、同じ名前のエージェントも居なければ、依頼で付けた持ち主を消します
+    // 起動できず、同じ名前のエージェントも居なければ、依頼で付けた所有者を消します
     def release() =
       placement.containerOf(name).map(where => {
         if (where.isEmpty) guard.foreach(_.died(name))

@@ -15,7 +15,7 @@ import scala.concurrent.Future
 /** 1 つのプラットフォームを、複数のコンテナーに分けるときの相手側です。 */
 private[jade] trait IntraPlatform {
 
-  /** ほかのコンテナーからの命令を受けるポートです。 */
+  /** ほかのコンテナーからのコマンドを受けるポートです。 */
   def port: Port
 
   /** 権限を確かめるプラットフォームかどうかです。 */
@@ -40,7 +40,7 @@ private[jade] trait IntraPlatform {
 
   def name: ContainerName
 
-  /** このコンテナーでエージェントが起動しました。ほかのコンテナーに知らせ終えると完了します。 */
+  /** このコンテナーでエージェントが起動しました。ほかのコンテナーに通知し終えると完了します。 */
   def started(id: AgentId): Future[Unit]
 
   def stopped(id: AgentId): Unit
@@ -56,20 +56,20 @@ private[jade] trait IntraPlatform {
   def agentNames: Future[Seq[LocalName]] =
     Future.successful(Nil)
 
-  /** ほかのコンテナーを操作する口です。メインコンテナーだけが持ちます。 */
+  /** ほかのコンテナーを操作するインターフェースです。メインコンテナーだけが持ちます。 */
   def admin: Option[ContainerAdmin] =
     None
 
   /** このコンテナーに居ない、同じプラットフォームのエージェントに送ります。 */
   def send(message: AclMessage, receiver: AgentId): Unit
 
-  /** トピックの登録か解除を、ほかのコンテナーに知らせます。 */
+  /** トピックの登録か解除を、ほかのコンテナーに通知します。 */
   def subscription(
       registration: Registration,
       registered: Boolean
   ): Future[Unit]
 
-  /** このコンテナーが足した IIOP の受け口を、ほかのコンテナーに知らせます。 */
+  /** このコンテナーが足した IIOP のエンドポイントを、ほかのコンテナーに通知します。 */
   def mtpInstalled(address: TransportAddress): Unit = ()
 
   /** コンテナーの一覧をファイルに残し、前回のものを呼び戻します。メインコンテナーだけができます。 */
@@ -78,20 +78,20 @@ private[jade] trait IntraPlatform {
       UnsupportedOperationException("only a main container can persist")
     )
 
-  /** 予備から引き継いだメインコンテナーは、ほかのコンテナーに知らせます。 */
+  /** バックアップから引き継いだメインコンテナーは、ほかのコンテナーに通知します。 */
   def takeOver(): Future[Unit] =
     Future.unit
 
   def close(): Future[Unit]
 }
 
-/** このコンテナーに配るための口です。 */
+/** このコンテナーに配るためのインターフェースです。 */
 private[jade] trait LocalAgents {
 
   /** 居なければ false を返します。 */
   def deliver(message: AclMessage, receiver: AgentId): Boolean
 
-  /** 届けられなかったことを記録して、送り主に知らせます。 */
+  /** 届けられなかったことを記録して、送信者に通知します。 */
   def undeliverable(
       message: AclMessage,
       receiver: AgentId,
@@ -105,7 +105,7 @@ private[jade] trait LocalAgents {
   /** このコンテナーに居るエージェントのローカル名です。 */
   def residents: Seq[LocalName]
 
-  /** 出来事を、監視の道具に知らせます。 */
+  /** イベントを、監視ツールに通知します。 */
   def publish(event: PlatformEvent): Unit
 
   /** ほかのコンテナーの代わりに、別のプラットフォームへ送ります。 */
@@ -114,6 +114,6 @@ private[jade] trait LocalAgents {
   /** このコンテナーの HTTP の MTP のアドレスです。 */
   def httpAddress: Future[String]
 
-  /** 管理の命令を反映する口です。プラットフォームができあがると使えます。 */
+  /** 管理のコマンドを反映するインターフェースです。プラットフォームができあがると使えます。 */
   def control: Future[AgentControl]
 }

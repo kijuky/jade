@@ -26,9 +26,9 @@ import scala.concurrent.Future
 import scala.concurrent.Promise
 import scala.concurrent.duration.*
 
-/** 予備のメインコンテナーから、動いているメインコンテナーの状態を写して、見張ります。
+/** バックアップのメインコンテナーから、動いているメインコンテナーの状態をコピーして、監視します。
   *
-  * JADE の PlatformManager の複製と、MainReplicationService のうち、予備の側の役目をします。
+  * JADE の PlatformManager のレプリケーションと、MainReplicationService のうち、バックアップの側の役目をします。
   * 相手は、JADE と Pekko のどちらのメインコンテナーでもかまいません。
   */
 private[jade] final class Follower private (
@@ -49,7 +49,7 @@ private[jade] final class Follower private (
       .map(_ => Follower.attempts)
       .recover(_ => left - 1)
       .flatMap(remaining => {
-        // 見張りをやめた後は、完了させません
+        // 監視をやめた後は、完了させません
         if (node.exited) Future.never
         else if (remaining > 0) watch(platformName, remaining)
         else
@@ -60,7 +60,7 @@ private[jade] final class Follower private (
           )(yieldTo(platformName, _))
       })
 
-  // 先の予備が生きていれば、引き継ぎを任せます。引き継ぐと知らせてくるまで待ちます
+  // 先のバックアップが生きていれば、引き継ぎを任せます。引き継ぐと通知してくるまで待ちます
   private def yieldTo(
       platformName: PlatformName,
       first: NodeRef
@@ -81,16 +81,16 @@ private[jade] final class Follower private (
       .flatMap(watch(platformName, _))
   }
 
-  /** 別の予備が引き継いだか、メインコンテナーが起動し直しました。
+  /** 別のバックアップが引き継いだか、メインコンテナーが起動し直しました。
     *
-    * 引き継いだ予備は、こちらを知っているので、向き先を替えるだけです。起動し直した相手には、登録し直します。
+    * 引き継いだバックアップは、こちらを知っているので、向き先を替えるだけです。起動し直した相手には、登録し直します。
     */
   private def switchTo(
       dead: TransportAddress,
       address: TransportAddress
   ): Unit = {
     leader.moveTo(address)
-    // 引き継ぐのは、先頭の予備です
+    // 引き継ぐのは、先頭のバックアップです
     if (dead != address) state.promoteFirst()
     else
       registration.register().failed.foreach(error => {
@@ -112,7 +112,7 @@ private[jade] final class Follower private (
           case _ => Future.successful(Command.ok(update(command)))
         })
 
-  // エージェントの増減と、MTP、トピックの登録と、輪の問い合わせです
+  // エージェントの増減と、MTP、トピックの登録と、リングの問い合わせです
   private def update(command: Command): Value =
     command.params.headOption.fold(Value.Null)({
       case Value.Horizontal(Subscription(registration, registered)) =>
@@ -138,22 +138,22 @@ private[jade] object Follower {
   private val patience = 5.seconds
   private val attempts = 3
 
-  // 先の予備が引き継ぐのを待つ回数です
+  // 先のバックアップが引き継ぐのを待つ回数です
   private val yielding = 15
 
-  /** 見張っているメインコンテナーです。
+  /** 監視しているメインコンテナーです。
     *
     * @param lost 応答しなくなると、最後に受け取った状態で完了します
-    * @param leave ノードを終了します。予備を引き継いだ後は、そのメインコンテナーを閉じるときに呼びます
+    * @param leave ノードを終了します。バックアップを引き継いだ後は、そのメインコンテナーを閉じるときに呼びます
     */
   final case class Watching(
       lost: Future[Snapshot],
       leave: () => Future[Unit]
   )
 
-  /** 状態を受け取れると、見張り始めます。
+  /** 状態を受け取れると、監視を始めます。
     *
-    * @param bind このコンテナーが、メインコンテナーからの命令を受ける口を作ります
+    * @param bind このコンテナーが、メインコンテナーからのコマンドを受け付けるサーバーを作ります
     */
   def watch(leader: Endpoint, bind: JicpLink.Bind)(using
       engine: Engine
@@ -174,7 +174,7 @@ private[jade] object Follower {
         follower.registration
           .register()
           .map(platformName => {
-            // JADE の予備は、引き継いだ後もこのノードを見張るので、応答を続けます
+            // JADE のバックアップは、引き継いだ後もこのノードを監視するので、応答を続けます
             Follower.Watching(
               follower.watch(platformName, Follower.attempts),
               () => {

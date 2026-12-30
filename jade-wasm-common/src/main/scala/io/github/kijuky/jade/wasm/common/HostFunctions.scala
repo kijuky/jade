@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 /** モジュールに渡す関数です。頼まれたことは `step` に溜めます。
   *
-  * 許していない機能も、呼べる形にはしておき、必ず断ります。任意の権限が無くても、モジュールを動かせるようにするためです。
+  * 許していない機能も、呼べる形にはしておき、必ず拒否します。任意の権限が無くても、モジュールを動かせるようにするためです。
   */
 private[wasm] object HostFunctions {
   private val Accepted = 0L
@@ -21,7 +21,7 @@ private[wasm] object HostFunctions {
   private val Forbidden = 2L
   private val TooMuch = 3L
 
-  /** 時刻を知らせないことを表します。 */
+  /** 時刻を返さないことを表します。 */
   private val Unknown = -1L
 
   def apply(
@@ -61,7 +61,7 @@ private[wasm] object HostFunctions {
     Seq(
       function("send", HostFunction.Result.I32)((memory, at, length) => {
         val bytes = Integer.toUnsignedLong(length)
-        // 大きすぎるものは、読まずに断ります
+        // 大きすぎるものは、読まずに拒否します
         if (meters.sent.allows(Quota(1, bytes)))
           send(text(memory, at, length), bytes)
         else TooMuch

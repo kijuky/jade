@@ -21,9 +21,9 @@ import java.net.InetSocketAddress
 import java.util.concurrent.Executors
 import javax.net.ssl.SSLContext
 
-/** HTTP の MTP（FIPA SC00084）の受け口です。`/acc` に届いた要求から、メッセージを取り出します。
+/** HTTP の MTP（FIPA SC00084）のエンドポイントです。`/acc` に届いたリクエストから、メッセージを取り出します。
   *
-  * `SSLContext` で HTTPS にできるように、JDK の HTTP サーバーを使います。要求は仮想スレッドで受け、ZIO で配ります。
+  * `SSLContext` で HTTPS にできるように、JDK の HTTP サーバーを使います。リクエストは仮想スレッドで受け、ZIO で配ります。
   */
 private[zio] object HttpReceiver {
   private val MaxBodyBytes = 10 * 1024 * 1024

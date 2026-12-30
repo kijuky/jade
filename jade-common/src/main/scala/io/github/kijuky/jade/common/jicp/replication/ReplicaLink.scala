@@ -17,7 +17,7 @@ import io.github.kijuky.jade.common.model.NodeId
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** 予備への送信です。届かなくても、こちらは続けて動くので、警告だけを残します。 */
+/** バックアップへの送信です。届かなくても、こちらは続けて動くので、警告だけを残します。 */
 private[jade] final class ReplicaLink(
     transport: JicpLink,
     local: LocalAgents

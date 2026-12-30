@@ -10,10 +10,10 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import scala.util.Using
 
-/** エージェントの持ち主が、残らないことを確かめます。 */
+/** エージェントの所有者が、残らないことを確かめます。 */
 class OwnershipSuite extends SecuredPlatform {
 
-  // bob のコンテナーで `body` をした後、メインの持ち主 (alice) が bob-x を起動します。
+  // bob のコンテナーで `body` をした後、メインの所有者 (alice) が bob-x を起動します。
   // bob のもののままだと、judge に送れません
   private def assertLeavesNoOwner(
       body: (PekkoPlatform, PekkoPlatform) => Unit
@@ -37,7 +37,7 @@ class OwnershipSuite extends SecuredPlatform {
     })
   }
 
-  test("AMS への依頼で起動に失敗した名前は、依頼した利用者のものにならない") {
+  test("AMS への依頼で起動に失敗した名前は、依頼したユーザーのものにならない") {
     assertLeavesNoOwner((main, member) => {
       val replies = LinkedBlockingQueue[AclMessage]()
       val create =
@@ -54,7 +54,7 @@ class OwnershipSuite extends SecuredPlatform {
     })
   }
 
-  test("外れたコンテナーのエージェントの持ち主は、残らない") {
+  test("外れたコンテナーのエージェントの所有者は、残らない") {
     assertLeavesNoOwner((_, member) => {
       ContainerTools.await(
         member.spawn(

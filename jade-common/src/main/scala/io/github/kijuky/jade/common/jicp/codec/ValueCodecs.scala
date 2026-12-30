@@ -23,7 +23,7 @@ import scala.PartialFunction
 import scala.annotation.tailrec
 import scala.util.Try
 
-/** 命令と値の形です。型の番号は、このファイルの [[tagged]] にまとめています。 */
+/** コマンドと値の形です。型の番号は、このファイルの [[tagged]] にまとめています。 */
 private[jade] object ValueCodecs {
 
   /** 値の前には、有無の真偽値があります。 */
@@ -164,7 +164,7 @@ private[jade] object ValueCodecs {
       .caseP(28) { case Value.Horizontal(c) => c }(Value.Horizontal.apply)(
         horizontal
       )
-      // Java の直列化の値は、長さがあるので読み飛ばせます
+      // Java のシリアライズ形式の値は、長さがあるので読み飛ばせます
       .caseP(31) { case Value.Serialized(data) => data }(
         Value.Serialized.apply
       )(codecs.variableSizeBytes(codecs.int32, codecs.bytes))
@@ -186,7 +186,7 @@ private[jade] object ValueCodecs {
       )(slice)
   }
 
-  // to、from、comments、表現、長さ、文字コード、日時、intended-receiver、received、利用者定義の順です
+  // to、from、comments、表現、長さ、文字コード、日時、intended-receiver、received、ユーザー定義の順です
   private lazy val envelope: Codec[Value.Envelope] =
     EnvelopeCodecs.envelope(codecs.lazily(value))
 

@@ -36,7 +36,7 @@ import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.concurrent.Promise
 
-/** 本物の JADE のコンテナーが参加できる、メインコンテナーです。 */
+/** オリジナルの JADE のコンテナーが参加できる、メインコンテナーです。 */
 private[jade] final class MainContainer private (
     platformName: PlatformName,
     host: Host,
@@ -146,7 +146,7 @@ private[jade] final class MainContainer private (
       .flatMap(Future.traverse(_)(tellTopic(_, registration, registered)))
       .map(_ => ())
 
-  // 終了したエージェントの登録は、JADE のメインコンテナーと同じく、こちらで外して知らせます
+  // 終了したエージェントの登録は、JADE のメインコンテナーと同じく、こちらで外して通知します
   private def unsubscribe(localName: LocalName): Unit = {
     local.topics
       .forget(localName)
@@ -155,7 +155,7 @@ private[jade] final class MainContainer private (
       }))
   }
 
-  /** 引き継いだコンテナーに、メインコンテナーが代わったことを知らせて、見張り始めます。 */
+  /** 引き継いだコンテナーに、メインコンテナーが代わったことを通知して、監視を始めます。 */
   override def takeOver(): Future[Unit] =
     restored.fold(Future.unit)(
       Succession(monitor, replicas, recovery, local)(using
@@ -189,7 +189,7 @@ private[jade] final class MainContainer private (
 
 private[jade] object MainContainer {
 
-  /** `bind` で JICP の命令の受け付けを始めます。`bind` は、命令に答える口を受け取り、受け付けの口を返します。 */
+  /** `bind` で JICP のコマンドの受け付けを始めます。`bind` は、コマンドのハンドラーを受け取り、リンクを返します。 */
   def start(
       platformName: PlatformName,
       host: Host,
@@ -200,7 +200,7 @@ private[jade] object MainContainer {
   )(using engine: Engine): Future[MainContainer] = {
     given ExecutionContext = engine.executionContext
     val node = LocalNode()
-    // 受け付けを始めた直後に届く命令は、コンテナーができるまで待たせます
+    // 受け付けを始めた直後に届くコマンドは、コンテナーができるまで待たせます
     val ready = Promise[MainContainer]()
     bind(command => ready.future.flatMap(_.commands.handle(command)))
       .map(transport => {

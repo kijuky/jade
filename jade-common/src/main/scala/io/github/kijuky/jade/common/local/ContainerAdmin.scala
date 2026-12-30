@@ -12,7 +12,7 @@ import io.github.kijuky.jade.common.security.Access
 
 import scala.concurrent.Future
 
-/** メインコンテナーから、ほかのコンテナーを操作する口です。相手が居ないか、断られたら false を返します。 */
+/** メインコンテナーから、ほかのコンテナーを操作するインターフェースです。相手が居ないか、拒否されたら false を返します。 */
 private[jade] trait ContainerAdmin {
 
   /** メインコンテナーを含む、すべてのコンテナーです。 */
@@ -59,7 +59,7 @@ private[jade] trait ContainerAdmin {
   /** JADE のコンテナーに居るエージェントを、別のコンテナーに移します。移し始めたら true です。 */
   def move(id: AgentId, to: ContainerName): Future[Boolean]
 
-  /** JADE のコンテナーに居るエージェントを、`newName` で複製します。 */
+  /** JADE のコンテナーに居るエージェントを、`newName` でクローンします。 */
   def copy(id: AgentId, to: ContainerName, newName: LocalName): Future[Boolean]
 
   /** コンテナーに、エージェントの観測を始めさせるか、終えさせます。 */

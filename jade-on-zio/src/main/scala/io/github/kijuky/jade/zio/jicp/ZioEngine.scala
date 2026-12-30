@@ -16,7 +16,7 @@ import scala.concurrent.duration.FiniteDuration
 /** ZIO の上で、jade-common の `Future` で書いた処理を動かします。 */
 private[zio] final class ZioEngine(runtime: Runtime[Any]) extends Engine {
 
-  // jade-common の処理は、命令の返事を待って止まることがあるので、ZIO のスレッドでなく仮想スレッドで動かします
+  // jade-common の処理は、コマンドの返事を待って止まることがあるので、ZIO のスレッドでなく仮想スレッドで動かします
   val executionContext: ExecutionContext =
     ZioEngine.virtualThreads
 
@@ -39,7 +39,7 @@ private[zio] final class ZioEngine(runtime: Runtime[Any]) extends Engine {
 
 private[zio] object ZioEngine {
 
-  /** 今のファイバーの実行環境で作ります。 */
+  /** 今のファイバーのランタイムで作ります。 */
   private val virtualThreads: ExecutionContext =
     ExecutionContext.fromExecutor(Executors.newVirtualThreadPerTaskExecutor())
 

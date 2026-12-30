@@ -39,7 +39,7 @@ private[jade] final class Judge(platform: PekkoPlatform) {
       .send(AclMessage(Performative.Request, Seq(to), content))
   }
 
-  /** 次に届いた答えの、送り主と内容です。 */
+  /** 次に届いた答えの、送信者と内容です。 */
   def next(): (AgentId, String) = {
     val message =
       Option(received.poll(20, TimeUnit.SECONDS))

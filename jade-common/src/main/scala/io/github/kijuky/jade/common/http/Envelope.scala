@@ -20,7 +20,7 @@ private[jade] final case class Envelope(
     to: Seq[AgentId],
     from: Option[AgentId],
     payloadEncoding: Charset,
-    // 利用者定義の項目のうち、バイト列にするものです。名前、型、中身の順です
+    // ユーザー定義の項目のうち、バイト列にするものです。名前、型、中身の順です
     properties: Seq[(String, String, Array[Byte])]
 ) {
   def encode(representation: String, length: Int, date: Instant): String =

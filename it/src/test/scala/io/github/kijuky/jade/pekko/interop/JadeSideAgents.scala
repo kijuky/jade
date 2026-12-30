@@ -32,7 +32,7 @@ private val jadeReady: ScalaAgent =
 
 class JadeReadyAgent extends JadeAgent(jadeReady)
 
-/** 引数のエージェントに尋ね、返事の内容を judge に知らせます。 */
+/** 引数のエージェントに尋ね、返事の内容を judge に通知します。 */
 private val jadeReporter: ScalaAgent =
   ScalaAgent {
     oneShot {
@@ -48,7 +48,7 @@ private val jadeReporter: ScalaAgent =
 
 class JadeReporterAgent extends JadeAgent(jadeReporter)
 
-/** DF で echo のサービスを探し、見つけた名前を judge に知らせます。 */
+/** DF で echo のサービスを探し、見つけた名前を judge に通知します。 */
 private val jadeSearcher: ScalaAgent =
   ScalaAgent {
     after(1.second) {

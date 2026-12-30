@@ -5,7 +5,7 @@ import sbt.Keys.*
 /** src/main/resources の .idl から、idlj で Java を生成します。
   *
   * idlj はこのプラグインが依存に加えます。公開する POM には載りません。
-  * 版は、build.sbt の実行時の glassfish-corba にそろえます。
+  * バージョンは、build.sbt の実行時の glassfish-corba にそろえます。
   */
 object IdljPlugin extends AutoPlugin {
   private val idljVersion = "5.0.3"

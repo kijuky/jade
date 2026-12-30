@@ -3,28 +3,28 @@ package io.github.kijuky.jade.wasm.common.runtime
 import io.github.kijuky.jade.wasm.common.Limits
 import scodec.bits.ByteVector
 
-/** WASM の実行環境です。モジュールの読み込み方と動かし方だけを、ここで切り替えます。
+/** WASM のランタイムです。モジュールのロードと実行の方法だけを、ここで切り替えます。
   *
-  * どの呼び出しも、問題があれば例外を投げてかまいません。時間の上限は呼ぶ側が見張り、過ぎると、動かしているスレッドに割り込みます。
+  * どの呼び出しも、問題があれば例外を投げてかまいません。時間の上限は呼ぶ側が監視し、過ぎると、動かしているスレッドに割り込みます。
   */
 trait WasmRuntime {
   def load(code: ByteVector): WasmModule
 }
 
-/** 読み込んだモジュールです。ここから、エージェントごとに実体を作ります。 */
+/** ロードしたモジュールです。ここから、エージェントごとにインスタンスを作ります。 */
 trait WasmModule {
 
-  /** 取り込むものの、モジュール名と名前です。 */
+  /** インポートするものの、モジュール名と名前です。 */
   def imports: Set[(String, String)]
 
   /** 公開するものの名前です。 */
   def exports: Set[String]
 
-  /** @param host モジュールに渡す関数です。取り込まない関数が混ざっていてもかまいません */
+  /** @param host モジュールに渡す関数です。インポートしない関数が混ざっていてもかまいません */
   def instantiate(host: Seq[HostFunction], limits: Limits): WasmInstance
 }
 
-/** モジュールの実体です。同時に 2 つのスレッドからは使いません。 */
+/** モジュールのインスタンスです。同時に 2 つのスレッドからは使いません。 */
 trait WasmInstance extends AutoCloseable {
   def memory: WasmMemory
 

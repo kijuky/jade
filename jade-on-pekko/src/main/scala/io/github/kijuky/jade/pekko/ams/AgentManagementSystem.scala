@@ -16,9 +16,9 @@ import org.apache.pekko.actor.typed.scaladsl.Behaviors
 
 import scala.concurrent.Future
 
-/** `ams` という名前で動かす、AMS（白いページ）のエージェントです。
+/** `ams` という名前で動かす、AMS（ホワイトページ）のエージェントです。
   *
-  * 名簿は、動いているエージェントに、依頼で変えた分を重ねたものです。
+  * レジストリは、動いているエージェントに、依頼で変えた分を重ねたものです。
   *
   * @param platform プラットフォームの名前
   * @param address HTTP の MTP の URL
@@ -68,7 +68,7 @@ private[pekko] final class AgentManagementSystem(
       Behaviors.supervise(behavior).onFailure(SupervisorStrategy.resume)
     })
 
-  // 名簿は非同期に集めるので、AclMessage でない入力を受ける子の actor で処理します
+  // レジストリは非同期に集めるので、AclMessage でない入力を受ける子の actor で処理します
   private def serve(
       context: AgentContext,
       changes: AmsRegistry.Changes

@@ -13,7 +13,7 @@ import io.github.kijuky.jade.common.model.LocalName
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** プラットフォームの状態を変える、唯一の場所です。変わったことは、1 つの [[PlatformChange]] にして全員に知らせます。 */
+/** プラットフォームの状態を変える、唯一の場所です。変わったことは、1 つの [[PlatformChange]] にして全員に通知します。 */
 private[jade] final class PlatformDirectory(
     registry: ContainerRegistry,
     routes: Routes,
@@ -41,7 +41,7 @@ private[jade] final class PlatformDirectory(
     announce(PlatformChange.AgentDead(id, origin))
   }
 
-  /** 名簿から外れたコンテナーを知らせます。 */
+  /** レジストリから外れたコンテナーを通知します。 */
   def containerRemoved(name: ContainerName, residents: Seq[LocalName]): Unit =
     announce(PlatformChange.ContainerRemoved(name, residents))
 

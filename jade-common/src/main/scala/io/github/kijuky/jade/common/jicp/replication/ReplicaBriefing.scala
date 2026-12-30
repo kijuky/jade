@@ -19,9 +19,9 @@ import io.github.kijuky.jade.common.model.PlatformName
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** 予備に、今の状態を知らせます。
+/** バックアップに、今の状態を通知します。
   *
-  * @param nodes 予備のノードです
+  * @param nodes バックアップのノードです
   */
 private[jade] final class ReplicaBriefing(
     platformName: PlatformName,
@@ -31,12 +31,12 @@ private[jade] final class ReplicaBriefing(
     nodes: () => Seq[NodeRef]
 )(using ExecutionContext) {
 
-  // 予備に、動いているエージェントと居場所を知らせます
+  // バックアップに、動いているエージェントとロケーションを通知します
   def fill(name: ContainerName): Future[Unit] =
     registry
       .read(found => (found.locations.values.toSeq, found.routes))
       .flatMap((locations, routes) => {
-        // 予備が名乗った名前で、後から参加したコンテナーと区別します
+        // バックアップが名乗った名前で、後から参加したコンテナーと区別します
         val found = nodes().find(_.name == name)
         found
           .foreach(node => {

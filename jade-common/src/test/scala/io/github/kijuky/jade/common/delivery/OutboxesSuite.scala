@@ -9,7 +9,7 @@ import scala.concurrent.Promise
 import scala.concurrent.duration.*
 
 class OutboxesSuite extends munit.FunSuite {
-  test("受け付けられなかった task は、理由を知らせる") {
+  test("受け付けられなかった task は、理由を通知する") {
     val outboxes = Outboxes(TestEngine)
     val ran = AtomicInteger()
     val dropped = AtomicInteger()

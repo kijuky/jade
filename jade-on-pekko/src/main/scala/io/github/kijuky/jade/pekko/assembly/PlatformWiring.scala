@@ -46,7 +46,7 @@ private[pekko] object PlatformWiring {
       guard: Option[Guard]
   )(using clock: Clock): Future[PekkoPlatform] = {
     val agents = TrieMap.empty[String, ActorRef[AclMessage]]
-    // エージェントが起動するのはできあがった後なので、止まったことの知らせは必ず届きます
+    // エージェントが起動するのはできあがった後なので、止まったことの通知は必ず届きます
     val ready = Promise[PekkoPlatform]()
     // できあがる前に届いたものは、できあがってから、届いた順に扱います
     val whenReady = Gate(ready.future)
@@ -67,7 +67,7 @@ private[pekko] object PlatformWiring {
       )
     given ExecutionContext = system.executionContext
     val controlled = Promise[AgentControl]()
-    // 出来事は、できあがる前にも起きるので、順番を保って後から渡します
+    // イベントは、できあがる前にも起きるので、順番を保って後から渡します
     val watching = Promise[Introspection]()
     val whenWatching = Gate(watching.future)
     val loader = system.dynamicAccess.classLoader
@@ -91,8 +91,8 @@ private[pekko] object PlatformWiring {
         }
       )
     // 外から届くメッセージも、エージェントが送るものと同じ経路で配ります
-    // このプラットフォームのエージェントは MTP を通らないので、そう名乗る送り主は偽りです。
-    // 配ると、その名前の持ち主の権限で AMS が操作します
+    // このプラットフォームのエージェントは MTP を通らないので、そう名乗る送信者は偽りです。
+    // 配ると、その名前の所有者の権限で AMS が操作します
     val inbound: (AclMessage, Seq[AgentId]) => Unit =
       (message, to) => {
         whenReady.pass(platform => {
@@ -150,7 +150,7 @@ private[pekko] object PlatformWiring {
     // 失敗したら、起動したものを残しません
     // 自分で作った ActorSystem の dispatcher は止めると使えないので、その場で続けます
     platform.recoverWith(error => {
-      // 接続できていれば、閉じ終えるのを待ってから片付けます。そうしないと、受け口が残ったまま失敗を返します
+      // 接続できていれば、閉じ終えるのを待ってからクリーンアップします。そうしないと、エンドポイントが残ったまま失敗を返します
       connecting
         .flatMap { case (_, intra) =>
           intra.fold(Future.unit)(

@@ -20,7 +20,7 @@ import java.nio.file.Path
 import scala.concurrent.Promise
 import scala.util.Using
 
-/** 本物の JADE のコンテナーと、コンテナー間を TLS にしてつなぎます。 */
+/** オリジナルの JADE のコンテナーと、コンテナー間を TLS にしてつなぎます。 */
 class ContainerTlsSuite extends JadeOutput {
 
   // JADE の JICPSPeer は、鍵と信頼する証明書を、JVM の設定から読みます

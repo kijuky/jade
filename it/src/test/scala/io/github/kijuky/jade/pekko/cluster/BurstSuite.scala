@@ -28,7 +28,7 @@ import java.util.logging.Logger
 import scala.concurrent.duration.*
 import scala.util.Using
 
-/** 本物の JADE から、同じ相手に続けて送っても、1 通ずつ順に届きます。 */
+/** オリジナルの JADE から、同じ相手に続けて送っても、1 通ずつ順に届きます。 */
 class BurstSuite extends JadeOutput {
   override val munitTimeout: FiniteDuration = 90.seconds
 

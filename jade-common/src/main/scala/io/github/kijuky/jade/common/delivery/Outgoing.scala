@@ -133,7 +133,7 @@ private[jade] object Outgoing {
 
     def route(message: AclMessage, receivers: Seq[AgentId]): Unit
 
-    /** 配れなかったことを、送り主に知らせます。 */
+    /** 配れなかったことを、送信者に通知します。 */
     def undeliverable(
         message: AclMessage,
         receiver: AgentId,

@@ -3,7 +3,7 @@
 
 package io.github.kijuky.jade.common.jicp.protocol
 
-/** プラットフォーム管理（objectId は 0）への命令です。 */
+/** プラットフォーム管理（objectId は 0）へのコマンドです。 */
 private[jade] enum PlatformCommand(val code: Int) {
   case GetPlatformName extends PlatformCommand(1)
   case AddNode extends PlatformCommand(2)
@@ -20,7 +20,7 @@ private[jade] object PlatformCommand {
     values.find(_.code == code)
 }
 
-/** ノード（objectId はノードの番号）への命令です。 */
+/** ノード（objectId はノードの番号）へのコマンドです。 */
 private[jade] enum NodeCommand(val code: Int) {
   case Accept extends NodeCommand(8)
   case PingBlocking extends NodeCommand(9)
@@ -33,7 +33,7 @@ private[jade] object NodeCommand {
     values.find(_.code == code)
 }
 
-/** 命令への応答の番号です。 */
+/** コマンドへの応答の番号です。 */
 private[jade] enum Reply(val code: Int) {
   case Ok extends Reply(1)
   case Error extends Reply(2)

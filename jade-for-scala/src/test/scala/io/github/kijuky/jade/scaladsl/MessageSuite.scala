@@ -22,7 +22,7 @@ class MessageSuite extends munit.FunSuite {
     assertEquals(message.userParameters, Map.empty[String, String])
   }
 
-  test("返信は会話の ID を引き継ぎ、宛先が送り主になる") {
+  test("返信は会話の ID を引き継ぎ、宛先が送信者になる") {
     val message =
       Message(Performative.Request).withConversationId("c1").withOntology(
         "o"
@@ -54,7 +54,7 @@ class MessageSuite extends munit.FunSuite {
     assertEquals(matched, Seq("request:a", "inform:"))
   }
 
-  test("利用者定義の項目を読む") {
+  test("ユーザー定義の項目を読む") {
     val message = Message(Performative.Inform)
     message.addUserDefinedParameter("key", "value")
 

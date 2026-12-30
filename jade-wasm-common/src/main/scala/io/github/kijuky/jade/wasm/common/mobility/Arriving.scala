@@ -40,7 +40,7 @@ private[mobility] trait Arriving {
       else back.transfer(gone.conversation, gone.to)
     })
 
-  /** 転送係に、本人が戻ってきます。移り終えるまでに届いたメッセージは、取っておきます。 */
+  /** 転送エージェントに、本人が戻ってきます。移り終えるまでに届いたメッセージは、取っておきます。 */
   def welcome(arrival: Arrival, gone: Phase.Gone): Reaction = {
     host.residents.arrived(identity, id.localName)
     copy(phase = Phase.Waiting(arrival, Some(gone))).announce(arrival)

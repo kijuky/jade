@@ -13,7 +13,7 @@ import scodec.codecs
 /** LEAP の形のエージェントの識別子です。 */
 private[jade] object LeapAgent {
 
-  // JADE は利用者定義の項目の数を 5 ビットで書きます
+  // JADE はユーザー定義の項目の数を 5 ビットで書きます
   private val MaxSlots = 0x1f
 
   private val property: Codec[(String, String)] = Wire.utf :: Wire.utf

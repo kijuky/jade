@@ -15,9 +15,9 @@ import scala.util.Try
   *
   * @param payload ACL の文字列表現です。暗号化していれば、その暗号文です
   * @param security `X-security` の中身です
-  * @param certificate 送り主の鍵の証明です。同じプラットフォームの間だけで使い、無ければ空です
+  * @param certificate 送信者の鍵の証明です。同じプラットフォームの間だけで使い、無ければ空です
   * @param representation 本文の ACL の表現です。空なら、LEAP の形です
-  * @param charset 本文の文字の符号化です
+  * @param charset 本文の文字エンコーディングです
   */
 private[jade] final case class Sealed(
     payload: Array[Byte],
@@ -27,7 +27,7 @@ private[jade] final case class Sealed(
     charset: Charset
 ) {
 
-  /** コンテナーの中では、1 通のメッセージにまとめて扱います。中の項目は見せないので、外側には宛先と送り主だけを残します。 */
+  /** コンテナーの中では、1 通のメッセージにまとめて扱います。中の項目は見せないので、外側には宛先と送信者だけを残します。 */
   def message(sender: Option[AgentId], receivers: Seq[AgentId]): AclMessage =
     AclMessage(Performative.Inform, receivers, "").copy(
       sender = sender,
@@ -49,7 +49,7 @@ private[jade] final case class Sealed(
 private[jade] object Sealed {
   private val Mark = "JADE-sealed"
 
-  /** エンベロープの利用者定義の項目の名前です。 */
+  /** エンベロープのユーザー定義の項目の名前です。 */
   val SecurityProperty: String = SecurityObjects.Name
   val CertificateProperty = "X-jade-on-pekko-certificate"
 

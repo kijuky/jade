@@ -11,7 +11,7 @@ import java.io.ObjectInputStream
 import scala.util.Try
 import scala.util.Using
 
-/** create-agent の引数（Java の直列化の `Object[]`）から、文字列を読みます。 */
+/** create-agent の引数（Java のシリアライズ形式の `Object[]`）から、文字列を読みます。 */
 private[jade] object Arguments {
   // 外から届くバイト列なので、文字列とその配列のほかは読みません
   private val filter =

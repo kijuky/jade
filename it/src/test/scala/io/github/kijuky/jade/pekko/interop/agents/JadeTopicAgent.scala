@@ -6,7 +6,7 @@ import jade.core.behaviours.CyclicBehaviour
 import jade.core.messaging.TopicManagementHelper
 import jade.lang.acl.ACLMessage
 
-/** トピック `news.*` に登録し、受け取った内容を judge に知らせます。`publish 名前 内容` を頼まれると配信します。 */
+/** トピック `news.*` に登録し、受け取った内容を judge に通知します。`publish 名前 内容` を頼まれると配信します。 */
 class JadeTopicAgent extends Agent {
 
   private def helper: TopicManagementHelper =

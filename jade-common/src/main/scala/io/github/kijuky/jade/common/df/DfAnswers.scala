@@ -11,13 +11,13 @@ import io.github.kijuky.jade.common.model.ReplyId
 
 import java.time.Clock
 
-/** DF（黄色いページ）が、1 通の依頼にどう答えるかです。答えを送ることと、返事を待つ時間を計ることは、実行環境ごとに書きます。 */
+/** DF（イエローページ）が、1 通の依頼にどう答えるかです。答えを送ることと、返事を待つ時間を計ることは、実行環境ごとに書きます。 */
 private[jade] object DfAnswers {
 
-  /** 返事を待つのをやめる時刻を、DF が自分に知らせる印です。 */
+  /** 返事を待つのをやめる時刻を、DF が自分に通知する印です。 */
   val TimedOut: ReplyId = FederatedSearch.TimedOut
 
-  /** @param self DF 自身の ID です。子の DF に尋ねるときの送り主になります */
+  /** @param self DF 自身の ID です。子の DF に尋ねるときの送信者になります */
   def answer(
       state: DfState,
       self: AgentId,

@@ -31,7 +31,7 @@ private[jade] abstract class JicpContainer(
   override def port: Port =
     transport.address.port
 
-  /** 1 つのコンテナーに、トピックの登録か解除を知らせます。 */
+  /** 1 つのコンテナーに、トピックの登録か解除を通知します。 */
   protected def tellTopic(
       target: NodeRef,
       registration: Registration,

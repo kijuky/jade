@@ -7,7 +7,7 @@ import io.github.kijuky.jade.common.jicp.protocol.ContainerId
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.TransportAddress
 
-/** AMS の名簿の 1 件（ams-agent-description）です。空の文字列は、指定が無いことを表します。 */
+/** AMS のレジストリの 1 件（ams-agent-description）です。空の文字列は、指定が無いことを表します。 */
 private[jade] final case class AmsDescription(
     name: Option[AgentId],
     state: String,

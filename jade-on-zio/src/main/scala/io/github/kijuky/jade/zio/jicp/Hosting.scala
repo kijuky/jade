@@ -33,7 +33,7 @@ private[zio] object Hosting {
       hosted <- host(name, containers, http, security, guard, None)
     } yield hosted.head
 
-  /** `leader` を見張り、応答しなくなると、最後に写した状態でメインコンテナーになります。 */
+  /** `leader` を監視し、応答しなくなると、最後にコピーした状態でメインコンテナーになります。 */
   def standby(
       leader: Endpoint,
       containers: Endpoint,
@@ -46,7 +46,7 @@ private[zio] object Hosting {
         JicpSockets.open(Endpoint(containers.host, Port.Any), security, engine)
       watching <-
         ZIO.fromFuture(_ => Follower.watch(leader, opened.last)(using engine))
-      // 引き継いだ後も、JADE の予備はこのノードを見張るので、メインコンテナーを閉じてから終了します
+      // 引き継いだ後も、JADE のバックアップはこのノードを監視するので、メインコンテナーを閉じてから終了します
       _ <- ZIO.addFinalizer(ZIO.fromFuture(_ => watching.leave()).ignore)
       taken <- Promise.make[Throwable, ZioPlatform]
       _ <-
@@ -57,7 +57,7 @@ private[zio] object Hosting {
           .forkScoped
     } yield ZioStandby(taken)
 
-  // DF の登録は、JADE の複製と同じく引き継ぎません
+  // DF の登録は、JADE のレプリケーションと同じく引き継ぎません
   private def promote(
       snapshot: Snapshot,
       containers: Endpoint,

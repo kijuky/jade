@@ -56,7 +56,7 @@ class MultipartSuite extends munit.FunSuite {
     assert(Multipart.decode("other", body).isLeft)
   }
 
-  test("HTTP の要求を作り、エンベロープの宛先とメッセージを読み戻せる") {
+  test("HTTP リクエストを作り、エンベロープの宛先とメッセージを読み戻せる") {
     val message = AclMessage(Performative.Request, Seq(to), "こんにちは")
     val request =
       RawHttp.request(URI(to.addresses.head), to, message, Instant.EPOCH)

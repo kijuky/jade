@@ -31,7 +31,7 @@ private[jade] final class RemoteDelivery(
       local.undeliverable(message, receiver, _)
     )(() => {
       attempt(message, receiver)
-        // 移った直後は居場所が古いことがあるので、引き直してもう一度送ります
+        // 移った直後はロケーションが古いことがあるので、引き直してもう一度送ります
         .flatMap(problem => {
           if (problem.isEmpty) Future.successful(problem)
           else attempt(message, receiver)
@@ -62,7 +62,7 @@ private[jade] final class RemoteDelivery(
       receiver: AgentId
   ): Future[Option[String]] = {
     val plain = Services.dispatch(target.id, message, receiver)
-    // 権限を確かめるプラットフォームでは、送り主の持ち主を添えます
+    // 権限を確かめるプラットフォームでは、送信者の所有者を添えます
     val command =
       message.sender
         .flatMap(sender => {

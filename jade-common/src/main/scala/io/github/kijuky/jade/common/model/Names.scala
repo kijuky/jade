@@ -38,7 +38,7 @@ object ClassName {
     value
 }
 
-/** 利用者の名前です。 */
+/** ユーザーの名前です。 */
 opaque type UserName <: String = String
 
 object UserName {
@@ -78,7 +78,7 @@ object PermissionAction {
     value
 }
 
-/** ノードの番号です。ノードへの命令の宛先になります。0 はプラットフォーム管理です。 */
+/** ノードの番号です。ノードへのコマンドの宛先になります。0 はプラットフォーム管理です。 */
 opaque type NodeId <: Int = Int
 
 object NodeId {

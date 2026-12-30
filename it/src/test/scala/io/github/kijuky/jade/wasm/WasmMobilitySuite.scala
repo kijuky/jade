@@ -9,7 +9,7 @@ import io.github.kijuky.jade.pekko.wasm.WasmAgents as PekkoWasm
 import io.github.kijuky.jade.wasm.common.Counter
 import io.github.kijuky.jade.wasm.common.Limits
 
-/** 同じ WASM のエージェントが、本物の JADE と Pekko の間を、状態を持って HTTP で行き来します。 */
+/** 同じ WASM のエージェントが、オリジナルの JADE と Pekko の間を、状態を持って HTTP で行き来します。 */
 class WasmMobilitySuite extends munit.FunSuite {
   private val dock = WasmHosts.dock
 

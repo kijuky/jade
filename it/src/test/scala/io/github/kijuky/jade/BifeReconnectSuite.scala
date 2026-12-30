@@ -39,7 +39,7 @@ class BifeReconnectSuite extends munit.FunSuite {
     dispatcher
   }
 
-  test("送るものが無ければ、次の送信は順番の乱れとして断らない") {
+  test("送るものが無ければ、次の送信は順番の乱れとして拒否しない") {
     val dispatcher = reconnected
     val reconnect =
       classOf[BIFEDispatcher]

@@ -25,7 +25,7 @@ import java.net.SocketException
 import javax.net.ssl.SSLServerSocket
 import scala.concurrent.Future
 
-/** JICP の命令を、ソケットで送受信します。送るときは、命令ごとに接続します。 */
+/** JICP のコマンドを、ソケットで送受信します。送るときは、コマンドごとに接続します。 */
 private[zio] final class JicpSockets private (
     val address: Endpoint,
     security: Security,
@@ -68,9 +68,9 @@ private[zio] final class JicpSockets private (
 private[zio] object JicpSockets {
   private val ChunkBytes = 64 * 1024
 
-  /** `at` で命令の受け付けを始めます。`Scope` を閉じると、受け付けをやめ、開いている接続を切ります。
+  /** `at` でコマンドの受け付けを始めます。`Scope` を閉じると、受け付けをやめ、開いている接続を切ります。
     *
-    * 命令に答える口は、後から [[JicpLink.Bind]] で渡します。渡すまでに届いた命令は、待たせます。
+    * コマンドのハンドラーは、後から [[JicpLink.Bind]] で渡します。渡すまでに届いたコマンドは、待たせます。
     */
   def open(
       at: Endpoint,
@@ -119,7 +119,7 @@ private[zio] object JicpSockets {
       .attemptBlockingCancelable(server.accept())(ZIO.succeed(server.close()))
       .flatMap(socket => serve(socket, handler).forkScoped.unit)
 
-  // 1 つの接続で命令が続けて来ることがあるので、届いた順に 1 つずつ答えます。
+  // 1 つの接続でコマンドが続けて来ることがあるので、届いた順に 1 つずつ答えます。
   // こちらからは切りません。返事を書く前に切れてしまうので、相手が切るのを待ちます
   private def serve(
       socket: Socket,
@@ -138,7 +138,7 @@ private[zio] object JicpSockets {
             loop
           })
       )
-      // 相手が接続を切っただけなら、記録するほどではありません
+      // 相手が接続を切っただけなら、ログに出力するほどではありません
       .catchAll({
         case closed: SocketException =>
           ZIO.logDebug(s"jicp connection closed: $closed")

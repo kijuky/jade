@@ -10,7 +10,7 @@ import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.TransportAddress
 import scodec.bits.ByteVector
 
-/** ほかのコンテナーから届く命令を、通信の形から 1 回だけ型にしたものです。 */
+/** ほかのコンテナーから届くコマンドを、通信の形から 1 回だけ型にしたものです。 */
 private[jade] type Request =
   AgentRequest | MessagingRequest | SecurityRequest | ReplicationRequest |
     UnsupportedRequest
@@ -54,34 +54,34 @@ private[jade] enum MessagingRequest {
 private[jade] enum SecurityRequest {
   case MaySend(sender: AgentId, receiver: AgentId)
 
-  /** `agent` の持ち主の証明の問い合わせです。`requested` は、尋ねる側が指定した持ち主です。 */
+  /** `agent` の所有者の証明の問い合わせです。`requested` は、尋ねる側が指定した所有者です。 */
   case Ownership(agent: Option[String], requested: Option[String])
   case AuthorityKey
   case Certify(localName: LocalName, key: ByteVector)
   case PublicKey(localName: LocalName)
 
-  /** 利用者、権限の種類、操作、条件の名前と値の順の並びです。 */
+  /** ユーザー、権限の種類、操作、条件の名前と値の順の並びです。 */
   case CheckAccess(words: Seq[String])
 }
 
-/** メインコンテナーと予備の間の、複製の命令です。 */
+/** メインコンテナーとバックアップの間の、レプリケーションのコマンドです。 */
 private[jade] enum ReplicationRequest {
 
-  /** 予備の、輪の番号の問い合わせです。 */
+  /** バックアップの、リングの番号の問い合わせです。 */
   case GetLabel
   case GetAddress
 
-  /** `name` を名乗る予備が、状態を求めています。 */
+  /** `name` を名乗るバックアップが、状態を求めています。 */
   case AddReplica(name: ContainerName)
 
-  /** 動いているエージェントと、その居場所の表です。 */
+  /** 動いているエージェントと、そのロケーションの表です。 */
   case FillTable(placed: Seq[(AgentId, ContainerId)])
   case Born(id: AgentId, container: ContainerId)
   case Dead(id: AgentId)
   case MtpInstalled(descriptor: MtpDescriptor, container: ContainerName)
   case MtpRemoved(descriptor: MtpDescriptor, container: ContainerName)
 
-  /** 何もしなくてよい命令です。 */
+  /** 何もしなくてよいコマンドです。 */
   case Ignored
 }
 

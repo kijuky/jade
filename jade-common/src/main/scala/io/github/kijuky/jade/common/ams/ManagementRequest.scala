@@ -35,7 +35,7 @@ private[jade] enum ManagementRequest {
   )
   case UninstallMtp(container: ContainerName, address: TransportAddress)
 
-  /** 移動か複製です。`newName` があれば複製です。 */
+  /** 移動かクローンです。`newName` があればクローンです。 */
   case Relocate(
       agent: Option[AgentId],
       destination: ContainerName,

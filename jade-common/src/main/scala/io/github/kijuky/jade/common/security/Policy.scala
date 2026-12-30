@@ -59,11 +59,11 @@ object Grant {
   }
 }
 
-/** JADE-S のポリシーです。`grant principal jade.security.Name "利用者名"` の権限だけを読みます。 */
+/** JADE-S のポリシーです。`grant principal jade.security.Name "ユーザー名"` の権限だけを読みます。 */
 final class Policy(val grants: Seq[Grant]) {
 
   /** @param principal
-    *   操作する利用者。分からなければ `None` で、`*` に許した操作だけができます
+    *   操作するユーザー。分からなければ `None` で、`*` に許した操作だけができます
     */
   def allows(principal: Option[String], access: Access): Boolean =
     grants.exists(grant => {
@@ -74,7 +74,7 @@ final class Policy(val grants: Seq[Grant]) {
 
 object Policy {
 
-  /** どの利用者にも、すべてを許します。固有の方針が無いコンテナーで使います。 */
+  /** どのユーザーにも、すべてを許します。固有の方針が無いコンテナーで使います。 */
   val unrestricted: Policy =
     Policy(
       PermissionKind.values.toSeq.map(
@@ -132,7 +132,7 @@ object Policy {
       "grant" ~> repsep(principal | code, opt(",")) ~
         ("{" ~> rep(permission) <~ "}" <~ opt(";")) ^^ {
           case clauses ~ permissions =>
-            // コードの置き場を指定した grant は、利用者への権限ではありません
+            // コードの置き場を指定した grant は、ユーザーへの権限ではありません
             val user =
               if (clauses.contains(None)) None else clauses.flatten.headOption
             for {

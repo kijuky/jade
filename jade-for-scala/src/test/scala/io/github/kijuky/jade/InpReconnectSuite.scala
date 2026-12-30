@@ -52,7 +52,7 @@ class BackEnd(mediator: JICPMediator, stub: FrontEndStub) {
   }
 }
 
-/** 分割コンテナーの FrontEnd が、前の INP を閉じずにつなぎ直したときの、BackEnd からの配送です。 */
+/** 分割コンテナーの FrontEnd が、前の INP を閉じずに再接続したときの、BackEnd からの配送です。 */
 abstract class InpReconnectSuite extends munit.FunSuite {
 
   protected def newBackEnd(newStub: Dispatcher => FrontEndStub): BackEnd
@@ -96,7 +96,7 @@ abstract class InpReconnectSuite extends munit.FunSuite {
     assertEquals(second.received(), Some((2, "message-3")))
   }
 
-  test("配り直しの途中でつなぎ直しても、残りを同じ番号と順で配る") {
+  test("配り直しの途中で再接続しても、残りを同じ番号と順で配る") {
     val backEnd = newBackEnd()
     Await.result(backEnd.send("message-1"), 10.seconds)
     Await.result(backEnd.send("message-2"), 10.seconds)
@@ -120,7 +120,7 @@ abstract class InpReconnectSuite extends munit.FunSuite {
     assertEquals(second.received(), Some((0, "message-1")))
   }
 
-  test("前のつなぎ直しの配り直しが終わっても、新しい INP の配り直しの前には配らない") {
+  test("前の再接続の配り直しが終わっても、新しい INP の配り直しの前には配らない") {
     val finished = LinkedBlockingQueue[Runnable]()
     val backEnd =
       newBackEnd(dispatcher => {

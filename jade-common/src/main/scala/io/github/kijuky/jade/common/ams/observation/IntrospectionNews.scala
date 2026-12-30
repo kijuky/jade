@@ -15,7 +15,7 @@ private[jade] final class IntrospectionNews(
     host: Host
 ) {
 
-  /** 知らせをここから積み直すという合図です。 */
+  /** 通知をここから積み直すという合図です。 */
   def reset: Expression =
     record(Expression.list("meta_reset-events", Nil))
 
@@ -59,7 +59,7 @@ private[jade] final class IntrospectionNews(
       ":to" -> containerId(to)
     )
 
-  /** 1 つのエージェントに起きた出来事です。 */
+  /** 1 つのエージェントに起きたイベントです。 */
   def changed(event: String, entry: PlatformView.Entry): Expression =
     what(
       event,

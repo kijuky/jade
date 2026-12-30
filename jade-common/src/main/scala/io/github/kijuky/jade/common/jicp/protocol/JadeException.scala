@@ -11,13 +11,13 @@ import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import scala.util.Using
 
-/** JADE のコンテナーに返す例外を、Java の直列化の形式で書きます。
+/** JADE のコンテナーに返す例外を、Java のシリアライズ形式で書きます。
   *
-  * JADE は例外の型で動きを変えるので、本物の型を名乗ります。JADE に依存しないように、形式どおりに直接書きます。版の番号は JADE 4.6.0 の値です。
+  * JADE は例外の型で動きを変えるので、オリジナルの型名を使います。JADE に依存しないように、形式どおりに直接書きます。バージョン番号は JADE 4.6.0 の値です。
   */
 private[jade] object JadeException {
 
-  // 直列化の形式の印です。Java Object Serialization Specification にあります
+  // シリアライズ形式の印です。Java Object Serialization Specification にあります
   private val Magic = 0xaced
   private val Version = 5
   private val Null = 0x70
@@ -41,11 +41,11 @@ private[jade] object JadeException {
   def security(problem: String): Value =
     write(Security, 5873789336675756258L, problem)
 
-  /** プラットフォーム管理の命令を、権限が無いので断る応答です。JADE は、この命令の例外を、直列化の形では読めません。 */
+  /** プラットフォーム管理のコマンドを、権限が無いので拒否する応答です。JADE は、このコマンドの例外を、シリアライズ形式では読めません。 */
   def unauthorised(problem: String): Command =
     Command.error(Security, problem)
 
-  /** 命令の対象がありません。 */
+  /** コマンドの対象がありません。 */
   def notFound(problem: String): Value =
     write(
       ClassName("jade.core.NotFoundException"),
@@ -60,7 +60,7 @@ private[jade] object JadeException {
   ): Value = {
     val buffer = ByteArrayOutputStream()
     Using.resource(DataOutputStream(buffer))(out => {
-      // クラス名、版の番号、項目の数までを書きます
+      // クラス名、バージョン番号、項目の数までを書きます
       def describe(name: String, uid: Long, fields: Int): Unit = {
         out.writeByte(ClassDescription)
         out.writeUTF(name)

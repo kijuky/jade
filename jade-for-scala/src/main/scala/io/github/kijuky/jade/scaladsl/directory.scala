@@ -5,7 +5,7 @@ import jade.domain.DFService
 import jade.domain.FIPAAgentManagement.DFAgentDescription
 import jade.domain.FIPAAgentManagement.ServiceDescription
 
-/** サービスを DF（黄色いページ）に登録します。登録した分は、エージェントの終了時に取り消します。 */
+/** サービスを DF（イエローページ）に登録します。登録した分は、エージェントの終了時に取り消します。 */
 def register(services: Service*)(using agent: JadeAgent): Unit = {
   val isFirst = agent.registered.isEmpty
   agent.registered ++= services

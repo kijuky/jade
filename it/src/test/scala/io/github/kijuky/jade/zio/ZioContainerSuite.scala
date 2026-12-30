@@ -12,7 +12,7 @@ import zio.ZIO
 import scala.concurrent.Promise as FuturePromise
 import scala.concurrent.duration.*
 
-/** ZIO のコンテナーが、本物の JADE のメインコンテナーに JICP で参加して、JADE のエージェントと往復します。 */
+/** ZIO のコンテナーが、オリジナルの JADE のメインコンテナーに JICP で参加して、JADE のエージェントと往復します。 */
 class ZioContainerSuite extends munit.FunSuite {
   override val munitTimeout: FiniteDuration = 90.seconds
 

@@ -31,7 +31,7 @@ import java.net.ServerSocket
 import scala.annotation.tailrec
 import scala.util.Using
 
-/** RMA と同じように AMS を購読して、届いた出来事を judge に知らせます。
+/** RMA と同じように AMS を購読して、届いたイベントを judge に通知します。
   *
   * 引数で、メインコンテナーに作るエージェントのクラス名を変えられます。
   */
@@ -98,7 +98,7 @@ class JadeWatcherAgent extends JadeRequests {
       getContainerController.getContainerName
     )
 
-  // 作って、止めて、再開して、終了させ、そのつど出来事が届くのを待ちます
+  // 作って、止めて、再開して、終了させ、そのつどイベントが届くのを待ちます
   private def lifecycle(name: String, className: String, on: String): String = {
     val create = CreateAgent()
     create.setAgentName(name)
@@ -141,7 +141,7 @@ class JadeWatcherAgent extends JadeRequests {
     s"$added,${until(_.isInstanceOf[RemovedMTP]).last.getName}"
   }
 
-  // 目当ての出来事が届くまで、順に受け取ります
+  // 目当てのイベントが届くまで、順に受け取ります
   private def until(wanted: Event => Boolean): Vector[Event] = {
     val template = MessageTemplate.MatchInReplyTo("tool-subscription")
     @tailrec

@@ -24,7 +24,7 @@ private[jade] enum NodeService(val wire: String) {
       extends NodeService("jade.core.replication.AddressNotification")
 }
 
-/** サービスの命令です。番号はサービスごとに振られるので、サービスと番号の組で 1 つの命令です。 */
+/** サービスのコマンドです。番号はサービスごとに振られるので、サービスと番号の組で 1 つのコマンドです。 */
 private[jade] enum Verb(val service: NodeService, val wire: String) {
 
   case CreateAgent extends Verb(NodeService.AgentManagement, "1")
@@ -88,7 +88,7 @@ private[jade] object Verb {
   private val byName: Map[(String, String), Verb] =
     Verb.values.map(verb => (verb.service.wire, verb.wire) -> verb).toMap
 
-  /** 通信で届いた、サービスと命令の名前から引きます。知らない命令は `None` です。 */
+  /** 通信で届いた、サービスとコマンドの名前から引きます。知らないコマンドは `None` です。 */
   def of(service: String, name: String): Option[Verb] =
     byName.get((service, name))
 }

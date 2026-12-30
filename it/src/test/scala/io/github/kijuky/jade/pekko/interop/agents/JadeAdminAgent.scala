@@ -12,7 +12,7 @@ import jade.domain.JADEAgentManagement.KillContainer
 
 import scala.concurrent.Promise
 
-/** JADE の AMS を通して、別のコンテナーのエージェントを操作し、結果を知らせます。
+/** JADE の AMS を通して、別のコンテナーのエージェントを操作し、結果を通知します。
   *
   * @param echo 中断と再開を試す、そのコンテナーのエージェントです
   * @param provider "made" として起動させる、エージェントのクラスです

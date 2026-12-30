@@ -28,7 +28,7 @@ private[jade] final class Mobility(
 )(using engine: Engine) {
   private given ExecutionContext = engine.executionContext
 
-  /** 両方のコンテナーの準備ができれば、居場所を移して `true` を返します。 */
+  /** 両方のコンテナーの準備ができれば、ロケーションを移して `true` を返します。 */
   def transfer(
       id: AgentId,
       from: ContainerName,

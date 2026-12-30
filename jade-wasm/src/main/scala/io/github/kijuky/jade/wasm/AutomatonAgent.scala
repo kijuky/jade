@@ -81,7 +81,7 @@ abstract class AutomatonAgent private[wasm] (
   }
 
   private def post(message: AclMessage): Unit = {
-    // 書かれている送り主は使いません。JADE は、書かれていれば、そのまま送るからです
+    // 書かれている送信者は使いません。JADE は、書かれていれば、そのまま送るからです
     val made = Try(AclConversion.write(message.copy(sender = Some(id))))
     made match {
       case Success(message) => send(message)

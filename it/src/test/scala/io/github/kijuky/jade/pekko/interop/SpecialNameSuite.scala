@@ -25,7 +25,7 @@ import scala.concurrent.Promise
 import scala.concurrent.duration.*
 import scala.util.Using
 
-/** 日本語や、XML の記号を含む名前のエージェントが、HTTP で本物の JADE と往復します。JADE の側では、文字コードを指定しません。 */
+/** 日本語や、XML の記号を含む名前のエージェントが、HTTP でオリジナルの JADE と往復します。JADE の側では、文字コードを指定しません。 */
 class SpecialNameSuite extends munit.FunSuite {
   private val jadeAddress = s"http://127.0.0.1:${ContainerTools.freePort}/acc"
   private lazy val jade = JadeTools.httpMain("jade", jadeAddress)

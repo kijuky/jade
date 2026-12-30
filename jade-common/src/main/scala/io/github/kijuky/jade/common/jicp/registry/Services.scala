@@ -19,7 +19,7 @@ import io.github.kijuky.jade.common.model.UserName
 import io.github.kijuky.jade.common.security.serialization.SecurityObjects
 import scodec.bits.ByteVector
 
-/** JADE のコンテナー間の命令と、ノードの説明を作ります。 */
+/** JADE のコンテナー間のコマンドと、ノードの説明を作ります。 */
 private[jade] object Services {
 
   /** こちらの HTTP の MTP の説明です。クラス名は JADE のものを名乗ります。 */
@@ -52,7 +52,7 @@ private[jade] object Services {
       )
     )
 
-  /** JADE の予備のメインコンテナーに知らせる、こちらのメインコンテナーのサービスです。 */
+  /** JADE のバックアップのメインコンテナーに通知する、こちらのメインコンテナーのサービスです。 */
   val mainDescriptions: Value =
     describe(
       Seq(
@@ -63,7 +63,7 @@ private[jade] object Services {
       )
     )
 
-  /** 予備のメインコンテナーのサービスです。 */
+  /** バックアップのメインコンテナーのサービスです。 */
   val standbyDescriptions: Value =
     describe(Seq(NodeService.Topics, NodeService.MainReplication))
 
@@ -77,7 +77,7 @@ private[jade] object Services {
   def proxyClass(service: String): String =
     s"${service}Proxy"
 
-  /** 相手のコンテナーに、エージェントへの配送を頼む命令です。 */
+  /** 相手のコンテナーに、エージェントへの配送を頼むコマンドです。 */
   def dispatch(node: NodeId, message: AclMessage, receiver: AgentId): Command =
     horizontal(
       node,
@@ -87,7 +87,7 @@ private[jade] object Services {
       Value.Agent(receiver)
     )
 
-  /** `sender` の持ち主が `owner` であることを添えて、配送する命令にします。 */
+  /** `sender` の所有者が `owner` であることを添えて、配送するコマンドにします。 */
   def sentBy(command: Command, sender: String, owner: UserName): Command =
     command.copy(params =
       command.params.map({

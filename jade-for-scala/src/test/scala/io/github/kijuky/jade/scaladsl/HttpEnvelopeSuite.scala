@@ -21,9 +21,9 @@ class HttpEnvelopeSuite extends munit.FunSuite {
   private val names = Seq("受付@jade", "𠮷野家@jade", "café@jade", "echo@jade")
   private val boundary = "a-boundary".getBytes(StandardCharsets.US_ASCII)
 
-  /** JDK の既定のパーサーでエンベロープを読みます。 */
+  /** JDK のデフォルトのパーサーでエンベロープを読みます。 */
   private def parse(xml: String): Envelope = {
-    // HTTPServer は、指定が無ければ既定のパーサーのクラス名を XMLCodec に渡します
+    // HTTPServer は、指定が無ければデフォルトのパーサーのクラス名を XMLCodec に渡します
     val reader = SAXParserFactory.newInstance().newSAXParser().getXMLReader
     XMLCodec(reader.getClass.getName).parse(StringReader(xml))
   }
@@ -36,13 +36,13 @@ class HttpEnvelopeSuite extends munit.FunSuite {
     created
   }
 
-  /** エンベロープ `envelope` で送る要求の、本文です。 */
+  /** エンベロープ `envelope` で送るリクエストの、本文です。 */
   private def body(envelope: Envelope): Array[Byte] =
     HTTPIO.createHTTPBody(envelope, boundary, Array[Byte]('x'))
 
   private def body(from: String): Array[Byte] = body(envelope(from))
 
-  /** 要求を受け取って、エンベロープを読みます。 */
+  /** リクエストを受け取って、エンベロープを読みます。 */
   private def read(body: Array[Byte]): Envelope = {
     val header =
       "POST /acc HTTP/1.1\r\n" +
@@ -57,7 +57,7 @@ class HttpEnvelopeSuite extends munit.FunSuite {
     parse(xml.toString)
   }
 
-  /** 要求を受け取って、エンベロープの送り主の名前を読みます。 */
+  /** リクエストを受け取って、エンベロープの送信者の名前を読みます。 */
   private def received(body: Array[Byte]): String =
     read(body).getFrom.getName
 
@@ -67,7 +67,7 @@ class HttpEnvelopeSuite extends munit.FunSuite {
       .replace("NAME", from)
       .getBytes(charset)
 
-  test("JDK の既定のパーサーでエンベロープを読む") {
+  test("JDK のデフォルトのパーサーでエンベロープを読む") {
     val envelope =
       parse(
         """<?xml version="1.0"?><envelope><params index="1">""" +
@@ -100,7 +100,7 @@ class HttpEnvelopeSuite extends munit.FunSuite {
     )
   }
 
-  test("前の版の JADE が 1 文字を 1 バイトで書いたエンベロープも、読める") {
+  test("前のバージョンの JADE が 1 文字を 1 バイトで書いたエンベロープも、読める") {
     assertEquals(
       received(raw("café@jade", StandardCharsets.ISO_8859_1)),
       "café@jade"

@@ -19,7 +19,7 @@ private[pekko] final class Router(
     mtps: Mtps
 ) {
 
-  /** 届けられなかったことを、`ams` から送り主に返します。 */
+  /** 届けられなかったことを、`ams` から送信者に返します。 */
   def bounce(
       message: AclMessage,
       ams: AgentId,
@@ -46,7 +46,7 @@ private[pekko] final class Router(
 
   // 登録したエージェントが居なければ、そのまま捨てます
   private def publish(message: AclMessage, topic: AgentId): Unit = {
-    // JADE と同じく、届かなくても失敗は知らせません
+    // JADE と同じく、届かなくても失敗は通知しません
     val quiet =
       message.userParameters.updated(DeliveryFailure.IgnoreFailure, "true")
     val copy = message.copy(userParameters = quiet)

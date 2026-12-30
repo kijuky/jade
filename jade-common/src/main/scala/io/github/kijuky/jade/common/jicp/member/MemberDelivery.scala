@@ -63,7 +63,7 @@ private[jade] final class MemberDelivery(
       receiver: AgentId
   ): Future[Unit] = {
     val plain = Services.dispatch(target.id, message, receiver)
-    // このコンテナーのエージェントは、参加した利用者のものです
+    // このコンテナーのエージェントは、参加したユーザーのものです
     val command =
       login
         .zip(message.sender)

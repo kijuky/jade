@@ -13,7 +13,7 @@ import scala.util.Using
 /** AMS の `modify` は、説明を変える権限が無ければ、状態も変えません。 */
 class ModifySuite extends SecuredPlatform {
 
-  // 中断はできて、説明の変更はできない利用者です
+  // 中断はできて、説明の変更はできないユーザーです
   private val suspendOnly = {
     def grant(permission: String, actions: String) =
       s"permission jade.security.$permission \"\", \"$actions\";"

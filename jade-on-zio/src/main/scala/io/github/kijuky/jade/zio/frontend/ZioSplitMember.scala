@@ -30,7 +30,7 @@ private[zio] final class ZioSplitMember(
 
   def address: String = platform.addresses.headOption.fold("")(identity)
 
-  // このコンテナーの中で起きた中断と再開を反映して、メインコンテナーに知らせます
+  // このコンテナーの中で起きた中断と再開を反映して、メインコンテナーに通知します
   def stateChanged(localName: LocalName, suspended: Boolean): Future[Unit] =
     engine.future(platform.suspend(localName, suspended).flatMap(found => {
       ZIO.when(found)(ZioSplitMember.intra(platform)(owner => {
@@ -65,7 +65,7 @@ private[zio] final class ZioSplitMember(
 
 private[zio] object ZioSplitMember {
 
-  // 参加していなければ、知らせる相手は居ません
+  // 参加していなければ、通知する相手は居ません
   private def intra(platform: ZioPlatform)(
       notify: IntraPlatform => Task[Unit]
   ): Task[Unit] =

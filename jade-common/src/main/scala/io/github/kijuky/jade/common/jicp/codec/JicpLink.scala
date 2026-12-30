@@ -7,16 +7,16 @@ import io.github.kijuky.jade.common.jicp.protocol.NodeRef
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 
-/** JICP で命令を送り、受け付けている口です。TCP の扱いは、実行環境ごとに書きます。 */
+/** JICP でコマンドを送受信するリンクです。TCP の扱いは、実行環境ごとに書きます。 */
 private[jade] trait JicpLink {
 
-  /** 命令を受け付けているアドレスです。 */
+  /** コマンドを受け付けているアドレスです。 */
   def address: Endpoint
 
-  /** 命令を送ります。応答が届くと完了します。 */
+  /** コマンドを送ります。応答が届くと完了します。 */
   def call(to: Endpoint, command: Command): Future[Command]
 
-  /** ノードのすべての宛先に命令を送ります。 */
+  /** ノードのすべての宛先にコマンドを送ります。 */
   def callAll(node: NodeRef, command: Command): Future[Seq[Command]] =
     Future.traverse(node.addresses)(call(_, command))(using
       summon,
@@ -29,9 +29,9 @@ private[jade] trait JicpLink {
 
 private[jade] object JicpLink {
 
-  /** 受け取った命令に答える口です。時間がかかってもかまいません。 */
+  /** 受け取ったコマンドのハンドラーです。時間がかかってもかまいません。 */
   type Handler = Command => Future[Command]
 
-  /** `handler` で命令を受け付ける口を作ります。 */
+  /** `handler` でコマンドを処理するサーバーを作ります。 */
   type Bind = Handler => Future[JicpLink]
 }

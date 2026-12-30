@@ -7,7 +7,7 @@ import scala.concurrent.duration.FiniteDuration
 
 /** 実行環境によらないエージェントです。通信も時間待ちもせず、してほしいことを [[Effect]] で返します。
   *
-  * JADE、Pekko などの版は、出来事を順に渡し、返ったことを順に行います。
+  * JADE、Pekko などの実装は、イベントを順に渡し、返ったことを順に行います。
   */
 private[jade] trait Automaton {
 
@@ -23,7 +23,7 @@ private[jade] trait Automaton {
   def close(): Unit
 }
 
-/** 出来事に対する答えです。 */
+/** イベントに対する答えです。 */
 private[jade] final case class Reaction(
     next: Automaton,
     effects: Seq[Effect]

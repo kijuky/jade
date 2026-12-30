@@ -3,7 +3,7 @@ import sbt.*
 import java.util.jar.Attributes
 import java.util.jar.Manifest as JarManifest
 
-/** JADE の jar に書く、版の情報です。 */
+/** JADE の jar に書く、バージョンの情報です。 */
 object JadeManifest {
   def of(jadeVersion: String, version: String): PackageOption = {
     val manifest = JarManifest()

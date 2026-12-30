@@ -16,7 +16,7 @@ import io.github.kijuky.jade.pekko.security.TestCertificates
 import java.util.concurrent.TimeUnit
 import scala.util.Using
 
-/** FrontEnd の中断と再開、つなぎ直し、TLS を、本物の `jade.MicroBoot` で確かめます。 */
+/** FrontEnd の中断と再開、再接続、TLS を、実際の `jade.MicroBoot` で確かめます。 */
 class FrontEndReconnectSuite extends FrontEndTools {
 
   test("中断と再開が、どちらの側からでも FrontEnd のエージェントに伝わる") {
@@ -45,7 +45,7 @@ class FrontEndReconnectSuite extends FrontEndTools {
     })
   }
 
-  test("BackEnd を失った FrontEnd が、つなぎ直してエージェントを知らせ直す") {
+  test("BackEnd を失った FrontEnd が、再接続してエージェントを通知し直す") {
     withJudge((main, got) => {
       def serve(port: Port) =
         ContainerTools.await(
@@ -59,7 +59,7 @@ class FrontEndReconnectSuite extends FrontEndTools {
       val front = microBoot(first.port, stateAgent)
       Using.resource(JadeProcesses.jadeResource(front))(_ => {
         awaitContent(got, "tick")
-        // 受け口ごと閉じると、コンテナーは無くなります
+        // エンドポイントごと閉じると、コンテナーは無くなります
         first.close()
         TimeUnit.SECONDS.sleep(3)
         Using.resource(serve(first.port))(_ => {

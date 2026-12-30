@@ -6,7 +6,7 @@ import io.github.kijuky.jade.common.model.AgentId
 /** 届いたメッセージを、エージェントに渡す形に戻します。 */
 private[jade] object Unsealing {
 
-  /** 保護されていなければ、送り主が付けた印を除きます。保護されていれば、`keyring` で確かめて元に戻します。 */
+  /** 保護されていなければ、送信者が付けた印を除きます。保護されていれば、`keyring` で確かめて元に戻します。 */
   def open(
       keyring: Option[Keyring],
       message: AclMessage,
