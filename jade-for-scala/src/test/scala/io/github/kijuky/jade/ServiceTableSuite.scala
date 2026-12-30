@@ -2,14 +2,17 @@ package io.github.kijuky.jade
 
 import jade.core.BaseNode
 import jade.core.BaseService
+import jade.core.ContainerID
 import jade.core.HorizontalCommand
 import jade.core.NodeDescriptor
+import jade.core.PlatformManager
 import jade.core.PlatformManagerImpl
 import jade.core.Profile
 import jade.core.ProfileImpl
 import jade.core.ServiceDescriptor
 import jade.imtp.leap.LEAPIMTPManager
 
+import java.util.Vector
 import java.util.concurrent.CyclicBarrier
 import scala.concurrent.Await
 import scala.concurrent.ExecutionContext.Implicits.*
@@ -80,5 +83,32 @@ class ServiceTableSuite extends munit.FunSuite {
         if Option(manager.findSlice(service, container)).isEmpty
       } yield (service, container)
     assertEquals(lost, Seq.empty)
+  }
+
+  /** 参加の途中で、もう 1 つのコンテナーを待つコンテナーです。 */
+  private class JoiningNode(name: String, together: CyclicBarrier)
+      extends NamedNode(name) {
+    override def ping(hang: Boolean): Boolean = {
+      if (!hang) blocking(together.await())
+      false
+    }
+  }
+
+  test("名前を指定したコンテナーと、指定しないコンテナーが同時に参加しても、名前が重ならない") {
+    val manager = newPlatformManager()
+    val requested = Seq("Container-1", PlatformManager.NO_NAME)
+    val together = CyclicBarrier(requested.size)
+
+    val names =
+      Await.result(
+        Future.traverse(requested)(name => {
+          val node = JoiningNode(name, together)
+          val descriptor = NodeDescriptor(ContainerID(name, None.orNull), node)
+          Future(manager.addNode(descriptor, Vector(), false))
+        }),
+        30.seconds
+      )
+
+    assertEquals(names.distinct.size, requested.size, names)
   }
 }
