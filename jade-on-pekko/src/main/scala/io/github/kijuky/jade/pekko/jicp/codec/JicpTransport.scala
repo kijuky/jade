@@ -41,38 +41,66 @@ private[pekko] final class JicpTransport private (
   private given ExecutionContext = system.executionContext
   private given Materializer = scope.materializer
 
-  /** コマンドを送ります。応答が届くと完了します。 */
-  def call(to: Endpoint, command: Command): Future[Command] = {
-    val request = JicpExchange.request(command)
-    val remote = InetSocketAddress(to.host.value, to.port.number)
-    val connection =
-      security.containers.fold(
-        Tcp(system).outgoingConnection(remote, connectTimeout = 10.seconds)
-      )(context => {
-        Tcp(system).outgoingConnectionWithTls(
-          remote,
-          () => security.engine(context, true),
-          localAddress = None,
-          options = Nil,
-          connectTimeout = 10.seconds,
-          idleTimeout = 1.minute,
-          verifySession = _ => Success(()),
-          closing = IgnoreComplete
-        )
-      })
+  def call(to: Endpoint, command: Command): Future[Command] =
+    exchange(
+      command,
+      connection(to, 1.minute),
+      Flow[JicpPacket].completionTimeout(30.seconds)
+    )
+
+  def hold(
+      to: Endpoint,
+      command: Command,
+      stop: Future[Unit]
+  ): Future[Command] = {
+    val stopped = Source.future(stop).mapConcat(_ => Seq.empty[JicpPacket])
+    exchange(
+      command,
+      connection(to, Duration.Inf),
+      Flow[JicpPacket].merge(stopped, eagerComplete = true)
+    )
+  }
+
+  // 応答を受け取るか、`waiting` が待つのをやめると、接続を閉じます
+  private def exchange(
+      command: Command,
+      connection: Flow[ByteString, ByteString, ?],
+      waiting: Flow[JicpPacket, JicpPacket, ?]
+  ): Future[Command] = {
     // 送る側を閉じると相手が接続を切るので、応答を受け取るまで開けておきます
     val (answered, reply) =
       Source
-        .single(request.frame)
+        .single(JicpExchange.request(command).frame)
         .concatMat(Source.maybe[ByteString])(Keep.right)
         .via(connection)
         .via(framing)
-        .completionTimeout(30.seconds)
+        .via(waiting)
         .toMat(Sink.head)(Keep.both)
         .run()
     // 閉じないと、受け取った後も接続が残ります
     reply.onComplete(_ => answered.trySuccess(None))
     reply.map(JicpExchange.reply)
+  }
+
+  private def connection(
+      to: Endpoint,
+      idleTimeout: Duration
+  ): Flow[ByteString, ByteString, ?] = {
+    val remote = InetSocketAddress(to.host.value, to.port.number)
+    security.containers.fold(
+      Tcp(system).outgoingConnection(remote, connectTimeout = 10.seconds)
+    )(context => {
+      Tcp(system).outgoingConnectionWithTls(
+        remote,
+        () => security.engine(context, true),
+        localAddress = None,
+        options = Nil,
+        connectTimeout = 10.seconds,
+        idleTimeout = idleTimeout,
+        verifySession = _ => Success(()),
+        closing = IgnoreComplete
+      )
+    })
   }
 
   def close(): Future[Unit] = {
