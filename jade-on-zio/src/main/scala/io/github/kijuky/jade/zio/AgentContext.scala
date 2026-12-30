@@ -7,6 +7,7 @@ import io.github.kijuky.jade.common.model.ReplyId
 import io.github.kijuky.jade.common.security.crypto.Protection
 import zio.Duration
 import zio.Random
+import zio.Task
 import zio.UIO
 import zio.ZIO
 
@@ -15,6 +16,7 @@ final class AgentContext private[zio] (
     val id: AgentId,
     mailbox: Mailbox,
     route: (AclMessage, Protection) => UIO[Unit],
+    subscribe: (AgentId, Boolean) => Task[Unit],
     observer: Observer
 ) {
 
@@ -25,6 +27,17 @@ final class AgentContext private[zio] (
   /** 署名や暗号化をして送ります。[[ZioPlatform.useKeys]] を済ませてから使います。 */
   def send(message: AclMessage, protection: Protection): UIO[Unit] =
     route(message.copy(sender = Some(id)), protection)
+
+  /** [[io.github.kijuky.jade.common.model.Topic]] に登録します。すべてのコンテナーに通知し終えると完了します。
+    *
+    * 登録は、エージェントが終わると外れます。
+    */
+  def register(topic: AgentId): Task[Unit] =
+    subscribe(topic, true)
+
+  /** 登録を外します。 */
+  def deregister(topic: AgentId): Task[Unit] =
+    subscribe(topic, false)
 
   /** 次のメッセージを受け取ります。届くまで待ちます。 */
   def receive: UIO[AclMessage] =

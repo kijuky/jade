@@ -29,13 +29,13 @@ import scala.concurrent.Future
   */
 private[zio] final class ContainerAgents(
     present: Residents,
+    val topics: Topics,
     keyring: AtomicReference[Option[Keyring]],
     platform: Promise[Nothing, ZioPlatform],
     http: String,
     engine: ZioEngine,
     adjust: AgentControl => AgentControl
 ) extends LocalAgents {
-  val topics: Topics = Topics()
 
   // できあがるまで待つことがあるので、呼び出し元の接続は止めずに、宛先ごとに届いた順で送ります
   private val outboxes = Outboxes(engine)

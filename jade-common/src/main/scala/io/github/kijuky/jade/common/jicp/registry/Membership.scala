@@ -101,7 +101,8 @@ private[jade] final class Membership(
     }
 
   private def join(node: NodeRef, services: Option[Value]): Future[Command] = {
-    val replica = provides(services, NodeService.MainReplication)
+    val replica = Services.provides(services, NodeService.MainReplication)
+    val topical = Services.provides(services, NodeService.Topics)
     // バックアップのメインコンテナーは同じ名前を名乗るので、番号を付けます
     val wanted =
       if (replica)
@@ -116,41 +117,28 @@ private[jade] final class Membership(
         monitor.watch(name)
         recovery.save()
         val added = node.copy(name = name)
+        // バックアップには、トピックの登録を受けるかどうかも通知します
+        if (topical)
+          registry.update(found => found.copy(topical = found.topical + name))
         if (replica) replicas.joined(added)
         replicas.added(added)
         routes
           .greet(added)
           .flatMap(_ => {
-            if (provides(services, NodeService.Topics)) welcome(added)
-            else Future.unit
+            if (topical) welcome(added) else Future.unit
           })
           .map(_ => Command.ok(Value.Text(name)))
       })
   }
 
-  private def provides(
-      services: Option[Value],
-      service: NodeService
-  ): Boolean =
-    services.exists({
-      case Value.Many(found) =>
-        found.exists({
-          case Value.Service(name, _) => name == service.wire
-          case _                      => false
-        })
-      case _ => false
-    })
-
   // 参加したコンテナーに、ここまでの登録を通知します
-  private def welcome(node: NodeRef): Future[Unit] = {
-    registry.update(found => found.copy(topical = found.topical + node.name))
+  private def welcome(node: NodeRef): Future[Unit] =
     Future
       .traverse(local.topics.all)(tell(node, _, true))
       .map(_ => ())
       .recover(error => {
         local.warn(s"cannot tell ${node.name} about topics: $error")
       })
-  }
 
   private def findSlice(slice: String): Future[Option[NodeRef]] =
     if (slice == Services.MainSlice || slice == ContainerName.Main)

@@ -6,6 +6,7 @@ import io.github.kijuky.jade.pekko.cluster.ContainerTools
 import io.github.kijuky.jade.pekko.interop.JadeEchoAgent
 import io.github.kijuky.jade.pekko.interop.JadeProcesses
 import io.github.kijuky.jade.pekko.interop.JadeReadyAgent
+import io.github.kijuky.jade.pekko.interop.agents.JadeTopicAgent
 import io.github.kijuky.jade.pekko.security.TestCertificates
 import zio.Duration
 import zio.Schedule
@@ -53,6 +54,28 @@ private[zio] final class JadeNodes(certificate: Option[Path]) {
       ContainerTools.freePort,
       Seq("-container", "-services", JadeNodes.Recovery),
       Seq(s"jade-echo:${classOf[JadeEchoAgent].getName}")
+    )
+
+  /** トピックを配るメインコンテナーです。 */
+  def topics(port: Port): ZIO[Scope, Throwable, Unit] =
+    start(
+      port,
+      port,
+      Seq("-platform-id", "net", "-services", JadeNodes.Topics),
+      Nil
+    )
+
+  /** `leader` に参加する、トピック `news.*` を受け取る listener の居るコンテナーです。メインコンテナーが起動し直すと、参加し直します。 */
+  def listener(leader: Port): ZIO[Scope, Throwable, Unit] =
+    start(
+      leader,
+      ContainerTools.freePort,
+      Seq(
+        "-container",
+        "-services",
+        s"${JadeNodes.Topics};${JadeNodes.Recovery}"
+      ),
+      Seq(s"listener:${classOf[JadeTopicAgent].getName}")
     )
 
   private def start(
@@ -109,9 +132,11 @@ private[zio] final class JadeNodes(certificate: Option[Path]) {
 }
 
 private object JadeNodes {
+  private val Topics = "jade.core.messaging.TopicManagementService"
+
   private val Replication =
     "jade.core.replication.MainReplicationService;" +
-      "jade.core.replication.AddressNotificationService"
+      s"jade.core.replication.AddressNotificationService;$Topics"
 
   private val Recovery = "jade.core.faultRecovery.FaultRecoveryService"
 }

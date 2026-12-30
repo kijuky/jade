@@ -57,6 +57,7 @@ class RouterSuite extends munit.FunSuite {
             )
           },
           None,
+          _ => Nil,
           (url, _, _) => {
             posted.offer(url) *>
               ZIO.unless(url == up)(ZIO.fail(IOException("down"))).unit

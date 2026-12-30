@@ -2,7 +2,6 @@ package io.github.kijuky.jade.zio.frontend
 
 import io.github.kijuky.jade.common.jicp.frontend.SplitMember
 import io.github.kijuky.jade.common.local.IntraPlatform
-import io.github.kijuky.jade.common.local.Registration
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.LocalName
@@ -83,10 +82,9 @@ private[zio] object ZioSplitMember {
     }
 
     def subscribe(topic: AgentId, registered: Boolean): Future[Unit] =
-      engine.future(intra(platform)(owner => {
-        val registration = Registration(context.id, topic.localName)
-        ZIO.fromFuture(_ => owner.subscription(registration, registered))
-      }))
+      engine.future(
+        if (registered) context.register(topic) else context.deregister(topic)
+      )
 
     def stop(): Unit = {
       engine.future(platform.kill(context.id.localName))

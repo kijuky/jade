@@ -8,6 +8,7 @@ import io.github.kijuky.jade.common.ams.JadeManagement
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.local.PlatformKeys
+import io.github.kijuky.jade.common.local.Topics
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.AgentName
@@ -60,6 +61,7 @@ private[zio] object Assembly {
           security,
           residents,
           None,
+          Topics(),
           keyring,
           engine,
           host
@@ -87,6 +89,7 @@ private[zio] object Assembly {
       security: Security,
       residents: Residents,
       intra: Option[IntraPlatform],
+      topics: Topics,
       keyring: AtomicReference[Option[Keyring]],
       engine: ZioEngine,
       host: Host
@@ -110,6 +113,7 @@ private[zio] object Assembly {
             posted(observer)
           ),
           intra.map(sendThrough),
+          topics.interested,
           mtps.send,
           outboxes
         )
@@ -118,6 +122,8 @@ private[zio] object Assembly {
       keys =
         PlatformKeys(name, keyring, names, intra)(using engine.executionContext)
       sending = Sending(router, intra, keyring, engine, observer)
+      agents =
+        ResidentAgents(residents, topics, intra, keys, sending, observer, scope)
       // HTTP の MTP は、このコンテナーのものです
       container = intra.fold(ContainerName.Main)(_.name)
       _ <-
@@ -131,9 +137,8 @@ private[zio] object Assembly {
       router,
       mtps,
       intra,
-      scope,
       keys,
-      sending,
+      agents,
       observer
     )
 
