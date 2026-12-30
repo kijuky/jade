@@ -33,7 +33,7 @@ private[jade] object Subscription {
 /** ほかのコンテナーから届いた、メッセージの配送の命令です。 */
 private[jade] object Dispatch {
 
-  def unapply(command: HorizontalCommand): Option[(AclMessage, AgentId)] =
+  def unapply(command: HorizontalCommand): Option[(Seq[AclMessage], AgentId)] =
     PartialFunction.condOpt(
       (Verb.of(command.service, command.name), command.params)
     ) {
@@ -41,7 +41,12 @@ private[jade] object Dispatch {
             Some(Verb.DispatchLocally),
             Seq(_, Value.Message(message), Value.Agent(receiver), _*)
           ) =>
-        (message, receiver)
+        (Seq(message), receiver)
+      case (
+            Some(Verb.DispatchLocally),
+            Seq(_, Value.Messages(messages), Value.Agent(receiver), _*)
+          ) =>
+        (messages, receiver)
     }
 
   /** ノードへの命令を処理します。配送はこのコンテナーに配り、ほかの命令は `other` に渡します。 */
@@ -49,8 +54,8 @@ private[jade] object Dispatch {
       other: HorizontalCommand => Future[Value]
   ): Future[Value] =
     command.params.headOption match {
-      case Some(Value.Horizontal(Dispatch(message, receiver))) =>
-        deliver(local, message, receiver)
+      case Some(Value.Horizontal(Dispatch(messages, receiver))) =>
+        messages.foreach(deliver(local, _, receiver))
         Future.successful(Value.Null)
       case Some(Value.Horizontal(Subscription(registration, registered))) =>
         local.topics.change(registration, registered)

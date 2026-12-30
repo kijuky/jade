@@ -59,3 +59,16 @@ private val jadeSearcher: ScalaAgent =
   }
 
 class JadeSearcherAgent extends JadeAgent(jadeSearcher)
+
+/** 引数のエージェントに、1 から引数の数までの番号を、続けて送ります。送信が溜まるので、JADE はまとめて送ります。 */
+private val jadeFlooder: ScalaAgent =
+  ScalaAgent {
+    oneShot {
+      val peer = AID(arguments.head.toString, AID.ISLOCALNAME)
+      (1 to arguments(1).toString.toInt).foreach(number => {
+        send(Message(JadePerformative.Inform, Seq(peer), number.toString))
+      })
+    }
+  }
+
+class JadeFlooderAgent extends JadeAgent(jadeFlooder)
