@@ -6,49 +6,43 @@ package io.github.kijuky.jade.pekko.jicp.frontend
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
-import io.github.kijuky.jade.common.jicp.frontend.BackEnd
-import io.github.kijuky.jade.common.jicp.frontend.FrontCommand
 import io.github.kijuky.jade.common.jicp.frontend.FrontEndReplies
 import io.github.kijuky.jade.common.jicp.frontend.FrontEndSessions
+import io.github.kijuky.jade.common.jicp.frontend.http.HttpFrontEndServer
 import io.github.kijuky.jade.pekko.Listening
 import io.github.kijuky.jade.pekko.assembly.Scope
 import org.apache.pekko.actor.typed.ActorSystem
 import org.apache.pekko.stream.Materializer
 import org.apache.pekko.stream.scaladsl.Sink
-import org.apache.pekko.stream.scaladsl.Tcp
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
+import scala.util.Try
 
 /** JADE の分割コンテナーの FrontEnd（`jade.MicroBoot` など）の接続を受け付けます。 */
 private[pekko] final class FrontEndServer private (
     val port: Port,
-    binding: Tcp.ServerBinding,
-    sessions: FrontEndSessions
+    stop: () => Unit
 ) extends AutoCloseable {
-
-  override def close(): Unit = {
-    sessions.endAll()
-    binding.unbind()
-    ()
-  }
+  override def close(): Unit = stop()
 }
 
 private[pekko] object FrontEndServer {
 
-  /** @param create
-    *   依頼の内容から BackEnd を作ります。渡す関数で、FrontEnd にコマンドを送ります
-    */
-  def bind(at: Endpoint, security: Security)(
-      create: (
-          Map[String, String],
-          FrontCommand => Unit
-      ) => Future[BackEnd]
-  )(using scope: Scope): Future[FrontEndServer] = {
+  /** 待ち受けの始め方です。 */
+  type Bind =
+    (Endpoint, Security, FrontEndSessions, Scope) => Future[FrontEndServer]
+
+  /** JICP で待ち受けます。 */
+  def jicp(
+      at: Endpoint,
+      security: Security,
+      sessions: FrontEndSessions,
+      scope: Scope
+  ): Future[FrontEndServer] = {
     given system: ActorSystem[?] = scope.system
     given ExecutionContext = system.executionContext
     given Materializer = scope.materializer
-    val sessions = FrontEndSessions(at.host, create)(using scope.engine)
     val flows =
       FrontEndFlows(FrontEndReplies(at.host, sessions)(using scope.engine))
     Listening
@@ -59,7 +53,27 @@ private[pekko] object FrontEndServer {
       }))
       .run()
       .map(binding => {
-        FrontEndServer(Port(binding.localAddress.getPort), binding, sessions)
+        FrontEndServer(
+          Port(binding.localAddress.getPort),
+          () => {
+            sessions.endAll()
+            binding.unbind()
+            ()
+          }
+        )
       })
   }
+
+  /** HTTP で待ち受けます。 */
+  def http(
+      at: Endpoint,
+      security: Security,
+      sessions: FrontEndSessions,
+      scope: Scope
+  ): Future[FrontEndServer] =
+    Future.fromTry(Try({
+      val server =
+        HttpFrontEndServer.open(at, security, sessions)(using scope.engine)
+      FrontEndServer(server.port, () => server.close())
+    }))
 }
