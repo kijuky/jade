@@ -618,9 +618,6 @@ public class HTTPIO {
       i += Character.charCount(c);
       if (c < 0x80) {
         output.write(c);
-      } else if ((c >= Character.MIN_SURROGATE && c <= Character.MAX_SURROGATE) || c == 0xFFFE || c == 0xFFFF) {
-        // XML does not allow this character, not even as a reference
-        output.write('?');
       } else {
         writeLowBytes(output, "&#" + c + ";");
       }

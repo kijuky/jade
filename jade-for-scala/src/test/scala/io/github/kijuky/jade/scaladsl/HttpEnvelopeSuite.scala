@@ -2,6 +2,8 @@ package io.github.kijuky.jade.scaladsl
 
 import jade.core.AID
 import jade.domain.FIPAAgentManagement.Envelope
+import jade.domain.FIPAAgentManagement.Property
+import jade.domain.FIPAAgentManagement.ReceivedObject
 import jade.mtp.http.HTTPIO
 import jade.mtp.http.XMLCodec
 
@@ -26,16 +28,22 @@ class HttpEnvelopeSuite extends munit.FunSuite {
     XMLCodec(reader.getClass.getName).parse(StringReader(xml))
   }
 
-  /** `from` から送る要求の、本文です。 */
-  private def body(from: String): Array[Byte] = {
-    val envelope = Envelope()
-    envelope.setFrom(AID(from, AID.ISGUID))
-    envelope.setDate(Date(0))
-    HTTPIO.createHTTPBody(envelope, boundary, Array[Byte]('x'))
+  /** `from` から送る封筒です。 */
+  private def envelope(from: String): Envelope = {
+    val created = Envelope()
+    created.setFrom(AID(from, AID.ISGUID))
+    created.setDate(Date(0))
+    created
   }
 
-  /** 要求を受け取って、封筒の送り主の名前を読みます。 */
-  private def received(body: Array[Byte]): String = {
+  /** 封筒 `envelope` で送る要求の、本文です。 */
+  private def body(envelope: Envelope): Array[Byte] =
+    HTTPIO.createHTTPBody(envelope, boundary, Array[Byte]('x'))
+
+  private def body(from: String): Array[Byte] = body(envelope(from))
+
+  /** 要求を受け取って、封筒を読みます。 */
+  private def read(body: Array[Byte]): Envelope = {
     val header =
       "POST /acc HTTP/1.1\r\n" +
         "Content-Type: multipart/mixed; boundary=\"a-boundary\"\r\n\r\n"
@@ -46,8 +54,12 @@ class HttpEnvelopeSuite extends munit.FunSuite {
       ByteArrayOutputStream(),
       StringBuffer()
     )
-    parse(xml.toString).getFrom.getName
+    parse(xml.toString)
   }
+
+  /** 要求を受け取って、封筒の送り主の名前を読みます。 */
+  private def received(body: Array[Byte]): String =
+    read(body).getFrom.getName
 
   /** 名前を文字参照にせず、`charset` でそのまま書いた本文です。 */
   private def raw(from: String, charset: Charset): Array[Byte] =
@@ -93,5 +105,48 @@ class HttpEnvelopeSuite extends munit.FunSuite {
       received(raw("café@jade", StandardCharsets.ISO_8859_1)),
       "café@jade"
     )
+  }
+
+  test("XML で特別な意味を持つ文字を、どの項目でもそのまま伝える") {
+    val text = "a&b <c> \"d\" 'e' &amp; ]]>"
+    val url = "http://127.0.0.1:7778/acc?a=1&b=2"
+    val sent = envelope("R&D<1>@jade")
+    sent.getFrom.addAddresses(url)
+    sent.setComments(text)
+    sent.addProperties(Property(text, text))
+    val stamp = ReceivedObject()
+    stamp.setDate(Date(0))
+    stamp.setBy(url)
+    stamp.setFrom(text)
+    sent.setReceived(stamp)
+
+    val got = read(body(sent))
+
+    assertEquals(got.getFrom.getName, "R&D<1>@jade")
+    assertEquals(got.getFrom.getAddressesArray.toSeq, Seq(url))
+    assertEquals(got.getComments, text)
+    val property = got.getAllProperties.next().asInstanceOf[Property]
+    assertEquals((property.getName, property.getValue), (text, text: AnyRef))
+    assertEquals((got.getReceived.getBy, got.getReceived.getFrom), (url, text))
+  }
+
+  test("改行とタブを、中身でも属性でもそのまま伝える") {
+    val text = "1\r\n2\n3\t4"
+    val sent = envelope("echo@jade")
+    sent.setComments(text)
+    sent.addProperties(Property(text, text))
+
+    val got = read(body(sent))
+
+    assertEquals(got.getComments, text)
+    val property = got.getAllProperties.next().asInstanceOf[Property]
+    assertEquals((property.getName, property.getValue), (text, text: AnyRef))
+  }
+
+  test("XML で書けない文字は ? にして、封筒を読めるようにする") {
+    val sent = envelope("echo@jade")
+    sent.setComments("a\u0000b\u001bc\ud842d\uffffe")
+
+    assertEquals(read(body(sent)).getComments, "a?b?c?d?e")
   }
 }
