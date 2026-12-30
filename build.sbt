@@ -63,7 +63,8 @@ lazy val root =
     // JADE と、実行環境によらない部分です
     .aggregate(jade, `jade-for-scala`, `jade-common`, `jade-iiop-common`)
     // 実行環境ごとのプラットフォームです
-    .aggregate(`jade-on-pekko`, `jade-on-pekko-iiop`, `jade-on-zio`)
+    .aggregate(`jade-on-pekko`, `jade-on-pekko-iiop`)
+    .aggregate(`jade-on-zio`, `jade-on-zio-iiop`)
     // WASM で書いたエージェントです
     .aggregate(`jade-wasm-common`, `jade-wasm`)
     .aggregate(`jade-on-pekko-wasm`, `jade-on-zio-wasm`)
@@ -190,6 +191,12 @@ lazy val `jade-on-zio` =
       libraryDependencies += "dev.zio" %% "zio" % "2.1.28"
     )
 
+// jade-on-zio に足す IIOP の MTP です
+lazy val `jade-on-zio-iiop` =
+  lgplModule("jade-on-zio-iiop")
+    .dependsOn(`jade-on-zio` % withTests, `jade-iiop-common`)
+    .settings(description := "FIPA IIOP message transport for jade-on-zio.")
+
 // WASM で書いたエージェントのプロトコル (https://github.com/kijuky/jade/wiki/WASM-エージェントの移動プロトコル) と、移動の手順です。どの実行環境の実装からも使います
 lazy val `jade-wasm-common` =
   lgplModule("jade-wasm-common")
@@ -233,6 +240,7 @@ lazy val it =
       `jade-on-pekko` % withTests,
       `jade-on-pekko-iiop` % withTests,
       `jade-on-zio` % withTests,
+      `jade-on-zio-iiop` % withTests,
       `jade-wasm-common` % "test->test",
       `jade-wasm`,
       `jade-on-pekko-wasm`,

@@ -26,6 +26,7 @@ import io.github.kijuky.jade.zio.jicp.ContainerAgents
 import io.github.kijuky.jade.zio.jicp.ZioEngine
 import io.github.kijuky.jade.zio.mtp.HttpPost
 import io.github.kijuky.jade.zio.mtp.HttpReceiver
+import io.github.kijuky.jade.zio.mtp.Mtps
 import zio.Promise
 import zio.Scope
 import zio.Task
@@ -92,6 +93,7 @@ private[zio] object Assembly {
   ): ZIO[Scope, Nothing, ZioPlatform] =
     for {
       scope <- ZIO.scope
+      mtps <- Mtps.make(HttpPost(security.mtp))
       _ <- ZIO.addFinalizer(residents.stopAll)
       outboxes <- Outboxes.make(scope)
       routed <- Promise.make[Nothing, Router]
@@ -108,7 +110,7 @@ private[zio] object Assembly {
             posted(observer)
           ),
           intra.map(sendThrough),
-          HttpPost(security.mtp),
+          mtps.send,
           outboxes
         )
       _ <- routed.succeed(router)
@@ -127,6 +129,7 @@ private[zio] object Assembly {
       addresses,
       residents,
       router,
+      mtps,
       intra,
       scope,
       keys,

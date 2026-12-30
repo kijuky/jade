@@ -11,12 +11,14 @@ import zio.Scope
 import zio.UIO
 import zio.ZIO
 
+import java.io.IOException
+
 class RouterSuite extends munit.FunSuite {
   private val sender = AgentId("sender@zio")
   private val down = TransportAddress("http://down/acc")
   private val up = TransportAddress("http://up/acc")
 
-  // このプラットフォームに居るのは送信者だけです。`up` だけが 200 を返します
+  // このプラットフォームに居るのは送信者だけです。`up` だけに届きます
   private def withRouter[A](send: Router => UIO[Unit])(
       check: (Queue[AclMessage], Queue[TransportAddress]) => UIO[A]
   ): A =
@@ -55,7 +57,10 @@ class RouterSuite extends munit.FunSuite {
             )
           },
           None,
-          (url, _, _) => posted.offer(url).as(if (url == up) 200 else 500),
+          (url, _, _) => {
+            posted.offer(url) *>
+              ZIO.unless(url == up)(ZIO.fail(IOException("down"))).unit
+          },
           outboxes
         )
       })
