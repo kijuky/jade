@@ -55,6 +55,15 @@ object TestCertificates {
     file
   }
 
+  /** JADE の JICPSPeer に、鍵と信頼する証明書を渡す設定です。JVM の設定から読みます。 */
+  def jvmOptions(file: Path): Seq[String] =
+    Map(
+      "keyStore" -> file.toString,
+      "keyStorePassword" -> password,
+      "trustStore" -> file.toString,
+      "trustStorePassword" -> password
+    ).map((name, value) => s"-Djavax.net.ssl.$name=$value").toSeq
+
   def context(file: Path): SSLContext = {
     val store = KeyStore.getInstance("JKS")
     Using.resource(Files.newInputStream(file))(

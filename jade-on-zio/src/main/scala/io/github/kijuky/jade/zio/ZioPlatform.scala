@@ -27,6 +27,7 @@ import zio.Task
 import zio.UIO
 import zio.ZIO
 
+import java.nio.file.Path
 import java.security.PublicKey
 
 /** ZIO の上で動く、FIPA のプラットフォームのコンテナーです。ほかのプラットフォームとは HTTP の MTP で通信します。[[install]] で、ほかの MTP も足せます。
@@ -69,6 +70,19 @@ final class ZioPlatform private[zio] (
         ZIO.succeed(intra.foreach(_.mtpInstalled(address))) *>
           observer.publish(PlatformEvent.MtpAdded(address, container))
       })
+
+  /** 参加しているコンテナーを `file` に残し、このメインコンテナーが落ちても、起動し直して呼び戻せるようにします。
+    *
+    * 落ちた後は、同じ名前とポートで起動して、同じ `file` で呼びます。残っていたコンテナーを呼び戻してから、完了します。
+    * JADE のコンテナーが戻るには、FaultRecoveryService が要ります。[[ZioStandby]] で引き継いだメインコンテナーでも使えます。
+    */
+  def persist(file: Path): Task[Unit] =
+    ZIO
+      .fromOption(intra)
+      .orElseFail(
+        UnsupportedOperationException("only a main container can persist")
+      )
+      .flatMap(found => ZIO.blocking(ZIO.fromFuture(_ => found.persist(file))))
 
   /** `localName` で `agent` を起動します。名前が使われていれば失敗します。
     *
