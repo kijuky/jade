@@ -1,13 +1,17 @@
 package io.github.kijuky.jade.frontend.zio
 
 import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.frontend.Device
 import io.github.kijuky.jade.zio.Behaviour
 import io.github.kijuky.jade.zio.EchoProvider
 import io.github.kijuky.jade.zio.ZioAgent
+import io.github.kijuky.jade.zio.ZioFrontEndServing
 import io.github.kijuky.jade.zio.ZioFrontEnds
+import io.github.kijuky.jade.zio.ZioHttpFrontEnds
 import io.github.kijuky.jade.zio.ZioPlatform
 import io.github.kijuky.jade.zio.ZioTesting
 import zio.Exit
@@ -65,15 +69,19 @@ object ZioDevice {
           opened(ZioPlatform.frontEnd(leader, options, security))
         ZioDevice(platform, stop)
       },
-      (main, at, security) => {
-        val (serving, stop) =
-          opened(
-            ZioFrontEnds
-              .serve(Endpoint.loopback(main), Endpoint.loopback(at), security)
-          )
-        Device.Serving(serving.port, stop)
-      }
+      serving(ZioFrontEnds),
+      serving(ZioHttpFrontEnds)
     )
+
+  private def serving(
+      kind: ZioFrontEndServing
+  )(main: Port, at: Port, security: Security): Device.Serving = {
+    val (made, stop) =
+      opened(
+        kind.serve(Endpoint.loopback(main), Endpoint.loopback(at), security)
+      )
+    Device.Serving(made.port, stop)
+  }
 
   // テストの途中で閉じられるように、Scope を手で持ちます
   private def opened[A](

@@ -9,7 +9,9 @@ import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.pekko.EchoProvider
+import io.github.kijuky.jade.pekko.FrontEndServing
 import io.github.kijuky.jade.pekko.FrontEnds
+import io.github.kijuky.jade.pekko.HttpFrontEnds
 import io.github.kijuky.jade.pekko.PekkoAgent
 import io.github.kijuky.jade.pekko.PekkoPlatform
 import io.github.kijuky.jade.pekko.TestClock.given
@@ -42,12 +44,14 @@ object Device {
   /** 起動の仕方です。
     *
     * @param endpoint メインコンテナーのポートと証明書から、同じランタイムの、FrontEnd を受けるエンドポイントを作ります
+    * @param http [[endpoint]] と同じものを、HTTP で待ち受けます
     */
   final case class Kind(
       name: String,
       provider: Class[?],
       open: (Endpoint, FrontEndOptions, Security) => Device,
-      endpoint: (Port, Port, Security) => Serving
+      endpoint: (Port, Port, Security) => Serving,
+      http: (Port, Port, Security) => Serving
   )
 
   final class Serving(val port: Port, stop: () => Unit) extends AutoCloseable {
@@ -65,15 +69,19 @@ object Device {
           )
         )
       },
-      (main, at, security) => {
-        val serving =
-          ContainerTools.await(
-            FrontEnds
-              .serve(Endpoint.loopback(main), Endpoint.loopback(at), security)
-          )
-        Serving(serving.port, () => serving.close())
-      }
+      serving(FrontEnds),
+      serving(HttpFrontEnds)
     )
+
+  private def serving(
+      kind: FrontEndServing
+  )(main: Port, at: Port, security: Security): Serving = {
+    val made =
+      ContainerTools.await(
+        kind.serve(Endpoint.loopback(main), Endpoint.loopback(at), security)
+      )
+    Serving(made.port, () => made.close())
+  }
 
   private final class PekkoDevice(platform: PekkoPlatform)
       extends Device(platform.containerName, platform.agentId) {
