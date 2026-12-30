@@ -90,7 +90,7 @@ final class PekkoPlatform private[pekko] (
   val address: TransportAddress = http.address
 
   /** JADE のコンテナーと通信するポートです。1 つのコンテナーだけのプラットフォームにはありません。 */
-  val containerPort: Option[Port] = intra.map(_.port)
+  val containerPort: Option[Port] = intra.flatMap(_.port)
 
   /** このコンテナーの名前です。create-agent などで指定します。 */
   val containerName: Option[ContainerName] = intra.map(_.name)

@@ -54,7 +54,7 @@ final class ZioPlatform private[zio] (
   val containerName: Option[ContainerName] = intra.map(_.name)
 
   /** JICP のコマンドを受けるポートです。1 つのコンテナーだけのプラットフォームには、ありません。 */
-  val containerPort: Option[Port] = intra.map(_.port)
+  val containerPort: Option[Port] = intra.flatMap(_.port)
 
   /** このプラットフォームの `localName` のエージェントの ID です。アドレスは、ほかのプラットフォームから届けるための MTP のアドレスです。 */
   def agentId(localName: LocalName): AgentId =

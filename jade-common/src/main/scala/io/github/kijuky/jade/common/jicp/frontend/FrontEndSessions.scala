@@ -10,10 +10,8 @@ import io.github.kijuky.jade.common.model.MediatorId
 import io.github.kijuky.jade.common.model.SessionId
 import io.github.kijuky.jade.common.runtime.Engine
 
-import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
-import scala.PartialFunction
 import scala.collection.concurrent.TrieMap
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
@@ -30,6 +28,24 @@ private[jade] final case class FrontEndSession(
 ) {
   // 下りの接続が切れた回数です。猶予のタイマーは、最後の切断のものだけが閉じます
   val disconnections: AtomicInteger = AtomicInteger()
+
+  private val served =
+    AtomicReference(Option.empty[(SessionId, Future[Array[Byte]])])
+
+  /** 番号が前のコマンドと同じなら、返事の届かなかったコマンドの再送なので、処理せずに前の返事を返します。 */
+  def once(
+      number: Option[SessionId]
+  )(serve: => Future[Array[Byte]]): Future[Array[Byte]] =
+    synchronized {
+      served
+        .get()
+        .filter((last, _) => number.contains(last))
+        .fold({
+          val answer = serve
+          served.set(number.map(_ -> answer))
+          answer
+        })((_, answer) => answer)
+    }
 }
 
 /** 接続してきた FrontEnd の一覧です。
@@ -67,7 +83,7 @@ private[jade] final class FrontEndSessions(
   def start(
       request: JicpPacket
   ): Future[(MediatorId, FrontEndSession)] = {
-    val asked = parse(String(request.data, StandardCharsets.ISO_8859_1))
+    val asked = FrontEndProperties.read(request.data)
     val id =
       MediatorId(
         asked.getOrElse(
@@ -141,16 +157,4 @@ private[jade] final class FrontEndSessions(
       .get("max-disconnection-time")
       .flatMap(_.toLongOption)
       .fold(10.minutes)(_.millis)
-
-  // "名前=値#名前=値" の形です
-  private def parse(text: String): Map[String, String] =
-    text
-      .split('#')
-      .toSeq
-      .flatMap(entry => {
-        PartialFunction.condOpt(entry.split("=", 2)) { case Array(key, value) =>
-          key -> value
-        }
-      })
-      .toMap
 }

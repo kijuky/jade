@@ -3,6 +3,7 @@
 
 package io.github.kijuky.jade.common.jicp.frontend
 
+import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentName
 import io.github.kijuky.jade.common.model.LocalName
 
@@ -54,7 +55,7 @@ private[jade] final class ProxyAgents(
       member.spawnProxy(
         name,
         message => {
-          if (!stopped.get())
+          if (!stopped.get() && !delivered(message, name))
             toFrontEnd(
               FrontCommand(
                 FrontCode.MessageIn,
@@ -79,6 +80,14 @@ private[jade] final class ProxyAgents(
         agents.remove(AgentName.key(name))
       })
   }
+
+  // FrontEnd は、同じ FrontEnd の宛先には自分で配ってから、ほかの宛先のために送ってきます。
+  // トピックのように、宛先に名前が無いものは、配っていません
+  private def delivered(message: AclMessage, to: LocalName): Boolean =
+    message.sender.exists(sender => contains(sender.localName)) &&
+      message.receivers.exists(receiver => {
+        AgentName.key(receiver.localName) == AgentName.key(to)
+      })
 
   /** 依頼にあった最初のエージェントを起動します。起動できないものは、飛ばします。 */
   def welcome(specifiers: Seq[String]): Future[Unit] =

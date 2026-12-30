@@ -74,6 +74,9 @@ private[jade] object JicpPacket {
   private val DataPresent = 8
   val Terminated = 64
 
+  /** BackEnd が、コマンドを送る接続を失っています。FrontEnd は、つなぎ直します。 */
+  val Reconnect = 16
+
   private val MaxSize = 10_000_000
 
   /** セッションの番号も宛先も無い枠です。 */
