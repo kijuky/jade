@@ -21,7 +21,8 @@
  Boston, MA  02111-1307, USA.
  *****************************************************************/
 
-// Modified on 2026-12-30 from the original JADE 4.6.0 source: made the access to the services and to their slices mutually exclusive, so that nodes can join at the same time.
+// Modified on 2026-12-30 from the original JADE 4.6.0 source: made the access to the services and to their slices mutually exclusive, and
+// reserved the name of a node while it is joining, so that nodes can join at the same time.
 
 package jade.core;
 
@@ -59,7 +60,9 @@ public class PlatformManagerImpl implements PlatformManager {
 
 	// FIXME: The association between MainContainer and PlatformManagerImpl need be clarified...
 	private MainContainerImpl myMain;
-	private Map nodes;
+	private java.util.Map nodes;
+	// The names given to the nodes that are joining and are not in the nodes map yet. Guarded by itself
+	private final java.util.Set joiningNames = new java.util.HashSet();
 	private Map services;
 	private Map replicas;
 	private Map monitors;
@@ -204,7 +207,7 @@ public class PlatformManagerImpl implements PlatformManager {
 		myIMTPManager = p.getIMTPManager();
 		myMain = new MainContainerImpl(p, this);
 
-		nodes = new HashMap();
+		nodes = java.util.Collections.synchronizedMap(new java.util.HashMap());
 		services = new HashMap();
 		replicas = new HashMap();
 		monitors = new HashMap();
@@ -260,10 +263,25 @@ public class PlatformManagerImpl implements PlatformManager {
 
 	// This may throw IMTPException since localAddSlice() throws IMTPException
 	private String localAddNode(NodeDescriptor dsc, Vector nodeServices, boolean propagated) throws IMTPException, ServiceException, JADESecurityException {
+		// If the node hosts a Container, adjust node name. Reserve the name until the node is in the global node list:
+		// another node may join in the meanwhile
+		String name;
+		synchronized (joiningNames) {
+			adjustName(dsc, dsc.getNode());
+			name = dsc.getName();
+			joiningNames.add(name);
+		}
+		try {
+			return localAddNamedNode(dsc, nodeServices, propagated);
+		} finally {
+			synchronized (joiningNames) {
+				joiningNames.remove(name);
+			}
+		}
+	}
+
+	private String localAddNamedNode(NodeDescriptor dsc, Vector nodeServices, boolean propagated) throws IMTPException, ServiceException, JADESecurityException {
 		Node node = dsc.getNode();
-		
-		// If the node hosts a Container, adjust node name
-		adjustName(dsc, node);
 
 		// Check if the newly starting node is reachable and, in case, issue a NEW_NODE vertical command
 		if (!propagated) {
@@ -889,6 +907,10 @@ public class PlatformManagerImpl implements PlatformManager {
 		}
 	}
 	
+	private boolean isNameUsed(String name) {
+		return nodes.containsKey(name) || joiningNames.contains(name);
+	}
+
 	private void adjustName(NodeDescriptor dsc, Node node) {
 		ContainerID cid = dsc.getContainer();
 		if (cid != null) {
@@ -900,12 +922,10 @@ public class PlatformManagerImpl implements PlatformManager {
 			// Otherwise use the node naming convention unless a custom name is specified
 			if (node.getName() == null || node.getName().equals(NO_NAME)) {
 				String name = null;
-				NodeDescriptor old = null;
 				do {
 					name = AUX_NODE_NAME + '-' + nodeNo;
 					nodeNo++;
-					old = (NodeDescriptor) nodes.get(name);
-				} while (old != null);
+				} while (isNameUsed(name));
 				node.setName(name);
 			}
 			dsc.setName(node.getName());
@@ -914,7 +934,6 @@ public class PlatformManagerImpl implements PlatformManager {
 
 	private void adjustContainerName(Node n, ContainerID cid) {
 		String name = null;
-		NodeDescriptor old = null;
 		if (n.hasPlatformManager()) {
 			cid.setMain(new Boolean(true));
 		}else{
@@ -927,15 +946,12 @@ public class PlatformManagerImpl implements PlatformManager {
 				do {
 					name = AgentContainer.MAIN_CONTAINER_NAME + (mainContainerNo == 0 ? "" : "-" + mainContainerNo);
 					mainContainerNo++;
-					old = (NodeDescriptor) nodes.get(name);
-					
-				} while (old != null);
+				} while (isNameUsed(name));
 			} else {
 				do {
 					name = AgentContainer.AUX_CONTAINER_NAME + '-' + containerNo;
 					containerNo++;
-					old = (NodeDescriptor) nodes.get(name);
-				} while (old != null);
+				} while (isNameUsed(name));
 			}
 			cid.setName(name);
 		} else {
@@ -944,11 +960,9 @@ public class PlatformManagerImpl implements PlatformManager {
 			
 			name = cid.getName();
 			int cnt = 1;
-			old = (NodeDescriptor) nodes.get(name);
-			while (old != null) {
+			while (isNameUsed(name)) {
 				name = cid.getName() + '-' + cnt;
 				cnt++;
-				old = (NodeDescriptor) nodes.get(name);
 			}
 			cid.setName(name);
 			
@@ -1078,7 +1092,7 @@ public class PlatformManagerImpl implements PlatformManager {
 		return replicas;
 	}
 
-	Map getNodesMap() {
+	java.util.Map getNodesMap() {
 		return nodes;
 	}
 
