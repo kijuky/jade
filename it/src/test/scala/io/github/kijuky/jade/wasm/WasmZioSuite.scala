@@ -22,15 +22,16 @@ class WasmZioSuite extends munit.FunSuite {
             val (first, arrived) = judge.move(home, zioDock)
             assertEquals((first.name, arrived), ("counter@zio", "arrived 1"))
             assertEquals(judge.ask(first, "add"), "count 2")
+            assertEquals(judge.ask(first, "after 200"), "woke 3")
             val (second, onward) = judge.move(first, pekko.agentId(dock))
             assertEquals(
               (second.name, onward),
-              ("counter@pekko", "arrived 2")
+              ("counter@pekko", "arrived 3")
             )
             // JADE から ZIO、ZIO から Pekko へと転送されます
-            assertEquals(judge.ask(home, "add"), "count 3")
+            assertEquals(judge.ask(home, "add"), "count 4")
             val (last, returned) = judge.move(second, jadeId(dock))
-            assertEquals((last.name, returned), ("counter@jade", "arrived 3"))
+            assertEquals((last.name, returned), ("counter@jade", "arrived 4"))
           })
         })
       }

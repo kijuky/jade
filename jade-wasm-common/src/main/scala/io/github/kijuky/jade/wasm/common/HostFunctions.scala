@@ -112,6 +112,16 @@ private[wasm] object HostFunctions {
       ),
       HostFunction(
         Guest.Abi,
+        "wake_after",
+        1,
+        HostFunction.Result.Nothing,
+        (_, arguments) => {
+          val delay = Integer.toUnsignedLong(arguments.head)
+          accept(_.copy(alarm = Some(delay)))
+        }
+      ),
+      HostFunction(
+        Guest.Abi,
         "quit",
         0,
         HostFunction.Result.Nothing,

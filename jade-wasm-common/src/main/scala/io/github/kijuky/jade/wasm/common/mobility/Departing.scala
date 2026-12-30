@@ -53,7 +53,7 @@ private[mobility] trait Departing {
   def depart(guest: Guest, trip: Trip, to: AgentId): Reaction = {
     guest.close()
     host.residents.left(identity, id.localName)
-    copy(phase = Phase.Gone(trip.conversation, to, false))
+    copy(phase = Phase.Gone(trip.conversation, to, false), alarm = None)
       .transfer(trip.conversation, to)
   }
 
@@ -84,9 +84,9 @@ private[mobility] trait Departing {
   def stay(guest: Guest, trip: Trip, reason: Reason): Reaction = {
     val notice =
       Handoff.Failed(reason).to(id, trip.conversation).copy(sender = Some(id))
+    val cancel = Handoff.Cancelled.to(trip.dock, trip.conversation)
+    // 移動している間は、返事を待つのに使っていたので、モジュールのタイマーを掛け直します
     copy(phase = Phase.Running(guest), held = notice +: held)
-      .drain(
-        Seq(Effect.Send(Handoff.Cancelled.to(trip.dock, trip.conversation)))
-      )
+      .drain(Effect.Send(cancel) +: remind)
   }
 }

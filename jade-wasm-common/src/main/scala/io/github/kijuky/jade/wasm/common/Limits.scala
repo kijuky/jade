@@ -11,6 +11,7 @@ import scala.concurrent.duration.*
   * @param codeSize 受け入れるモジュールの、バイト数です
   * @param dataSize 受け入れる状態の、バイト数です
   * @param residents 受け入れエージェントが動かしておくエージェントの数です
+  * @param nap モジュールのタイマーの、最短の時間です。これより短く頼まれたら、ここまで延ばします
   * @param answer 移動の返事を待つ時間です。過ぎると、元の場所で続けます
   * @param resend 返事が来ない通知を、送り直す間隔です
   * @param forwarding 移動した後に、元の名前に届いたメッセージを転送する時間です
@@ -23,6 +24,7 @@ final case class Limits(
     codeSize: Long,
     dataSize: Long,
     residents: Int,
+    nap: FiniteDuration,
     answer: FiniteDuration,
     resend: FiniteDuration,
     forwarding: FiniteDuration
@@ -45,7 +47,7 @@ object Limits {
 
   /** 1 回の呼び出しは 5 秒、メモリは 16 MiB、モジュールは 4 MiB、状態は 1 MiB までです。
     *
-    * 送信は、1 回の呼び出しで 100 通と 1 MiB、1 分で 1000 通と 10 MiB までです。
+    * 送信は、1 回の呼び出しで 100 通と 1 MiB、1 分で 1000 通と 10 MiB までです。タイマーは、短くても 100 ミリ秒です。
     */
   val standard: Limits =
     Limits(
@@ -56,6 +58,7 @@ object Limits {
       codeSize = 4L * 1024 * 1024,
       dataSize = 1024L * 1024,
       residents = 100,
+      nap = 100.millis,
       answer = 30.seconds,
       resend = 5.seconds,
       forwarding = 10.minutes
