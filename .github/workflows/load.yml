@@ -42,11 +42,10 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - name: 短い負荷テスト
         if: github.event_name != 'workflow_dispatch'
-        # jade-on-pekko のコンテナーの間は、コマンドのたびに接続が残る不具合を直すまで含めない
         run: |
           sbt --server --batch "$LOAD_TEST zio local,container,http,many,crowd,flood,slow,ghosts,churn,joins"
           sbt --server --batch "$LOAD_TEST zio soak seconds=60"
-          sbt --server --batch "$LOAD_TEST pekko local,http"
+          sbt --server --batch "$LOAD_TEST pekko local,container,http,slow,churn,joins"
       - name: 選んだ負荷テスト
         if: github.event_name == 'workflow_dispatch'
         run: sbt --server --batch "$LOAD_TEST $PLATFORMS $SCENARIOS $CHANGES"
