@@ -1,14 +1,14 @@
-package io.github.kijuky.jade.pekko.iiop
+package io.github.kijuky.jade.iiop.common
 
 import io.github.kijuky.jade.common.acl.AclCodec
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.TransportAddress
-import io.github.kijuky.jade.pekko.iiop.wire.FIPA.AgentID
-import io.github.kijuky.jade.pekko.iiop.wire.FIPA.DateTime
-import io.github.kijuky.jade.pekko.iiop.wire.FIPA.Envelope
-import io.github.kijuky.jade.pekko.iiop.wire.FIPA.FipaMessage
-import io.github.kijuky.jade.pekko.iiop.wire.FIPA.Property
+import io.github.kijuky.jade.iiop.common.wire.FIPA.AgentID
+import io.github.kijuky.jade.iiop.common.wire.FIPA.DateTime
+import io.github.kijuky.jade.iiop.common.wire.FIPA.Envelope
+import io.github.kijuky.jade.iiop.common.wire.FIPA.FipaMessage
+import io.github.kijuky.jade.iiop.common.wire.FIPA.Property
 import org.omg.CORBA.Any as CorbaAny
 import org.omg.CORBA.ORB
 import org.omg.CORBA.TCKind
@@ -19,7 +19,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 /** メッセージと、FIPA の IDL の型を行き来します。 */
-private[iiop] final class Marshalling(orb: ORB) {
+private[common] final class Marshalling(orb: ORB) {
 
   def write(to: AgentId, message: AclMessage, at: Instant): FipaMessage = {
     val payload = AclCodec.encode(message).getBytes(StandardCharsets.UTF_8)
