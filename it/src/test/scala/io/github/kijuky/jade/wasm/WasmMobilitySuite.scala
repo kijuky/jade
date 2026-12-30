@@ -35,6 +35,7 @@ class WasmMobilitySuite extends munit.FunSuite {
         assertEquals((back.name, returned), ("counter@jade", "arrived 43"))
         assertEquals(judge.ask(home, "add"), "count 44")
         assertEquals(judge.ask(away, "add"), "count 45")
+        assertEquals(judge.ask(home, "after 200"), "woke 46")
       }
     )
   }
@@ -50,10 +51,11 @@ class WasmMobilitySuite extends munit.FunSuite {
               PekkoWasm.agent(pekkoHost, Counter.code, "7")
             )
           )
+        assertEquals(judge.ask(home, "after 200"), "woke 8")
         val (away, arrived) = judge.move(home, jadeId(dock))
-        assertEquals((away.name, arrived), ("counter@jade", "arrived 7"))
-        assertEquals(judge.ask(home, "add"), "count 8")
-        assert(judge.ask(home, "where").startsWith("here 8 (agent-identifier"))
+        assertEquals((away.name, arrived), ("counter@jade", "arrived 8"))
+        assertEquals(judge.ask(home, "add"), "count 9")
+        assert(judge.ask(home, "where").startsWith("here 9 (agent-identifier"))
       }
     )
   }
