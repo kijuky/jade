@@ -14,25 +14,29 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URI
 import java.nio.charset.StandardCharsets
+import java.util.Locale
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocketFactory
 
-/** HTTP の MTP でメッセージを 1 通送ります。
+/** HTTP の MTP でメッセージを送ります。受信は [[HttpReceiver]] です。
   *
   * JADE の応答は長さが無く、接続も閉じないので、HTTP のクライアントは使わずにソケットに直接書き、状態行だけを読んで閉じます。
+  *
+  * @param tls HTTPS の相手を確かめる設定です。無ければ、JVM の信頼する証明書で確かめます
   */
-private[zio] object HttpPost {
+private[zio] final class HttpPost(tls: Option[SSLContext]) extends Mtp {
   private val TimeoutMillis = 30_000
 
-  /** 相手の答えた状態の番号です。
-    *
-    * @param tls HTTPS の相手を確かめる設定です。無ければ、JVM の信頼する証明書で確かめます
-    */
-  def apply(tls: Option[SSLContext])(
+  override def handles(address: TransportAddress): Boolean = {
+    val lower = address.toLowerCase(Locale.ROOT)
+    lower.startsWith("http:") || lower.startsWith("https:")
+  }
+
+  override def send(
       url: TransportAddress,
       to: AgentId,
       message: AclMessage
-  ): Task[Int] =
+  ): Task[Unit] =
     for {
       uri <- ZIO.attempt(URI(url))
       date <- Clock.instant
@@ -40,16 +44,17 @@ private[zio] object HttpPost {
       line <-
         ZIO.scoped(
           ZIO
-            .fromAutoCloseable(ZIO.attemptBlocking(connect(uri, tls)))
+            .fromAutoCloseable(ZIO.attemptBlocking(connect(uri)))
             .flatMap(socket => ZIO.attemptBlocking(exchange(socket, request)))
         )
       status <-
         ZIO
           .fromOption(RawHttp.status(line))
-          .orElseFail(IOException(s"$url answered $line"))
-    } yield status
+          .orElseFail(IOException(s"answered $line"))
+      _ <- ZIO.unless(status == 200)(ZIO.fail(IOException(s"answered $status")))
+    } yield ()
 
-  private def connect(uri: URI, tls: Option[SSLContext]): Socket = {
+  private def connect(uri: URI): Socket = {
     val socket =
       if (uri.getScheme != "https") Socket()
       else {

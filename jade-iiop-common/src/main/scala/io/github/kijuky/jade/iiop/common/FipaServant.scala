@@ -1,13 +1,13 @@
-package io.github.kijuky.jade.pekko.iiop
+package io.github.kijuky.jade.iiop.common
 
 import io.github.kijuky.jade.common.acl.AclCodec
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
-import io.github.kijuky.jade.pekko.iiop.wire.FIPA.FipaMessage
-import io.github.kijuky.jade.pekko.iiop.wire.FIPA._MTSImplBase
+import io.github.kijuky.jade.iiop.common.wire.FIPA.FipaMessage
+import io.github.kijuky.jade.iiop.common.wire.FIPA._MTSImplBase
 
 /** IIOP でメッセージを受け取るエンドポイントです。 */
-private[iiop] final class FipaServant(
+private[common] final class FipaServant(
     marshalling: Marshalling,
     inbound: (AclMessage, Seq[AgentId]) => Unit,
     warn: String => Unit

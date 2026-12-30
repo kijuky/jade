@@ -41,21 +41,33 @@ private[jade] final class Recovery(
 
   private val store = AtomicReference(Option.empty[Path])
 
-  /** 前回残したコンテナーを呼び戻してから、この後の一覧を `file` に残します。 */
-  def persist(file: Path): Future[Unit] = {
-    val remembered = read(file)
-    store.set(Some(file))
-    Future.traverse(remembered)(recall).map(_ => ())
-  }
+  /** 前回残したコンテナーを呼び戻してから、この後の一覧を `file` に残します。
+    *
+    * 引き継いだメインコンテナーのように、もう参加しているコンテナーがあれば、増減を待たずに残します。
+    * 参加しているコンテナーは呼び戻しません。参加し直して、名前が変わってしまいます。
+    */
+  def persist(file: Path): Future[Unit] =
+    synchronized({
+      store.set(Some(file))
+      containers.map(present => {
+        val absent =
+          read(file).filterNot(node => present.exists(_.id == node.id))
+        if (present.nonEmpty) write(file, present ++ absent)
+        absent
+      })(using ExecutionContext.parasitic)
+    }).flatMap(Future.traverse(_)(recall)).map(_ => ())
 
   /** コンテナーが増えるか減るたびに呼びます。 */
-  def save(): Unit = {
-    store.get().foreach(file => {
-      registry
-        .read(_.containers.values.toSeq)
-        .foreach(write(file, _))
+  // 同時に増減しても、最後の一覧が残るように、1 つずつ順に書きます
+  def save(): Unit =
+    synchronized({
+      store.get().foreach(file => {
+        containers.foreach(write(file, _))(using ExecutionContext.parasitic)
+      })
     })
-  }
+
+  private def containers: Future[Seq[NodeRef]] =
+    registry.read(_.containers.values.toSeq)
 
   // 1 行目はプラットフォームの名前で、後はコンテナーの番号とアドレスです
   private def read(file: Path): Seq[NodeRef] =

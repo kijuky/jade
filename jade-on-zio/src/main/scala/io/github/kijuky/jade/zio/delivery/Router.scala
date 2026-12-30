@@ -9,18 +9,18 @@ import zio.Task
 import zio.UIO
 import zio.ZIO
 
-/** メッセージを宛先に配ります。このプラットフォームの宛先はメールボックスに入れ、ほかは HTTP の MTP で送ります。
+/** メッセージを宛先に配ります。このプラットフォームの宛先はメールボックスに入れ、ほかは MTP で送ります。
   *
   * @param local このコンテナーのエージェントに渡します。居なければ `false` です
   * @param elsewhere このコンテナーに居ない、同じプラットフォームのエージェントに送ります。1 つのコンテナーだけなら無いです
-  * @param post 相手の URL に送り、相手の答えた状態の番号を返します
+  * @param post 相手のアドレスに、使える MTP で送ります。届かなければ失敗します
   */
 private[zio] final class Router(
     name: PlatformName,
     ams: AgentId,
     local: (AgentId, AclMessage) => UIO[Boolean],
     elsewhere: Option[(AclMessage, AgentId) => UIO[Unit]],
-    post: (TransportAddress, AgentId, AclMessage) => Task[Int],
+    post: (TransportAddress, AgentId, AclMessage) => Task[Unit],
     outboxes: Outboxes
 ) {
 
@@ -28,7 +28,7 @@ private[zio] final class Router(
   def route(message: AclMessage): UIO[Unit] =
     deliver(message, message.receivers)
 
-  /** HTTP で外から届いたメッセージを、エンベロープの宛先のうち、このプラットフォームのものに配ります。
+  /** MTP で外から届いたメッセージを、エンベロープの宛先のうち、このプラットフォームのものに配ります。
     *
     * このプラットフォームのエージェントは MTP を通らないので、そう名乗る送信者は偽りです。配ると、その名前の所有者の権限で AMS が操作します。
     */
@@ -76,7 +76,7 @@ private[zio] final class Router(
     urls match {
       case url +: rest =>
         post(url, to, message)
-          .map(status => Option.when(status != 200)(s"$url answered $status"))
+          .as(None)
           .catchAll(error => ZIO.some(s"$url: ${error.getMessage}"))
           .flatMap(failed => {
             if (failed.isEmpty || rest.isEmpty) ZIO.succeed(failed)

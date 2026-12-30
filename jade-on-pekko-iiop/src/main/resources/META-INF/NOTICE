@@ -6,7 +6,8 @@ the terms of the GNU Lesser General Public License, version 2.1, as published
 by the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY. See
 META-INF/LICENSE.
 
-fipa.idl in this library is derived from the fipa.idl of JADE 4.6.0:
+This library is built on jade-iiop-common, whose fipa.idl is derived from the
+fipa.idl of JADE 4.6.0:
 
 JADE - Java Agent DEvelopment Framework
 Copyright (C) 2000 CSELT S.p.A. and Telecom Italia S.p.A., and others.

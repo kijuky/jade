@@ -23,19 +23,11 @@ import scala.util.Using
 /** オリジナルの JADE のコンテナーと、コンテナー間を TLS にしてつなぎます。 */
 class ContainerTlsSuite extends JadeOutput {
 
-  // JADE の JICPSPeer は、鍵と信頼する証明書を、JVM の設定から読みます
   private def secureJade(
       file: Path,
       listening: Port,
       options: Seq[String]
   ): Process = {
-    val properties =
-      Map(
-        "keyStore" -> file.toString,
-        "keyStorePassword" -> TestCertificates.password,
-        "trustStore" -> file.toString,
-        "trustStorePassword" -> TestCertificates.password
-      ).map((name, value) => s"-Djavax.net.ssl.$name=$value").toSeq
     val common =
       Seq(
         "-host",
@@ -47,7 +39,7 @@ class ContainerTlsSuite extends JadeOutput {
         "-icps",
         "jade.imtp.leap.JICP.JICPSPeer"
       )
-    JadeProcesses.boot(properties, common ++ options)
+    JadeProcesses.boot(TestCertificates.jvmOptions(file), common ++ options)
   }
 
   test("コンテナー間を TLS にして、証明書のある JADE のコンテナーが参加する") {

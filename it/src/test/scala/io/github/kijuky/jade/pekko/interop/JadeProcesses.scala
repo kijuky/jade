@@ -88,13 +88,30 @@ private[jade] object JadeProcesses {
 
   def boot(jvmOptions: Seq[String], options: Seq[String]): Process = {
     val directory = Files.createTempDirectory("jade")
-    val java = s"${System.getProperty("java.home")}/bin/java"
-    val command =
-      (java +: jvmOptions) ++
-        Seq("-cp", classpath, "jade.Boot", "-file-dir", s"$directory/") ++
+    run(
+      directory,
+      jvmOptions,
+      "jade.Boot",
+      Seq("-file-dir", s"$directory/") ++
         // 画面の初期化は、たくさん起動すると止まることがあるので、しません
         Seq("-no-display", "true") ++
         options
+    )
+  }
+
+  /** テストのクラスパスにある `mainClass` を別の JVM で起動します。JADE のほかの、強制終了させるプラットフォームに使います。 */
+  def main(mainClass: String, arguments: String*): Process =
+    run(Files.createTempDirectory("platform"), Nil, mainClass, arguments)
+
+  private def run(
+      directory: Path,
+      jvmOptions: Seq[String],
+      mainClass: String,
+      arguments: Seq[String]
+  ): Process = {
+    val java = s"${System.getProperty("java.home")}/bin/java"
+    val command =
+      (java +: jvmOptions) ++ Seq("-cp", classpath, mainClass) ++ arguments
     val log = directory.resolve("jade.log")
     logs.add(log)
     ProcessBuilder(command*)

@@ -5,10 +5,10 @@ import sbt.Keys.*
 /** src/main/resources の .idl から、idlj で Java を生成します。
   *
   * idlj はこのプラグインが依存に加えます。公開する POM には載りません。
-  * バージョンは、build.sbt の実行時の glassfish-corba にそろえます。
   */
 object IdljPlugin extends AutoPlugin {
-  private val idljVersion = "5.0.3"
+  // 生成に使う idlj と、実行時の ORB で、同じバージョンを使います
+  private val glassfishCorbaVersion = "5.0.3"
 
   override def requires: Plugins = sbt.plugins.JvmPlugin
 
@@ -17,12 +17,21 @@ object IdljPlugin extends AutoPlugin {
     val idljGenerate =
       taskKey[Seq[File]]("Generate Java sources from .idl files")
     val idljOptions = settingKey[Seq[String]]("Options passed to idlj")
+
+    /** 生成したソースのコンパイルと、IIOP の起動に要る ORB です。 */
+    val glassfishCorba: Seq[ModuleID] =
+      Seq(
+        "org.glassfish.corba" % "glassfish-corba-omgapi" % glassfishCorbaVersion,
+        "org.glassfish.corba" % "glassfish-corba-orb" % glassfishCorbaVersion,
+        // ORB が使う gmbal の実装です。IIOP の起動に要ります
+        "org.glassfish.gmbal" % "gmbal" % "4.1.2"
+      )
   }
   override def projectConfigurations: Seq[Configuration] = Seq(Idlj)
 
   override def projectSettings: Seq[Setting[?]] =
     Seq(
-      libraryDependencies += "org.glassfish.corba" % "idlj" % idljVersion % Idlj,
+      libraryDependencies += "org.glassfish.corba" % "idlj" % glassfishCorbaVersion % Idlj,
       idljOptions := Seq("-fclient"),
       idljGenerate := Def.uncached {
         val classpath = update.value.select(configurationFilter(Idlj.name))

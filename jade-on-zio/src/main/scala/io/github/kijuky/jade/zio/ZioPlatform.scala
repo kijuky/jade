@@ -19,15 +19,18 @@ import io.github.kijuky.jade.common.security.crypto.Algorithms
 import io.github.kijuky.jade.zio.delivery.Router
 import io.github.kijuky.jade.zio.jicp.Hosting
 import io.github.kijuky.jade.zio.jicp.Joining
+import io.github.kijuky.jade.zio.mtp.MtpProvider
+import io.github.kijuky.jade.zio.mtp.Mtps
 import zio.Promise
 import zio.Scope
 import zio.Task
 import zio.UIO
 import zio.ZIO
 
+import java.nio.file.Path
 import java.security.PublicKey
 
-/** ZIO の上で動く、FIPA のプラットフォームのコンテナーです。ほかのプラットフォームとは HTTP の MTP で通信します。
+/** ZIO の上で動く、FIPA のプラットフォームのコンテナーです。ほかのプラットフォームとは HTTP の MTP で通信します。[[install]] で、ほかの MTP も足せます。
   *
   * 作り方は [[ZioPlatform.start]]、[[ZioPlatform.local]]、[[ZioPlatform.join]] です。エージェントは、プラットフォームの
   * `Scope` に結んだファイバーで動きます。`Scope` を閉じると、すべてのエージェントが止まります。
@@ -37,6 +40,7 @@ final class ZioPlatform private[zio] (
     val addresses: Seq[TransportAddress],
     residents: Residents,
     private[zio] val router: Router,
+    mtps: Mtps,
     private[zio] val intra: Option[IntraPlatform],
     scope: Scope,
     keys: PlatformKeys,
@@ -53,6 +57,32 @@ final class ZioPlatform private[zio] (
   /** このプラットフォームの `localName` のエージェントの ID です。アドレスは、ほかのプラットフォームから届けるための MTP のアドレスです。 */
   def agentId(localName: LocalName): AgentId =
     AgentId(s"$localName@$name", addresses)
+
+  /** HTTP のほかの MTP を足します。IIOP は `jade-on-zio-iiop` にあります。待ち受けは、`Scope` を閉じるまで続けます。
+    *
+    * @return 足した MTP のアドレス。相手に通知する [[io.github.kijuky.jade.common.model.AgentId]] のアドレスに使います
+    */
+  def install(provider: MtpProvider): Task[TransportAddress] =
+    mtps
+      .install(provider, router.receive)
+      .tap(address => {
+        val container = containerName.getOrElse(ContainerName.Main)
+        ZIO.succeed(intra.foreach(_.mtpInstalled(address))) *>
+          observer.publish(PlatformEvent.MtpAdded(address, container))
+      })
+
+  /** 参加しているコンテナーを `file` に残し、このメインコンテナーが落ちても、起動し直して呼び戻せるようにします。
+    *
+    * 落ちた後は、同じ名前とポートで起動して、同じ `file` で呼びます。残っていたコンテナーを呼び戻してから、完了します。
+    * JADE のコンテナーが戻るには、FaultRecoveryService が要ります。[[ZioStandby]] で引き継いだメインコンテナーでも使えます。
+    */
+  def persist(file: Path): Task[Unit] =
+    ZIO
+      .fromOption(intra)
+      .orElseFail(
+        UnsupportedOperationException("only a main container can persist")
+      )
+      .flatMap(found => ZIO.blocking(ZIO.fromFuture(_ => found.persist(file))))
 
   /** `localName` で `agent` を起動します。名前が使われていれば失敗します。
     *

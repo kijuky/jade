@@ -6,14 +6,6 @@ val lgpl =
       uri("https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt")
     )
   )
-val glassfishCorbaVersion = "5.0.3"
-val glassfishCorba =
-  Seq(
-    "org.glassfish.corba" % "glassfish-corba-omgapi" % glassfishCorbaVersion,
-    "org.glassfish.corba" % "glassfish-corba-orb" % glassfishCorbaVersion,
-    // ORB が使う gmbal の実装です。IIOP の起動に要ります
-    "org.glassfish.gmbal" % "gmbal" % "4.1.2"
-  )
 
 // 出来上がる jar が動く Java のバージョンです。ビルドに使う JDK (.tool-versions) とは別の指定です
 val javaRelease = "25"
@@ -25,6 +17,9 @@ val scodecVersion = "2.3.3"
 val endiveVersion = "1.3.1"
 // Pekko が使う slf4j-api と同じバージョンにします
 val slf4jVersion = "2.0.20"
+
+// テストのユーティリティも使う依存です
+val withTests = "compile->compile;test->test"
 
 // Scala のサブプロジェクトで共通の設定です
 lazy val scala3Settings =
@@ -66,9 +61,10 @@ lazy val root =
   project
     .in(file("."))
     // JADE と、実行環境によらない部分です
-    .aggregate(jade, `jade-for-scala`, `jade-common`)
+    .aggregate(jade, `jade-for-scala`, `jade-common`, `jade-iiop-common`)
     // 実行環境ごとのプラットフォームです
-    .aggregate(`jade-on-pekko`, `jade-on-pekko-iiop`, `jade-on-zio`)
+    .aggregate(`jade-on-pekko`, `jade-on-pekko-iiop`)
+    .aggregate(`jade-on-zio`, `jade-on-zio-iiop`)
     // WASM で書いたエージェントです
     .aggregate(`jade-wasm-common`, `jade-wasm`)
     .aggregate(`jade-on-pekko-wasm`, `jade-on-zio-wasm`)
@@ -127,7 +123,7 @@ lazy val jade =
 lazy val `jade-for-scala` =
   project
     .in(file("jade-for-scala"))
-    .dependsOn(jade % "compile->compile;test->test")
+    .dependsOn(jade % withTests)
     .settings(
       scala3Settings,
       name := "jade-for-scala",
@@ -149,7 +145,7 @@ lazy val `jade-common` =
 // JADE に依存しない、Pekko の上のプラットフォームです。JADE はテストで相手役にするだけです
 lazy val `jade-on-pekko` =
   lgplModule("jade-on-pekko")
-    .dependsOn(`jade-common` % "compile->compile;test->test")
+    .dependsOn(`jade-common` % withTests)
     .settings(
       description := "A FIPA agent platform on Apache Pekko that interoperates with JADE.",
       libraryDependencies ++= Seq(
@@ -161,13 +157,13 @@ lazy val `jade-on-pekko` =
       )
     )
 
-// jade-on-pekko に足す IIOP の MTP です。ORB の依存を、使う人だけに入れます
-lazy val `jade-on-pekko-iiop` =
-  lgplModule("jade-on-pekko-iiop")
+// IIOP の MTP のうち、実行環境によらない部分です。ORB の依存を、IIOP を使う人だけに入れます
+lazy val `jade-iiop-common` =
+  lgplModule("jade-iiop-common")
     .enablePlugins(IdljPlugin)
-    .dependsOn(`jade-on-pekko` % "compile->compile;test->test")
+    .dependsOn(`jade-common`)
     .settings(
-      description := "FIPA IIOP message transport for jade-on-pekko.",
+      description := "FIPA IIOP message transport shared by jade-on-pekko-iiop and jade-on-zio-iiop.",
       libraryDependencies ++= glassfishCorba,
       // JADE の jar の FIPA.* とぶつからないように、生成する型のパッケージを移します。
       // 通信で使う型の名前は変わりません
@@ -176,23 +172,35 @@ lazy val `jade-on-pekko-iiop` =
         "-oldImplBase",
         "-pkgPrefix",
         "FIPA",
-        "io.github.kijuky.jade.pekko.iiop.wire"
+        "io.github.kijuky.jade.iiop.common.wire"
       )
     )
+
+// jade-on-pekko に足す IIOP の MTP です
+lazy val `jade-on-pekko-iiop` =
+  lgplModule("jade-on-pekko-iiop")
+    .dependsOn(`jade-on-pekko` % withTests, `jade-iiop-common`)
+    .settings(description := "FIPA IIOP message transport for jade-on-pekko.")
 
 // JADE に依存しない、ZIO の上のプラットフォームです。コーデックは jade-common を Pekko 版と共有します
 lazy val `jade-on-zio` =
   lgplModule("jade-on-zio")
-    .dependsOn(`jade-common` % "compile->compile;test->test")
+    .dependsOn(`jade-common` % withTests)
     .settings(
       description := "A FIPA agent platform on ZIO that interoperates with JADE.",
       libraryDependencies += "dev.zio" %% "zio" % "2.1.28"
     )
 
+// jade-on-zio に足す IIOP の MTP です
+lazy val `jade-on-zio-iiop` =
+  lgplModule("jade-on-zio-iiop")
+    .dependsOn(`jade-on-zio` % withTests, `jade-iiop-common`)
+    .settings(description := "FIPA IIOP message transport for jade-on-zio.")
+
 // WASM で書いたエージェントのプロトコル (https://github.com/kijuky/jade/wiki/WASM-エージェントの移動プロトコル) と、移動の手順です。どの実行環境の実装からも使います
 lazy val `jade-wasm-common` =
   lgplModule("jade-wasm-common")
-    .dependsOn(`jade-common` % "compile->compile;test->test")
+    .dependsOn(`jade-common` % withTests)
     .settings(
       description := "Contract, sandbox and mobility protocol for WebAssembly agents shared by jade-wasm, jade-on-pekko-wasm and jade-on-zio-wasm.",
       libraryDependencies += "run.endive" % "runtime" % endiveVersion
@@ -228,10 +236,11 @@ lazy val it =
   project
     .in(file("it"))
     .dependsOn(
-      `jade-for-scala` % "compile->compile;test->test",
-      `jade-on-pekko` % "compile->compile;test->test",
-      `jade-on-pekko-iiop` % "compile->compile;test->test",
-      `jade-on-zio` % "compile->compile;test->test",
+      `jade-for-scala` % withTests,
+      `jade-on-pekko` % withTests,
+      `jade-on-pekko-iiop` % withTests,
+      `jade-on-zio` % withTests,
+      `jade-on-zio-iiop` % withTests,
       `jade-wasm-common` % "test->test",
       `jade-wasm`,
       `jade-on-pekko-wasm`,

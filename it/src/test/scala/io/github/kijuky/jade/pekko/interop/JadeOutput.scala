@@ -1,7 +1,7 @@
 package io.github.kijuky.jade.pekko.interop
 
 /** 失敗したテストが起動した JADE の出力を表示します。 */
-private[pekko] trait JadeOutput extends munit.FunSuite {
+private[jade] trait JadeOutput extends munit.FunSuite {
 
   override def munitTestTransforms: List[TestTransform] =
     super.munitTestTransforms :+ TestTransform(
