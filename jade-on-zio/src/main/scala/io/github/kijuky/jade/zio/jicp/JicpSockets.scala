@@ -1,7 +1,6 @@
 package io.github.kijuky.jade.zio.jicp
 
 import io.github.kijuky.jade.common.Endpoint
-import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.jicp.codec.JicpExchange
 import io.github.kijuky.jade.common.jicp.codec.JicpLink
@@ -17,12 +16,9 @@ import zio.ZEnvironment
 import zio.ZIO
 
 import java.io.InputStream
-import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
-import javax.net.ssl.SSLServerSocket
 import scala.concurrent.Future
 
 /** JICP のコマンドを、ソケットで送受信します。送るときは、コマンドごとに接続します。 */
@@ -79,15 +75,15 @@ private[zio] object JicpSockets {
   ): ZIO[Scope, Throwable, (JicpSockets, JicpLink.Bind)] =
     for {
       handler <- Promise.make[Nothing, JicpLink.Handler]
-      server <- ZIO.fromAutoCloseable(ZIO.attemptBlocking(listen(at, security)))
+      listener <- Listener.open(at, security)
       // 接続ごとのファイバーは、閉じ始めた Scope には足せないので、受け付けをやめるまで開いている Scope に入れます
       connections <- ZIO.acquireRelease(Scope.make)(_.close(Exit.unit))
       _ <-
-        accept(server, handler)
+        accept(listener, handler)
           .provideEnvironment(ZEnvironment(connections))
           .forever
           .forkScoped
-      address = Endpoint(at.host, Port(server.getLocalPort))
+      address = Endpoint(at.host, listener.port)
       link = JicpSockets(address, security, engine)
     } yield (
       link,
@@ -96,40 +92,25 @@ private[zio] object JicpSockets {
       }
     )
 
-  /** `at` で待ち受けます。`security.containers` があれば TLS です。 */
-  def listen(at: Endpoint, security: Security): ServerSocket = {
-    val host = InetAddress.getByName(at.host.value)
-    security.containers.fold(ServerSocket(at.port.number, 50, host))(
-      context => {
-        val server =
-          context.getServerSocketFactory
-            .createServerSocket(at.port.number, 50, host)
-            .asInstanceOf[SSLServerSocket]
-        server.setNeedClientAuth(security.requireClientCertificate)
-        server
-      }
-    )
-  }
-
   private def accept(
-      server: ServerSocket,
+      listener: Listener,
       handler: Promise[Nothing, JicpLink.Handler]
   ): ZIO[Scope, Throwable, Unit] =
-    ZIO
-      .attemptBlockingCancelable(server.accept())(ZIO.succeed(server.close()))
-      .flatMap(socket => serve(socket, handler).forkScoped.unit)
+    listener.accept
+      .flatMap(socket => serve(listener, socket, handler).forkScoped.unit)
 
   // 1 つの接続でコマンドが続けて来ることがあるので、届いた順に 1 つずつ答えます。
   // こちらからは切りません。返事を書く前に切れてしまうので、相手が切るのを待ちます
   private def serve(
+      listener: Listener,
       socket: Socket,
       handler: Promise[Nothing, JicpLink.Handler]
   ): ZIO[Any, Nothing, Unit] =
     ZIO
       .scoped(
-        ZIO
-          .fromAutoCloseable(ZIO.succeed(socket))
-          .flatMap(_ => PacketReader.make(socket))
+        listener
+          .owned(socket)
+          .flatMap(PacketReader.make)
           .flatMap(reader => {
             def loop: Task[Unit] =
               reader.next.flatMap(_.fold(ZIO.unit)(request => {
