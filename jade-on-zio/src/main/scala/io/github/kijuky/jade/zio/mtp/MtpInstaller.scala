@@ -37,13 +37,22 @@ private[zio] final class MtpInstaller(
       provider: MtpProvider,
       asked: Option[TransportAddress]
   ): Task[TransportAddress] =
-    mtps
-      .install(provider, asked, inbound)
+    available
+      .zipRight(mtps.install(provider, asked, inbound))
       .tap(address => {
         val container = intra.fold(ContainerName.Main)(_.name)
         ZIO.foreachDiscard(intra)(found => told(found.mtpInstalled(address))) *>
           observer.publish(PlatformEvent.MtpAdded(address, container))
       })
+
+  // FrontEnd は待ち受けません
+  private def available: Task[Unit] =
+    ZIO
+      .fail(
+        UnsupportedOperationException("MTPs are not available in a front end")
+      )
+      .unless(intra.forall(_.gateway.isEmpty))
+      .unit
 
   def uninstall(address: TransportAddress): UIO[Boolean] =
     mtps

@@ -1,6 +1,7 @@
 package io.github.kijuky.jade.pekko.assembly
 
 import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.ams.Origins
 import io.github.kijuky.jade.common.ams.observation.Introspection
@@ -16,9 +17,11 @@ import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.common.security.Guard
 import io.github.kijuky.jade.pekko.PekkoAgentProvider
 import io.github.kijuky.jade.pekko.PekkoPlatform
+import io.github.kijuky.jade.pekko.http.HttpEndpoint
 import io.github.kijuky.jade.pekko.http.HttpTransport
 import io.github.kijuky.jade.pekko.local.Guardian
 import io.github.kijuky.jade.pekko.local.LocalControl
@@ -42,7 +45,7 @@ private[pekko] object PlatformWiring {
   def create(
       scopes: Scopes,
       connect: Connect,
-      at: Endpoint,
+      at: Option[Endpoint],
       security: Security,
       control: AgentControl => AgentControl,
       guard: Option[Guard]
@@ -112,18 +115,25 @@ private[pekko] object PlatformWiring {
             })
         })
       }
+    // 待ち受けないコンテナーは、プラットフォームのアドレスを名乗ります
+    def elsewhere(intra: Option[IntraPlatform]) =
+      HttpEndpoint.elsewhere(
+        intra.flatMap(_.addresses.headOption).getOrElse(TransportAddress(""))
+      )
     val connecting = connect(local, scope)
     val platform =
       for {
         connected <- connecting
         http <-
-          HttpTransport.bind(at, inbound, local.warn, security)
+          at.fold(
+            Future.successful(elsewhere(connected.last))
+          )(HttpTransport.bind(_, inbound, local.warn, security))
       } yield {
         val (name, intra) = connected
         val introspection =
           Introspection(
             PlatformName(name),
-            at.host,
+            at.fold(Host.Loopback)(_.host),
             message => {
               whenReady.pass(_.router.route(message))
             }

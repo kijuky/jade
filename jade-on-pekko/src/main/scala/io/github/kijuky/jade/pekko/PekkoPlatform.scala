@@ -23,7 +23,7 @@ import io.github.kijuky.jade.common.security.crypto.Algorithms
 import io.github.kijuky.jade.pekko.assembly.Scope
 import io.github.kijuky.jade.pekko.assembly.Scopes
 import io.github.kijuky.jade.pekko.delivery.Router
-import io.github.kijuky.jade.pekko.http.HttpTransport
+import io.github.kijuky.jade.pekko.http.HttpEndpoint
 import io.github.kijuky.jade.pekko.local.ActorNames
 import io.github.kijuky.jade.pekko.local.Guardian
 import io.github.kijuky.jade.pekko.local.LocalDirectory
@@ -60,7 +60,7 @@ final class PekkoPlatform private[pekko] (
     agents: TrieMap[String, ActorRef[AclMessage]],
     local: LocalDirectory,
     private[pekko] val intra: Option[IntraPlatform],
-    http: HttpTransport,
+    http: HttpEndpoint,
     mtps: Mtps,
     private[pekko] val introspection: Introspection,
     private val origins: Origins,

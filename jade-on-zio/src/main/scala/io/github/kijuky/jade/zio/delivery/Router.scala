@@ -2,6 +2,7 @@ package io.github.kijuky.jade.zio.delivery
 
 import io.github.kijuky.jade.common.delivery.DeliveryFailure
 import io.github.kijuky.jade.common.delivery.KeptMessages
+import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.PlatformName
@@ -16,7 +17,7 @@ import zio.ZIO
   * トピック宛てのものは、登録したエージェントに配ります。
   *
   * @param local このコンテナーのエージェントに渡します。居なければ `false` です
-  * @param elsewhere このコンテナーに居ない、同じプラットフォームのエージェントに送ります。1 つのコンテナーだけなら無いです
+  * @param intra このコンテナーに居ない、同じプラットフォームのエージェントに送ります。1 つのコンテナーだけなら無いです
   * @param interested トピックの名前から、登録したエージェントを引きます
   * @param post 相手のアドレスに、使える MTP で送ります。届かなければ失敗します
   */
@@ -24,7 +25,7 @@ private[zio] final class Router(
     name: PlatformName,
     ams: AgentId,
     local: (AgentId, AclMessage) => UIO[Boolean],
-    elsewhere: Option[(AclMessage, AgentId) => UIO[Unit]],
+    intra: Option[IntraPlatform],
     interested: String => Seq[AgentId],
     post: (TransportAddress, AgentId, AclMessage) => Task[Unit],
     outboxes: Outboxes,
@@ -53,7 +54,30 @@ private[zio] final class Router(
 
   /** `receivers` に配ります。 */
   def deliver(message: AclMessage, receivers: Seq[AgentId]): UIO[Unit] =
-    ZIO.foreachDiscard(receivers)(deliver(message, _))
+    intra
+      .flatMap(_.gateway)
+      .fold(ZIO.foreachDiscard(receivers)(deliver(message, _)))(
+        relay(message, receivers, _)
+      )
+
+  // このコンテナーに居る宛先に配り、残りがあれば、1 通のまま BackEnd に渡します。
+  // BackEnd は、ここで配った宛先には配りません
+  private def relay(
+      message: AclMessage,
+      receivers: Seq[AgentId],
+      gateway: AclMessage => Unit
+  ): UIO[Unit] =
+    ZIO
+      .filterNot(receivers)(to => {
+        if (Topic.isTopic(to) || !to.claims(name)) ZIO.succeed(false)
+        else local(to, message)
+      })
+      .flatMap(away => {
+        val rest =
+          if (receivers == message.receivers) message
+          else message.copy(receivers = away)
+        ZIO.succeed(gateway(rest)).unless(away.isEmpty).unit
+      })
 
   private def deliver(message: AclMessage, to: AgentId): UIO[Unit] =
     if (Topic.isTopic(to)) {
@@ -68,11 +92,9 @@ private[zio] final class Router(
       local(to, message).flatMap(found => {
         if (found) ZIO.unit
         else {
-          elsewhere.fold(
+          intra.fold(
             undelivered(message, to, s"agent not found: ${to.name}")
-          )(
-            _(message, to)
-          )
+          )(found => ZIO.succeed(found.send(message, to)))
         }
       })
     } else if (to.addresses.isEmpty)

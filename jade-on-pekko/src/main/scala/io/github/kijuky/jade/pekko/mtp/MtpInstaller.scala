@@ -22,14 +22,22 @@ private[pekko] final class MtpInstaller(
       provider: MtpProvider,
       asked: Option[TransportAddress]
   ): Future[TransportAddress] =
-    mtps
-      .install(provider, asked)
+    available
+      .flatMap(_ => mtps.install(provider, asked))
       .flatMap(address => {
         local.publish(PlatformEvent.MtpAdded(address, ContainerName.Main))
         intra
           .fold(Future.unit)(_.mtpInstalled(address))
           .map(_ => address)
       })
+
+  // FrontEnd は待ち受けません
+  private def available: Future[Unit] =
+    if (intra.forall(_.gateway.isEmpty)) Future.unit
+    else
+      Future.failed(
+        UnsupportedOperationException("MTPs are not available in a front end")
+      )
 
   /** クラス名で指定された MTP を足します。 */
   def install(

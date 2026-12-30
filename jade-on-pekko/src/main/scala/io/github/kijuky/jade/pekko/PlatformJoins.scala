@@ -1,6 +1,7 @@
 package io.github.kijuky.jade.pekko
 
 import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.FrontEndOptions
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.local.AgentControl
@@ -76,6 +77,24 @@ trait PlatformJoins {
       identity,
       Some(login)
     )
+
+  /** JADE の分割コンテナーの FrontEnd になります。待ち受けをしないので、NAT の内側からも参加できます。
+    *
+    * `leader` に BackEnd を作らせて、そこから参加します。`leader` は、JADE のメインコンテナーか、
+    * [[FrontEnds]] で受け付けているエンドポイントです。切れた接続は、つなぎ直します。
+    *
+    * MTP、AMS、DF は、このコンテナーには持てません。鍵も使えません。
+    */
+  def frontEnd(leader: Endpoint)(using clock: Clock): Future[PekkoPlatform] =
+    frontEnd(leader, FrontEndOptions.default, Security.none)
+
+  /** @param security `security.containers` があれば、BackEnd との接続を TLS にします */
+  def frontEnd(
+      leader: Endpoint,
+      options: FrontEndOptions,
+      security: Security
+  )(using clock: Clock): Future[PekkoPlatform] =
+    PlatformAssembly.frontEnd(scopes, leader, security, options)
 
   /** コマンドの受け方を `forward` で変えて参加します。 */
   private[pekko] def join(

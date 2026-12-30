@@ -108,7 +108,7 @@ private[zio] object Assembly {
             bounceVia(routed),
             posted(observer)
           ),
-          intra.map(sendThrough),
+          intra,
           topics.interested,
           mtps.send,
           outboxes,
@@ -139,12 +139,6 @@ private[zio] object Assembly {
       observer,
       DfStore(engine.warn)(using clock)
     )
-
-  // このコンテナーに居ない宛先は、参加しているプラットフォームの、ほかのコンテナーへ送ります
-  private def sendThrough(
-      intra: IntraPlatform
-  )(message: AclMessage, to: AgentId): UIO[Unit] =
-    ZIO.succeed(intra.send(message, to))
 
   private def posted(
       observer: Observer
