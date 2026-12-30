@@ -3,6 +3,7 @@ package io.github.kijuky.jade.zio
 import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
+import io.github.kijuky.jade.common.model.MessageTemplate
 import io.github.kijuky.jade.common.model.ReplyId
 import io.github.kijuky.jade.common.security.crypto.Protection
 import zio.Duration

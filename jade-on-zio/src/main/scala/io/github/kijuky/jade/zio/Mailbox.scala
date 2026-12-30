@@ -1,6 +1,7 @@
 package io.github.kijuky.jade.zio
 
 import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.MessageTemplate
 import zio.Duration
 import zio.UIO
 import zio.ZIO

@@ -2,6 +2,7 @@ package io.github.kijuky.jade.zio
 
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.ConversationId
+import io.github.kijuky.jade.common.model.MessageTemplate
 import io.github.kijuky.jade.common.model.Performative
 import zio.Duration
 import zio.ZIO
