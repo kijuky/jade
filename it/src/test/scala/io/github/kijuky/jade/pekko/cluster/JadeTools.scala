@@ -50,10 +50,27 @@ private[jade] object JadeTools {
   }
 
   /** jade-echo の居る、オリジナルの JADE のメインコンテナーを、JICP で `mainPort` に待ち受けて、同じ JVM で起動します。 */
-  def echoMain(mainPort: Port): AgentContainer = {
+  def echoMain(mainPort: Port): AgentContainer =
+    echoMain(profile(true, mainPort))
+
+  /** [[echoMain]] と同じものに、FrontEnd を `frontEnds` で受ける、JADE の BEManagementService を足します。 */
+  def managingMain(frontEnds: Port): AgentContainer = {
+    val settings = profile(true, ContainerTools.freePort)
+    val service = "jade.imtp.leap.nio.BEManagementService"
+    val prefix = service.replace('.', '_')
+    settings.setParameter(
+      Profile.SERVICES,
+      s"${Profile.DEFAULT_SERVICES};$service"
+    )
+    settings.setParameter(s"${prefix}_local-port", frontEnds.toString)
+    settings.setParameter(s"${prefix}_serversstartwait", "0")
+    echoMain(settings)
+  }
+
+  private def echoMain(settings: ProfileImpl): AgentContainer = {
     // JADE は起動と終了をログに出すので、テストの間は止めます
     Logger.getLogger("").setLevel(Level.OFF)
-    val main = startMain(profile(true, mainPort))
+    val main = startMain(settings)
     main.acceptNewAgent("jade-echo", JadeAgent(jadeEcho)).start()
     main
   }

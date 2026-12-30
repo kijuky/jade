@@ -28,8 +28,8 @@ private[jade] abstract class JicpContainer(
 
   protected val outboxes: Outboxes = Outboxes(engine)
 
-  override def port: Port =
-    transport.address.port
+  override def port: Option[Port] =
+    Some(transport.address.port)
 
   /** 1 つのコンテナーに、トピックの登録か解除を通知します。 */
   protected def tellTopic(

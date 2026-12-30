@@ -2,6 +2,7 @@ package io.github.kijuky.jade.pekko
 
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.jicp.frontend.FrontEndSessions
 import io.github.kijuky.jade.common.security.Login
 import io.github.kijuky.jade.pekko.assembly.Scopes
 import io.github.kijuky.jade.pekko.jicp.frontend.FrontEndServer
@@ -12,10 +13,12 @@ import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.util.Failure
 
-/** [[FrontEnds]] を作るエントリーポイントです。 */
+/** [[FrontEnds]] と [[HttpFrontEnds]] を作るエントリーポイントです。 */
 trait FrontEndServing {
 
   private[pekko] def scopes: Scopes
+
+  private[pekko] def binding: FrontEndServer.Bind
 
   /** @param leader
     *   参加するメインコンテナーです。JADE のものでもかまいません
@@ -71,10 +74,12 @@ trait FrontEndServing {
   )(using clock: Clock): Future[FrontEnds] = {
     val scope = scopes.open("jade-front-ends")
     val entries = PlatformEntries(scopes)
-    FrontEndServer
-      .bind(at, security)((asked, toFrontEnd) => {
-        SplitJoining.join(entries, leader, asked, toFrontEnd, joining, login)
-      })(using scope)
+    val sessions =
+      FrontEndSessions(
+        at.host,
+        SplitJoining.join(entries, leader, _, _, joining, login)
+      )(using scope.engine)
+    binding(at, security, sessions, scope)
       .map(FrontEnds(_, scope))(using ExecutionContext.parasitic)
       // 受け付けられなければ、起動したものを残しません
       .andThen({ case Failure(_) => scope.close() })(using

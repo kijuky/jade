@@ -27,6 +27,9 @@ private[jade] enum PacketType {
 
   /** 作った BackEnd に、接続を足します。 */
   case ConnectMediator
+
+  /** FrontEnd が、使っていない接続を閉じて休みます。 */
+  case DropDown
   case Error
 
   /** ほかの種類です。 */
@@ -39,6 +42,7 @@ private[jade] enum PacketType {
       case KeepAlive       => 2
       case CreateMediator  => 22
       case ConnectMediator => 23
+      case DropDown        => 30
       case Error           => 100
       case Other(value)    => value
     }
@@ -47,7 +51,15 @@ private[jade] enum PacketType {
 private[jade] object PacketType {
 
   private val known =
-    Seq(Command, Response, KeepAlive, CreateMediator, ConnectMediator, Error)
+    Seq(
+      Command,
+      Response,
+      KeepAlive,
+      CreateMediator,
+      ConnectMediator,
+      DropDown,
+      Error
+    )
 
   def of(number: Int): PacketType =
     known.find(_.number == number).getOrElse(Other(number))
@@ -73,6 +85,9 @@ private[jade] object JicpPacket {
   private val SessionPresent = 4
   private val DataPresent = 8
   val Terminated = 64
+
+  /** BackEnd が、コマンドを送る接続を失っています。FrontEnd は、つなぎ直します。 */
+  val Reconnect = 16
 
   private val MaxSize = 10_000_000
 

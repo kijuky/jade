@@ -7,6 +7,7 @@ import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ClassName
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.common.security.Guard
 
 import scala.concurrent.ExecutionContext
@@ -61,6 +62,23 @@ private[jade] final class AgentLifecycle(
       if (suspended) _.suspend(name) else _.resume(name),
       if (suspended) _.suspend(_) else _.resume(_)
     )
+
+  /** `container` に、クラス名で指定された MTP を足します。 */
+  def installMtp(
+      container: ContainerName,
+      address: TransportAddress,
+      className: ClassName
+  ): Future[Boolean] =
+    if (container == placement.main)
+      control.flatMap(_.installMtp(address, className)).map(_ => true)
+    else placement.elsewhere(_.installMtp(container, address, className))
+
+  def uninstallMtp(
+      container: ContainerName,
+      address: TransportAddress
+  ): Future[Boolean] =
+    if (container == placement.main) control.flatMap(_.uninstallMtp(address))
+    else placement.elsewhere(_.uninstallMtp(container, address))
 
   def exit(container: ContainerName): Future[Boolean] =
     if (container == placement.main) shutdown()

@@ -38,7 +38,8 @@ private[pekko] final class HttpTransport private (
     val address: TransportAddress,
     binding: Http.ServerBinding,
     tls: Option[SSLContext]
-)(using scope: Scope, clock: Clock) {
+)(using scope: Scope, clock: Clock)
+    extends HttpEndpoint {
   private val system = scope.system
   private given ExecutionContext = system.executionContext
   private given Materializer = scope.materializer
@@ -46,7 +47,6 @@ private[pekko] final class HttpTransport private (
 
   private val outboxes = Outboxes(scope.engine)
 
-  /** `urls` を順に試し、どれにも送れなければ、理由を `onFailure` に渡します。 */
   def send(urls: Seq[TransportAddress], to: AgentId, message: AclMessage)(
       onFailure: String => Unit
   ): Unit = {

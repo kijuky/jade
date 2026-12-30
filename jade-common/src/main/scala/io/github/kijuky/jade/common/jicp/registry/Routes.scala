@@ -38,7 +38,7 @@ private[jade] final class Routes(
       _ <-
         add(
           node,
-          Services.httpMtp(TransportAddress(address)),
+          Services.mtp(TransportAddress(address)),
           ContainerName.Main
         )
       routes <- registry.read(_.routes)
@@ -48,24 +48,30 @@ private[jade] final class Routes(
         })
     } yield ()
 
-  /** コンテナーが MTP を足したことを、ほかのコンテナーに通知します。 */
-  def installed(descriptor: MtpDescriptor, container: ContainerName): Unit = {
+  /** コンテナーが MTP を足したことを、ほかのコンテナーに通知します。通知し終えると完了します。 */
+  def installed(
+      descriptor: MtpDescriptor,
+      container: ContainerName
+  ): Future[Unit] = {
     registry.update(_.addRoute(descriptor, container))
     others(container)(add(_, descriptor, container))
   }
 
-  def removed(descriptor: MtpDescriptor, container: ContainerName): Unit = {
+  def removed(
+      descriptor: MtpDescriptor,
+      container: ContainerName
+  ): Future[Unit] = {
     registry.update(_.removeRoute(descriptor, container))
     others(container)(tell(_, Verb.RemoveRoute, descriptor, container))
   }
 
   private def others(
       container: ContainerName
-  )(change: NodeRef => Unit): Unit = {
+  )(change: NodeRef => Future[Unit]): Future[Unit] =
     registry
-      .read(_.containers)
-      .foreach(_.removed(container).values.foreach(change))
-  }
+      .read(_.containers.removed(container).values.toSeq)
+      .flatMap(Future.traverse(_)(change))
+      .map(_ => ())
 
   private def add(
       node: NodeRef,

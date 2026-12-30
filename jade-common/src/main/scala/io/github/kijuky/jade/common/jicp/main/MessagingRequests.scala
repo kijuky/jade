@@ -4,7 +4,7 @@
 package io.github.kijuky.jade.common.jicp.main
 
 import io.github.kijuky.jade.common.Host
-import io.github.kijuky.jade.common.jicp.codec.MessageCodecs
+import io.github.kijuky.jade.common.jicp.codec.RouteOut
 import io.github.kijuky.jade.common.jicp.protocol.ContainerId
 import io.github.kijuky.jade.common.jicp.protocol.MessagingRequest
 import io.github.kijuky.jade.common.jicp.protocol.Value
@@ -26,27 +26,25 @@ private[jade] final class MessagingRequests(
   def serve(request: MessagingRequest): Future[Value] =
     request match {
       case MessagingRequest.RouteOut(envelope, payload, receiver, address) =>
-        MessageCodecs
-          .message(envelope, payload)
-          .toEither
-          .fold(
-            problem => local.warn(s"cannot read a message: $problem"),
-            local.routeOut(_, receiver.copy(addresses = Seq(address)))
-          )
+        RouteOut.serve(envelope, payload, receiver, address, local)
         done
       case MessagingRequest.MtpInstalled(descriptor, container) =>
-        directory.mtpInstalled(descriptor, container, Origin.Elsewhere)
-        done
+        directory
+          .mtpInstalled(descriptor, container, Origin.Elsewhere)
+          .flatMap(_ => done)
       case MessagingRequest.MtpRemoved(descriptor, container) =>
-        directory.mtpRemoved(descriptor, container)
-        done
+        directory.mtpRemoved(descriptor, container).flatMap(_ => done)
       case MessagingRequest.Locate(id) =>
         registry
           .read(_.location(id.localName))
           .map(_.fold(Value.Null)(name => {
             Value.Container(ContainerId(ContainerName(name), host))
           }))
-      case MessagingRequest.Notice => done
+      // メインコンテナーの MTP は、AMS が直接足します
+      case MessagingRequest.InstallMtp(_, _) | MessagingRequest.UninstallMtp(
+            _
+          ) | MessagingRequest.Notice =>
+        done
     }
 
   private def done: Future[Value] =

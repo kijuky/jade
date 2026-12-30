@@ -1,9 +1,11 @@
 package io.github.kijuky.jade.pekko.assembly
 
 import io.github.kijuky.jade.common.Endpoint
+import io.github.kijuky.jade.common.FrontEndOptions
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.jicp.codec.JicpLink
+import io.github.kijuky.jade.common.jicp.frontend.device.FrontEndContainer
 import io.github.kijuky.jade.common.jicp.main.MainContainer
 import io.github.kijuky.jade.common.jicp.member.MemberJoining
 import io.github.kijuky.jade.common.jicp.replication.Snapshot
@@ -36,7 +38,7 @@ private[pekko] object PlatformAssembly {
       PlatformWiring.create(
         scopes,
         (_, _) => Future.successful((name, None)),
-        http,
+        Some(http),
         security,
         identity,
         None
@@ -70,7 +72,7 @@ private[pekko] object PlatformAssembly {
       PlatformWiring.create(
         scopes,
         connect,
-        Endpoint(containers.host, httpPort),
+        Some(Endpoint(containers.host, httpPort)),
         security,
         identity,
         guard
@@ -128,7 +130,7 @@ private[pekko] object PlatformAssembly {
         PlatformWiring.create(
           scopes,
           connect,
-          Endpoint(local.host, httpPort),
+          Some(Endpoint(local.host, httpPort)),
           security,
           control,
           None
@@ -137,4 +139,29 @@ private[pekko] object PlatformAssembly {
         Future.failed(IllegalArgumentException(Security.NeedsMutualTls))
       })
   }
+
+  /** `leader` に BackEnd を作らせて、FrontEnd になります。待ち受けはしません。 */
+  def frontEnd(
+      scopes: Scopes,
+      leader: Endpoint,
+      security: Security,
+      options: FrontEndOptions
+  )(using clock: Clock): Future[PekkoPlatform] =
+    PlatformWiring.create(
+      scopes,
+      (local, scope) => {
+        FrontEndContainer
+          .connect(leader, security, options, local)(using
+            scope.engine,
+            clock
+          )
+          .map(made => (made.platformName, Some(made)))(using
+            scope.system.executionContext
+          )
+      },
+      None,
+      security,
+      identity,
+      None
+    )
 }

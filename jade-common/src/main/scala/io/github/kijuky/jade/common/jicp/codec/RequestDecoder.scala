@@ -12,6 +12,7 @@ import io.github.kijuky.jade.common.jicp.protocol.SecurityRequest
 import io.github.kijuky.jade.common.jicp.protocol.UnsupportedRequest
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.jicp.protocol.Verb
+import io.github.kijuky.jade.common.model.ClassName
 import io.github.kijuky.jade.common.model.ContainerName
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.TransportAddress
@@ -82,6 +83,16 @@ private[jade] object RequestDecoder {
             Seq(Value.Mtp(descriptor), Value.Container(container), _*)
           ) =>
         MessagingRequest.MtpRemoved(descriptor, container.name)
+      // JADE は、アドレスを相手に任せるとき、null を送ります
+      case (Verb.InstallMtp, Seq(address, Value.Text(className), _*)) =>
+        val at =
+          address match {
+            case Value.Text(found) => found
+            case _                 => ""
+          }
+        MessagingRequest.InstallMtp(TransportAddress(at), ClassName(className))
+      case (Verb.UninstallMtp, Value.Text(address) +: _) =>
+        MessagingRequest.UninstallMtp(TransportAddress(address))
       case (Verb.GetAgentLocation, Value.Agent(id) +: _) =>
         MessagingRequest.Locate(id)
       // 経路と別名の通知です

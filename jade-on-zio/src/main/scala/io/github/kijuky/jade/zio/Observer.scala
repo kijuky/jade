@@ -3,6 +3,7 @@ package io.github.kijuky.jade.zio
 import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.ams.Origins
 import io.github.kijuky.jade.common.ams.observation.Introspection
+import io.github.kijuky.jade.common.delivery.KeptMessages
 import io.github.kijuky.jade.common.delivery.Outboxes as Ordered
 import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.model.AclMessage
@@ -22,13 +23,18 @@ import zio.ZIO
   */
 private[zio] final class Observer(
     val introspection: Introspection,
-    val origins: Origins
+    val origins: Origins,
+    kept: KeptMessages
 ) {
 
   def publish(event: PlatformEvent): UIO[Unit] =
     ZIO.succeed({
       origins.observe(event)
       introspection.publish(event)
+      event match {
+        case PlatformEvent.AgentBorn(localName, _) => kept.flush(localName)
+        case _                                     => ()
+      }
     })
 
   /** `container` が無ければ、メインコンテナーで生まれたエージェントです。 */
@@ -58,7 +64,8 @@ private[zio] object Observer {
       name: PlatformName,
       host: Host,
       routed: Promise[Nothing, Router],
-      engine: ZioEngine
+      engine: ZioEngine,
+      kept: KeptMessages
   ): Observer = {
     val ordered = Ordered(engine)
     val loader = getClass.getClassLoader
@@ -72,6 +79,6 @@ private[zio] object Observer {
           })
         }
       )
-    Observer(introspection, Origins(ZioAgentProvider.provides(_, loader)))
+    Observer(introspection, Origins(ZioAgentProvider.provides(_, loader)), kept)
   }
 }

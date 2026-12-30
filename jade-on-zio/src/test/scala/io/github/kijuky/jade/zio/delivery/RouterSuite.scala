@@ -1,17 +1,20 @@
 package io.github.kijuky.jade.zio.delivery
 
+import io.github.kijuky.jade.common.delivery.KeptMessages
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.zio.ZioTesting
+import io.github.kijuky.jade.zio.jicp.ZioEngine
 import zio.Queue
 import zio.Scope
 import zio.UIO
 import zio.ZIO
 
 import java.io.IOException
+import java.time.Clock
 
 class RouterSuite extends munit.FunSuite {
   private val sender = AgentId("sender@zio")
@@ -45,7 +48,8 @@ class RouterSuite extends munit.FunSuite {
     ZIO
       .scope
       .flatMap(Outboxes.make)
-      .map(outboxes => {
+      .zip(ZioEngine.make)
+      .map((outboxes, engine) => {
         Router(
           PlatformName("zio"),
           AgentId("ams@zio"),
@@ -62,7 +66,8 @@ class RouterSuite extends munit.FunSuite {
             posted.offer(url) *>
               ZIO.unless(url == up)(ZIO.fail(IOException("down"))).unit
           },
-          outboxes
+          outboxes,
+          KeptMessages(engine)(using Clock.systemUTC())
         )
       })
 
