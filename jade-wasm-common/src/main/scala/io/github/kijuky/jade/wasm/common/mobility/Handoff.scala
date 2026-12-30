@@ -9,7 +9,7 @@ import io.github.kijuky.jade.wasm.common.AgentKind
 import io.github.kijuky.jade.wasm.common.Need
 import scodec.bits.ByteVector
 
-/** 移動の会話で交わす内容です（PROTOCOL.md の「移動の会話」）。 */
+/** 移動の会話で交わす内容です（wiki の「WASM エージェントの移動プロトコル」の「移動の会話」）。 */
 private[wasm] enum Handoff(val performative: Performative) {
 
   /** 移動を頼みます。 */
@@ -60,7 +60,7 @@ private[wasm] object Handoff {
 
   def read(message: AclMessage): Option[Handoff] =
     message.performative match {
-      // AMS が作る FAILURE は、内容が約束の形ではありません
+      // AMS が作る FAILURE は、内容がプロトコルの形ではありません
       case Performative.Failure =>
         Some(
           Failed(HandoffContent.reason(message).getOrElse(Reason.Unreachable))

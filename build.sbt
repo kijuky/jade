@@ -189,7 +189,7 @@ lazy val `jade-on-zio` =
       libraryDependencies += "dev.zio" %% "zio" % "2.1.28"
     )
 
-// WASM で書いたエージェントの約束 (PROTOCOL.md) と、移動の手順です。どの実行環境の版からも使います
+// WASM で書いたエージェントのプロトコル (https://github.com/kijuky/jade/wiki/WASM-エージェントの移動プロトコル) と、移動の手順です。どの実行環境の版からも使います
 lazy val `jade-wasm-common` =
   lgplModule("jade-wasm-common")
     .dependsOn(`jade-common` % "compile->compile;test->test")

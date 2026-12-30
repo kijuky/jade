@@ -32,7 +32,7 @@ private[wasm] object Step {
   val empty: Step = Step(Nil, None, false, Nil, None)
 }
 
-/** 動いているモジュールです。約束（PROTOCOL.md の「モジュールとホスト」）のとおりに呼びます。
+/** 動いているモジュールです。移動プロトコル（wiki の「WASM エージェントの移動プロトコル」）の「モジュールとホスト」のとおりに呼びます。
   *
   * どの呼び出しも、止まったり上限を超えたりすると、理由を `Left` で返します。その後は、もう使えません。
   */
@@ -80,7 +80,7 @@ private[wasm] final class Guest private (
 
 private[wasm] object Guest {
 
-  /** ホストの関数の、モジュール名です。約束の版を表します。 */
+  /** ホストの関数の、モジュール名です。プロトコルの版を表します。 */
   val Abi = "jade_agent_1"
 
   private val Required =

@@ -11,7 +11,7 @@ import java.time.Clock
 import scala.concurrent.duration.*
 import scala.util.Using
 
-/** モジュールとホストの約束と、制限です。 */
+/** モジュールとホストの間のプロトコルと、制限です。 */
 class GuestSuite extends munit.FunSuite {
   private given Clock = Clock.systemUTC()
 
@@ -116,7 +116,7 @@ class GuestSuite extends munit.FunSuite {
     assert(load(limits.copy(memoryPages = 1)).isLeft)
   }
 
-  test("PROTOCOL.md で使ってよいと決めた機能を、すべて動かせる") {
+  test("プロトコルで使ってよいと決めた機能を、すべて動かせる") {
     val code =
       Using.resource(getClass.getResourceAsStream("/features.wasm"))(stream => {
         ByteVector.view(stream.readAllBytes())

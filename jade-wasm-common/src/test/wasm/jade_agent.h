@@ -1,4 +1,4 @@
-// PROTOCOL.md の「モジュールとホスト」を、C から使うための宣言です。
+// 移動プロトコル (https://github.com/kijuky/jade/wiki/WASM-エージェントの移動プロトコル) の「モジュールとホスト」を、C から使うための宣言です。
 #pragma once
 
 #define HOST(name) __attribute__((import_module("jade_agent_1"), import_name(name)))
