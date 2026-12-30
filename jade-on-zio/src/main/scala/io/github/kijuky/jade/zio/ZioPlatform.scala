@@ -3,6 +3,7 @@ package io.github.kijuky.jade.zio
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.delivery.Retention
 import io.github.kijuky.jade.common.df.DfStore
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.PlatformKeys
@@ -19,8 +20,10 @@ import io.github.kijuky.jade.common.security.crypto.Algorithms
 import io.github.kijuky.jade.zio.delivery.Router
 import io.github.kijuky.jade.zio.jicp.Hosting
 import io.github.kijuky.jade.zio.jicp.Joining
+import io.github.kijuky.jade.zio.jicp.ZioEngine
 import io.github.kijuky.jade.zio.mtp.MtpProvider
 import io.github.kijuky.jade.zio.mtp.Mtps
+import zio.Duration
 import zio.Scope
 import zio.Task
 import zio.UIO
@@ -91,6 +94,19 @@ final class ZioPlatform private[zio] (
       .fail(UnsupportedOperationException("no DF in this container"))
       .unless(intra.forall(_.admin.nonEmpty)) *>
       ZIO.attemptBlocking(directory.persist(file))
+
+  /** 届かなかったメッセージを `file` に残し、`every` ごとと、宛先のエージェントが起動したときに送り直します。
+    *
+    * どれだけ残すかは `decide` で決めます。JADE の PersistentDeliveryService と同じ働きです。前に残したものも送り直します。
+    */
+  def keepMessages(file: Path, every: Duration)(
+      decide: AclMessage => Retention
+  ): Task[Unit] =
+    ZioEngine.make.flatMap(engine => {
+      def send(message: AclMessage, to: AgentId): Unit =
+        engine.now(router.deliver(message, Seq(to)))
+      ZIO.attemptBlocking(router.kept.start(file, every, decide, send))
+    })
 
   /** `localName` で `agent` を起動します。名前が使われていれば失敗します。
     *

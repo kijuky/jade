@@ -78,7 +78,12 @@ private[zio] final class ContainerAgents(
   ): Unit = {
     // 通知する相手は送信者です。溜まりすぎたら、ログにだけ出力して捨てます
     outboxes.execute(message.sender.fold("")(_.name), _ => ())(() => {
-      engine.future(bounce(message, receiver, reason))
+      engine.future(
+        platform.await.flatMap(
+          _.router
+            .undelivered(message, receiver, s"${receiver.name}: $reason")
+        )
+      )
     })
   }
 

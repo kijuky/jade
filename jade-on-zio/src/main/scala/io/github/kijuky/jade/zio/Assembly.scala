@@ -3,6 +3,7 @@ package io.github.kijuky.jade.zio
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Host
 import io.github.kijuky.jade.common.Security
+import io.github.kijuky.jade.common.delivery.KeptMessages
 import io.github.kijuky.jade.common.df.DfStore
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.PlatformEvent
@@ -91,9 +92,12 @@ private[zio] object Assembly {
       mtps <- Mtps.make(security)
       _ <- ZIO.addFinalizer(residents.stopAll)
       outboxes <- Outboxes.make(scope)
+      clock <- Clock.javaClock
+      kept = KeptMessages(engine)(using clock)
+      _ <- ZIO.addFinalizer(ZIO.succeed(kept.close()))
       routed <- Promise.make[Nothing, Router]
       ams = AgentId(s"${AgentName.Ams}@$name", addresses)
-      observer = Observer.make(name, host, routed, engine)
+      observer = Observer.make(name, host, routed, engine, kept)
       router =
         Router(
           name,
@@ -107,7 +111,8 @@ private[zio] object Assembly {
           intra.map(sendThrough),
           topics.interested,
           mtps.send,
-          outboxes
+          outboxes,
+          kept
         )
       _ <- routed.succeed(router)
       names = () => engine.now(residents.names).map(LocalName.apply)
@@ -122,7 +127,6 @@ private[zio] object Assembly {
         ZIO.foreachDiscard(addresses)(address => {
           observer.publish(PlatformEvent.MtpAdded(address, container))
         })
-      clock <- Clock.javaClock
     } yield ZioPlatform(
       name,
       addresses,
