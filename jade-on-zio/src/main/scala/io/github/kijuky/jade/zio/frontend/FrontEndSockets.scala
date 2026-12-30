@@ -17,8 +17,10 @@ import zio.Task
 import zio.UIO
 import zio.ZIO
 
+import java.io.IOException
 import java.net.Socket
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** FrontEnd との接続を、ソケットで受けます。何を返すかは [[FrontEndReplies]] が決めます。 */
 private[zio] final class FrontEndSockets(replies: FrontEndReplies) {
@@ -97,7 +99,10 @@ private[zio] final class FrontEndSockets(replies: FrontEndReplies) {
     pipe.offer(replies.ack.encode)
     session.downstream.attach(pipe)
     pipe.drain(socket).forkScoped *>
-      loop.ensuring(ZIO.succeed(replies.detached(id, session, pipe)))
+      loop
+        // こちらから閉じたなら、読めなくなるのは正常です
+        .catchSome({ case _: IOException if pipe.completed => ZIO.unit })
+        .ensuring(ZIO.succeed(replies.detached(id, session, pipe)))
   }
 }
 
@@ -106,12 +111,16 @@ private[zio] object FrontEndSockets {
 
   /** FrontEnd へ送るコマンドを溜めて、1 つのファイバーで順に書きます。 */
   private final class Pipe extends Downstream.Pipe {
+    private val ended = AtomicBoolean()
     private val frames = ArrayBlockingQueue[Option[ByteVector]](Capacity + 1)
 
     def offer(frame: ByteVector): Boolean =
       frames.size < Capacity && frames.offer(Some(frame))
 
+    def completed: Boolean = ended.get()
+
     def complete(): Unit = {
+      ended.set(true)
       frames.offer(None)
       ()
     }

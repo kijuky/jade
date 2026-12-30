@@ -53,9 +53,12 @@ class OutgoingSuite extends munit.FunSuite {
       val mediator = Mediator(leader, Security.none, options)
       val incoming =
         Incoming(mediator, options.retry, _ => Future.never, () => ())
-      val outgoing = Outgoing(mediator, options, incoming, () => ())
+      val dormancy = Dormancy(options)
       val served = Future(serve(server))
-      outgoing.start(mediator.create(incoming.last).head)
+      val opened = mediator.create(incoming.last).head
+      val link = BackEndLink(mediator, opened, incoming, dormancy)
+      val outgoing = Outgoing(link, options, dormancy, () => ())
+      outgoing.start()
       val result = body(outgoing)
       val received = Await.result(served, 10.seconds)
       outgoing.close()
@@ -114,5 +117,33 @@ class OutgoingSuite extends munit.FunSuite {
         readOne(created(server))
       })(_ => ())
     assertEquals(packet.packetType, PacketType.KeepAlive)
+  }
+
+  test("使わないと接続を閉じて休み、送るときにつなぎ直す") {
+    val (types, _) =
+      linked(options.copy(dropDown = Some(Duration.ofMillis(50))))(server => {
+        val first = created(server)
+        val resting = readOne(first)
+        reply(first, resting, Array.emptyByteArray)
+        assertEquals(first.getInputStream.read(), -1)
+        val second = server.accept()
+        val asked = readOne(second)
+        reply(second, asked, Array.emptyByteArray)
+        val sent = readOne(second)
+        reply(
+          second,
+          sent,
+          FrontCommand.encode(FrontCommand.ok(FrontValue.Null))
+        )
+        Seq(resting, asked, sent).map(_.packetType)
+      })(outgoing => {
+        // 休む前に送ると、休まずに届きます
+        Thread.sleep(500)
+        Await.ready(outgoing.call(born, false), 10.seconds)
+      })
+    assertEquals(
+      types,
+      Seq(PacketType.DropDown, PacketType.ConnectMediator, PacketType.Command)
+    )
   }
 }

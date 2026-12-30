@@ -54,6 +54,7 @@ private[jade] final class FrontEndReplies(
     sessions
       .get(id)
       .fold(FrontEndReplies.Connection.Unknown)(session => {
+        if (session.downstream.wake()) sessions.awaitReturn(id, session)
         if ((request.info & JicpPacket.Terminated) != 0) {
           sessions.end(id)
           FrontEndReplies.Connection.Ended
@@ -73,16 +74,17 @@ private[jade] final class FrontEndReplies(
     // SYNCH の返事は届かないかもしれないので、送り直します
     if (session.synch.getAndSet(None).isDefined)
       sessions.synchLater(id, session)
-    val disconnection = session.disconnections.incrementAndGet()
-    engine.after(session.grace)(Future({
-      // 作り直されたコンテナーは、閉じません
-      if (
-        session.disconnections.get() == disconnection &&
-        !session.downstream.attached && sessions.get(id).contains(session)
-      ) sessions.end(id)
-    }))
-    ()
+    if (!session.downstream.resting) sessions.awaitReturn(id, session)
   }
+
+  // JADE と同じく、送るものが残っていれば断ります。受ける接続が切れていたら、つなぎ直すように頼みます
+  private def rest(session: FrontEndSession): JicpPacket =
+    if (session.downstream.rest())
+      JicpPacket(PacketType.Response, 0, Array.emptyByteArray)
+    else {
+      val info = if (session.downstream.attached) 0 else JicpPacket.Reconnect
+      JicpPacket(PacketType.Error, info, Array.emptyByteArray)
+    }
 
   /** FrontEnd のコマンドに答えます。終了の通知には、返事をしません。 */
   def serve(id: MediatorId, request: JicpPacket): Future[Option[JicpPacket]] = {
@@ -93,6 +95,8 @@ private[jade] final class FrontEndReplies(
       Future.successful(None)
     } else if (request.packetType == PacketType.KeepAlive)
       Future.successful(reply(Array.emptyByteArray))
+    else if (request.packetType == PacketType.DropDown)
+      Future.successful(sessions.get(id).map(rest))
     else
       sessions
         .get(id)

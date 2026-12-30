@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicReference
 import scala.util.Failure
 import scala.util.Success
 import scala.util.Try
+import scala.util.Using
 
 /** BackEnd の作成と、作った BackEnd への接続です。 */
 private[device] final class Mediator(
@@ -65,6 +66,20 @@ private[device] final class Mediator(
       )
     open(request, incoming).head
   }
+
+  /** 接続が無いまま、終えることを通知します。返事はありません。 */
+  def leave(): Unit =
+    Using.resource(PacketSocket.connect(leader, security, false))(
+      _.write(
+        JicpPacket(
+          PacketType.ConnectMediator,
+          JicpPacket.Terminated,
+          Array[Byte](0),
+          None,
+          id.get()
+        )
+      )
+    )
 
   private def open(
       request: JicpPacket,

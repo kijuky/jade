@@ -181,28 +181,32 @@ private[jade] object FrontEndContainer {
     given ExecutionContext = engine.executionContext
     val made = Promise[FrontEndContainer]()
     val mediator = Mediator(leader, security, options)
-    // コマンドを送る接続と受ける接続は、つなぎ直すときに、お互いを使います
-    lazy val incoming: Incoming =
-      Incoming(
-        mediator,
-        options.retry,
-        command => {
-          made.future.flatMap(FrontEndCommands(_, local).handle(command))
-        },
-        () => outgoing.check()
-      )
-    lazy val outgoing: Outgoing =
-      Outgoing(
-        mediator,
-        options,
-        incoming,
-        () => {
-          engine.warn(s"gave up reconnecting to ${leader.host}:${leader.port}")
-          local.control.foreach(_.shutdown())
-        }
-      )
+    val dormancy = Dormancy(options)
     Future({
-      val (opened, properties) = blocking(mediator.create(incoming.last))
+      val (opened, properties) =
+        blocking(mediator.create(Incoming.NothingYet))
+      // コマンドを送る接続と受ける接続は、つなぎ直すときに、お互いを使います
+      lazy val incoming: Incoming =
+        Incoming(
+          mediator,
+          options.retry,
+          command => {
+            dormancy.touch()
+            made.future.flatMap(FrontEndCommands(_, local).handle(command))
+          },
+          () => outgoing.check()
+        )
+      lazy val outgoing: Outgoing =
+        Outgoing(
+          BackEndLink(mediator, opened, incoming, dormancy),
+          options,
+          dormancy,
+          () => {
+            engine
+              .warn(s"gave up reconnecting to ${leader.host}:${leader.port}")
+            local.control.foreach(_.shutdown())
+          }
+        )
       def text(key: String) = properties.get(key).filter(_.nonEmpty)
       val container =
         FrontEndContainer(
@@ -222,7 +226,7 @@ private[jade] object FrontEndContainer {
           local
         )
       made.success(container)
-      outgoing.start(opened)
+      outgoing.start()
       incoming.start()
       container
     })

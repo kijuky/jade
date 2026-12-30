@@ -16,7 +16,6 @@ import java.util.concurrent.LinkedBlockingDeque
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
 import scala.annotation.tailrec
 import scala.concurrent.Future
 import scala.concurrent.Promise
@@ -26,24 +25,20 @@ import scala.util.Try
 
 /** BackEnd へコマンドを送る接続です。1 つずつ順に送り、切れている間のコマンドは、つなぎ直してから送ります。
   *
-  * @param incoming BackEnd からのコマンドを受ける接続です
   * @param lost つなぎ直せないまま、待つ時間を過ぎたときに呼びます
   */
 private[device] final class Outgoing(
-    mediator: Mediator,
+    link: BackEndLink,
     options: FrontEndOptions,
-    incoming: Incoming,
+    dormancy: Dormancy,
     lost: () => Unit
 )(using clock: Clock) {
   private val queue = LinkedBlockingDeque[Outgoing.Pending]()
-  private val socket = AtomicReference(Option.empty[PacketSocket])
   private val sent = AtomicInteger()
   private val closed = AtomicBoolean()
   private val finished = Promise[Unit]()
 
-  /** @param opened BackEnd を作らせた接続です */
-  def start(opened: PacketSocket): Unit = {
-    socket.set(Some(opened))
+  def start(): Unit = {
     Thread.ofVirtual().name("jade-front-end-out").start(() => run())
     ()
   }
@@ -74,29 +69,28 @@ private[device] final class Outgoing(
   private def run(): Unit =
     if (closed.get()) finish()
     else {
-      // 送るものが無ければ、接続を確かめます
       val next =
-        Option(queue.poll(options.keepAlive.toMillis, TimeUnit.MILLISECONDS))
-          .getOrElse(Outgoing.Pending(None, Promise()))
+        Option(
+          queue.poll(dormancy.patience.toMillis.max(1), TimeUnit.MILLISECONDS)
+        )
       if (closed.get())
-        next.reply.tryFailure(IOException("the front end is closed"))
-      else deliver(next)
+        next.foreach(
+          _.reply.tryFailure(IOException("the front end is closed"))
+        )
+      else next.fold(idle())(deliver)
       run()
     }
 
+  // 送るものが無ければ、接続を閉じて休むか、使えるか確かめます
+  private def idle(): Unit =
+    if (dormancy.due) {
+      if (!link.rest()) check()
+    } else if (!dormancy.resting && dormancy.soon.isEmpty)
+      // 時計の刻みの違いで、休む時間の少し前に起きたときは、何もせずに待ち直します
+      deliver(Outgoing.Pending(None, Promise()))
+
   private def finish(): Unit = {
-    val ending =
-      JicpPacket(
-        PacketType.Command,
-        JicpPacket.Terminated,
-        Array.emptyByteArray
-      )
-    socket
-      .getAndSet(None)
-      .foreach(opened => {
-        Try(opened.write(ending))
-        opened.close()
-      })
+    link.close()
     abandon()
     finished.trySuccess(())
     ()
@@ -111,6 +105,7 @@ private[device] final class Outgoing(
   }
 
   private def deliver(pending: Outgoing.Pending): Unit = {
+    if (pending.command.isDefined) dormancy.touch()
     // 切れて送り直すときも同じ番号にして、BackEnd が二重に処理しないようにします
     val number = SessionId(sent.getAndIncrement() % 16)
     val packet =
@@ -128,7 +123,6 @@ private[device] final class Outgoing(
     exchange(packet, clock.instant) match {
       case Success(response) =>
         pending.reply.tryComplete(Outgoing.read(response, pending))
-        if ((response.info & JicpPacket.Reconnect) != 0) incoming.refresh()
       case Failure(error) => pending.reply.tryFailure(error)
     }
     ()
@@ -137,14 +131,8 @@ private[device] final class Outgoing(
   // つなぎ直せる限り、返事が来るまで送り直します
   @tailrec
   private def exchange(packet: JicpPacket, since: Instant): Try[JicpPacket] =
-    Try({
-      val opened = socket.get().getOrElse(reconnect())
-      socket.set(Some(opened))
-      opened.write(packet)
-      Outgoing.answer(opened, packet)
-    }) match {
+    Try(link.talk(packet)) match {
       case Failure(error: IOException) =>
-        socket.getAndSet(None).foreach(_.close())
         if (closed.get()) Failure(error)
         else if (waited(since)) {
           closed.set(true)
@@ -160,20 +148,6 @@ private[device] final class Outgoing(
   private def waited(since: Instant): Boolean =
     clock.instant.isAfter(since.plus(options.maxDisconnection))
 
-  private def reconnect(): PacketSocket =
-    Try(mediator.attach(false)).recover({
-      case refused: Mediator.Refused if refused.lost =>
-        // BackEnd は、作り直されると、エージェントを通知し直すように頼んできます
-        val (opened, _) = mediator.create(incoming.last)
-        incoming.refresh()
-        opened
-    }).fold(
-      {
-        case refused: Mediator.Refused => throw IOException(refused)
-        case error                     => throw error
-      },
-      identity
-    )
 }
 
 private object Outgoing {
@@ -183,14 +157,6 @@ private object Outgoing {
       command: Option[FrontCommand],
       reply: Promise[FrontCommand]
   )
-
-  @tailrec
-  private def answer(opened: PacketSocket, packet: JicpPacket): JicpPacket = {
-    val response = opened.read()
-    // 前に送って切れたコマンドの返事が、残っていることがあります
-    if (packet.session.isEmpty || response.session == packet.session) response
-    else answer(opened, packet)
-  }
 
   private def read(
       response: JicpPacket,

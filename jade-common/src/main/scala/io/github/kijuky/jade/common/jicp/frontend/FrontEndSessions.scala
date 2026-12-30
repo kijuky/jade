@@ -103,7 +103,9 @@ private[jade] final class FrontEndSessions(
       asked,
       command => {
         downstream.send(command)
-        ()
+        // 休んでいる FrontEnd は、起こせません。溜まり始めたら、つなぎ直されるのを待ちます
+        if (downstream.wake())
+          sessions.get(id).foreach(awaitReturn(id, _))
       }
     ).map(backEnd => {
       val session =
@@ -124,6 +126,20 @@ private[jade] final class FrontEndSessions(
     })
   }
 
+  /** 再接続されないまま、FrontEnd の指定した時間を過ぎたら、コンテナーを閉じます。 */
+  def awaitReturn(id: MediatorId, session: FrontEndSession): Unit = {
+    val disconnection = session.disconnections.incrementAndGet()
+    engine.after(session.grace)(Future({
+      // 作り直されたコンテナーは、閉じません
+      if (
+        session.disconnections.get() == disconnection &&
+        !session.downstream.attached && !session.downstream.resting &&
+        get(id).contains(session)
+      ) end(id)
+    }))
+    ()
+  }
+
   // 成功の返事が来るまで、SYNCH を送り直します
   def synchLater(id: MediatorId, session: FrontEndSession): Unit = {
     engine.after(SynchDelay)(Future({
@@ -140,6 +156,8 @@ private[jade] final class FrontEndSessions(
       session: FrontEndSession,
       packet: JicpPacket
   ): Unit = {
+    if (packet.packetType == PacketType.Response)
+      session.downstream.answered(packet.session)
     val number = session.synch.get()
     if (
       packet.packetType == PacketType.Response && number.isDefined &&

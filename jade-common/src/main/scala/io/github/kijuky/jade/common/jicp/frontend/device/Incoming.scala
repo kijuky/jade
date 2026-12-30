@@ -28,13 +28,15 @@ private[device] final class Incoming(
 ) {
   private val socket = AtomicReference(Option.empty[PacketSocket])
   private val closed = AtomicBoolean()
+  private val paused = AtomicBoolean()
   private val hurried = Semaphore(0)
 
   // 返事が届かなければ同じ番号で送り直されるので、つなぎ直しても覚えておきます
   private val answered = AtomicReference(Option.empty[JicpPacket])
 
   /** 最後に答えたコマンドの番号です。まだ無ければ、最初の番号の 1 つ前です。 */
-  def last: Int = answered.get().flatMap(_.session).fold(15)(identity)
+  def last: Int =
+    answered.get().flatMap(_.session).fold(Incoming.NothingYet)(identity)
 
   def start(): Unit = {
     Thread.ofVirtual().name("jade-front-end-in").start(() => run())
@@ -44,7 +46,17 @@ private[device] final class Incoming(
   /** 今の接続は使えないので、すぐにつなぎ直します。 */
   def refresh(): Unit = {
     hurried.release()
-    socket.getAndSet(None).foreach(_.close())
+    disconnect()
+  }
+
+  def disconnect(): Unit = socket.getAndSet(None).foreach(_.close())
+
+  /** [[resume]] まで、切れてもつなぎ直しません。 */
+  def pause(): Unit = paused.set(true)
+
+  def resume(): Unit = {
+    paused.set(false)
+    hurried.release()
   }
 
   def close(): Unit = {
@@ -66,9 +78,20 @@ private[device] final class Incoming(
         case Failure(_: Mediator.Refused) => refused()
         case _                            => ()
       }
-      if (!closed.get())
-        hurried.tryAcquire(retry.toMillis, TimeUnit.MILLISECONDS)
+      waitTurn()
       run()
+    }
+
+  @tailrec
+  private def waitTurn(): Unit =
+    if (!closed.get()) {
+      if (paused.get()) {
+        hurried.acquire()
+        waitTurn()
+      } else {
+        hurried.tryAcquire(retry.toMillis, TimeUnit.MILLISECONDS)
+        ()
+      }
     }
 
   // 接続が切れると、例外で終わります
@@ -107,4 +130,10 @@ private[device] final class Incoming(
     if (packet.session.isDefined) answered.set(Some(response))
     response
   }
+}
+
+private[device] object Incoming {
+
+  /** まだコマンドを受け取っていないときの、[[Incoming.last]] です。 */
+  val NothingYet = 15
 }
