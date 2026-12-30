@@ -21,6 +21,7 @@ import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.common.runtime.Engine
 
+import java.util.concurrent.atomic.AtomicBoolean
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.concurrent.Promise
@@ -42,6 +43,9 @@ private[jade] final class Follower private (
   private val registration =
     ReplicaRegistration(leader, state, transport, node)
 
+  // 引き継いだ後は、このノードはバックアップに戻りません
+  private val succeeded = AtomicBoolean()
+
   // 応答が続けて無くなると、最後の状態で完了します
   private def watch(platformName: PlatformName, left: Int): Future[Snapshot] =
     engine
@@ -53,12 +57,15 @@ private[jade] final class Follower private (
         if (node.exited) Future.never
         else if (remaining > 0) watch(platformName, remaining)
         else
-          state.first.fold(
-            Future.successful(
-              state.snapshot(platformName, leader.endpoint, registration.name)
-            )
-          )(yieldTo(platformName, _))
+          state.first.fold(succeed(platformName))(yieldTo(platformName, _))
       })
+
+  private def succeed(platformName: PlatformName): Future[Snapshot] = {
+    succeeded.set(true)
+    Future.successful(
+      state.snapshot(platformName, leader.endpoint, registration.name)
+    )
+  }
 
   // 先のバックアップが生きていれば、引き継ぎを任せます。引き継ぐと通知してくるまで待ちます
   private def yieldTo(
@@ -107,7 +114,9 @@ private[jade] final class Follower private (
         .ping(command)
         .getOrElse(command match {
           case ManagerDead(dead, notifying) =>
-            switchTo(TransportAddress(dead), TransportAddress(notifying))
+            // 残した一覧から呼び戻されて、引き継いだメインのバックアップとして登録し直さないようにします
+            if (!succeeded.get())
+              switchTo(TransportAddress(dead), TransportAddress(notifying))
             Future.successful(Command.ok(Value.Null))
           case _ => Future.successful(Command.ok(update(command)))
         })
