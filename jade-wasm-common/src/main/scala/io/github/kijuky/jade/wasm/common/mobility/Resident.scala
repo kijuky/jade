@@ -10,6 +10,7 @@ import io.github.kijuky.jade.wasm.common.Step
 import io.github.kijuky.jade.wasm.common.WasmHost
 import scodec.bits.ByteVector
 
+import java.time.Instant
 import scala.annotation.tailrec
 import scala.collection.immutable.Queue
 
@@ -19,6 +20,7 @@ import scala.collection.immutable.Queue
   *
   * @param held モジュールにまだ渡していないメッセージです
   * @param visits 移ってきた会話と、そのときの移動元の名前です
+  * @param alarm モジュールのタイマーの時刻です。移動先には運びません
   */
 private[wasm] final case class Resident private[mobility] (
     host: WasmHost,
@@ -28,9 +30,11 @@ private[wasm] final case class Resident private[mobility] (
     phase: Phase,
     held: Queue[AclMessage],
     visits: Map[ConversationId, String],
-    starting: Option[ByteVector]
+    starting: Option[ByteVector],
+    alarm: Option[Instant]
 ) extends Automaton
     with Departing
+    with Timing
     with Arriving {
   override def begin: Reaction =
     phase match {
@@ -48,7 +52,7 @@ private[wasm] final case class Resident private[mobility] (
       case Phase.Waiting(arrival, _)    => announce(arrival)
       case Phase.Gone(there, to, false) => transfer(there, to)
       case Phase.Gone(_, _, true)       => Reaction(this, Seq(Effect.Stop))
-      case _: Phase.Running             => Reaction(this, Nil)
+      case Phase.Running(guest)         => ring(guest)
     }
 
   override def close(): Unit = {
@@ -149,22 +153,24 @@ private[wasm] final case class Resident private[mobility] (
 
   @tailrec
   private def after(step: Step, before: Seq[Effect]): Reaction = {
+    val now = arranged(step)
     val effects =
       before ++ step.logged.map(Effect.Log.apply) ++
-        step.sent.map(Effect.Send.apply)
+        step.sent.map(Effect.Send.apply) ++
+        step.alarm.toSeq.flatMap(_ => now.remind)
     (phase, step.destination) match {
-      case _ if step.quits => Reaction(this, effects :+ Effect.Stop)
+      case _ if step.quits => Reaction(now, effects :+ Effect.Stop)
       case (Phase.Running(guest), Some(dock)) =>
-        val left = leave(guest, dock)
+        val left = now.leave(guest, dock)
         left.copy(effects = effects ++ left.effects)
       case (Phase.Running(guest), None) if held.nonEmpty =>
         val (message, rest) = held.dequeue
         guest.receive(message) match {
-          case Right(next)   => copy(held = rest).after(next, effects)
+          case Right(next)   => now.copy(held = rest).after(next, effects)
           case Left(problem) =>
-            Reaction(this, effects :+ Effect.Log(problem) :+ Effect.Stop)
+            Reaction(now, effects :+ Effect.Log(problem) :+ Effect.Stop)
         }
-      case _ => Reaction(this, effects)
+      case _ => Reaction(now, effects)
     }
   }
 
@@ -189,7 +195,8 @@ private[wasm] object Resident {
       Phase.Running(guest),
       Queue.empty,
       Map.empty,
-      Some(arguments)
+      Some(arguments),
+      None
     )
 
   /** 移ってくるのを待つエージェントです。 */
@@ -208,6 +215,7 @@ private[wasm] object Resident {
       Phase.Waiting(arrival, None),
       Queue.empty,
       Map.empty,
+      None,
       None
     )
 }

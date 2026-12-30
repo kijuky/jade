@@ -11,6 +11,8 @@ HOST("send") int host_send(const char *text, unsigned length);
 HOST("self") unsigned host_self(char *to, unsigned capacity);
 HOST("now") long long host_now(void);
 HOST("move") int host_move(const char *dock, unsigned length);
+// ミリ秒です。過ぎると wake が呼ばれます。0 なら取り消します
+HOST("wake_after") void host_wake_after(unsigned delay);
 HOST("quit") void host_quit(void);
 HOST("state") void host_state(const char *data, unsigned length);
 HOST("log") void host_log(const char *text, unsigned length);

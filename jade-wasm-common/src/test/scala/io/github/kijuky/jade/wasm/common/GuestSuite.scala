@@ -133,4 +133,19 @@ class GuestSuite extends munit.FunSuite {
     val refused = Guest.load(EndiveRuntime, empty, reach, limits)
     assert(refused.left.exists(_.contains("does not export")), refused)
   }
+
+  test("タイマーを使うモジュールが、起こされる関数を公開していなければ、ロードしない") {
+    // wake_after をインポートするだけのモジュールです
+    val header = ByteVector(0, 'a', 's', 'm', 1, 0, 0, 0)
+    val types = ByteVector(1, 5, 1, 0x60, 1, 0x7f, 0)
+    val from = ByteVector.view("jade_agent_1".getBytes)
+    val name = ByteVector.view("wake_after".getBytes)
+    val imports =
+      ByteVector(2, 27, 1, 12) ++ from ++ ByteVector(10) ++ name ++
+        ByteVector(0, 0)
+    val refused =
+      Guest.load(EndiveRuntime, header ++ types ++ imports, reach, limits)
+    val missing = refused.left.toOption.toSeq.flatMap(_.split("\\W+"))
+    assert(missing.contains("wake"), refused)
+  }
 }

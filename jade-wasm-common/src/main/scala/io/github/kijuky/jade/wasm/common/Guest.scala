@@ -19,17 +19,19 @@ import java.util.concurrent.atomic.AtomicReference
   * @param quits 終了を頼まれたかどうかです
   * @param logged ログに出力する文です
   * @param saved `save` が渡した状態です
+  * @param alarm 次に `wake` を呼ぶまでのミリ秒です。0 なら取り消しです
   */
 private[wasm] final case class Step(
     sent: Seq[AclMessage],
     destination: Option[AgentId],
     quits: Boolean,
     logged: Seq[String],
-    saved: Option[ByteVector]
+    saved: Option[ByteVector],
+    alarm: Option[Long]
 )
 
 private[wasm] object Step {
-  val empty: Step = Step(Nil, None, false, Nil, None)
+  val empty: Step = Step(Nil, None, false, Nil, None, None)
 }
 
 /** 動いているモジュールです。移動プロトコル（wiki の「WASM エージェントの移動プロトコル」）の「モジュールとホスト」のとおりに呼びます。
@@ -50,6 +52,10 @@ private[wasm] final class Guest private (
 
   def receive(message: AclMessage): Either[String, Step] =
     call("receive", Guest.bytes(AclCodec.encode(message)))
+
+  /** タイマーの時刻が来ました。`wake_after` をインポートしたモジュールだけに呼びます。 */
+  def wake(): Either[String, Step] =
+    run(instance.call("wake", Nil))
 
   def save(): Either[String, ByteVector] =
     run(instance.call("save", Nil))
@@ -102,7 +108,10 @@ private[wasm] object Guest {
     Bounded
       .run(limits.step)({
         val module = runtime.load(code)
-        val missing = Required -- module.exports
+        // タイマーを使うモジュールは、起こされる関数もエクスポートします
+        val awaited =
+          Option.when(module.imports.contains(Abi -> "wake_after"))("wake")
+        val missing = Required ++ awaited -- module.exports
         require(missing.isEmpty, s"does not export ${missing.mkString(", ")}")
         val unknown =
           module.imports -- host.map(offered => (offered.module, offered.name))

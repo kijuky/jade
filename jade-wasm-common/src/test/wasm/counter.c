@@ -2,6 +2,7 @@
 //
 //   add            1 つ数えて、今の数を返します
 //   go <行き先>    行き先の受け入れエージェントに移り、着いたら頼んだ相手に通知します
+//   after <ミリ秒>  時間が過ぎたら、1 つ数えて、頼んだ相手に今の数を通知します。0 なら取り消します
 //   where          自分の agent-identifier を返します
 //   say <メッセージ>  渡された ACL メッセージを、そのまま送ります。拒否されたら、理由を返します
 //   flood、chatter  拒否されるまで（多くても 20000 回）、送るかログに出力します。数は、最後の答えに変えます
@@ -168,10 +169,15 @@ static const char *refusal(int answer) {
   return answer == FORBIDDEN ? "forbidden" : answer == TOO_MUCH ? "too-much" : "unreadable";
 }
 
-static void go(text sender, text dock) {
-  if (sender.length > PEER) return;
+static int keep(text sender) {
+  if (sender.length > PEER) return 0;
   kept.length = sender.length;
   for (unsigned i = 0; i < sender.length; i++) kept.peer[i] = sender.at[i];
+  return 1;
+}
+
+static void go(text sender, text dock) {
+  if (!keep(sender)) return;
   int refused = host_move(dock.at, dock.length);
   if (refused) inform(sender, none, refusal(refused), none);
 }
@@ -179,6 +185,11 @@ static void go(text sender, text dock) {
 static int starts(text value, const char *head) {
   unsigned length = size(head);
   return value.length > length && same((text){value.at, length}, head);
+}
+
+EXPORT("wake") void wake(void) {
+  kept.count++;
+  inform((text){kept.peer, kept.length}, none, "woke", none);
 }
 
 EXPORT("receive") void receive(const char *data, unsigned length) {
@@ -197,6 +208,10 @@ EXPORT("receive") void receive(const char *data, unsigned length) {
     inform(sender, conversation, "count", none);
   } else if (starts(content, "go ")) {
     go(sender, (text){content.at + 3, content.length - 3});
+  } else if (starts(content, "after ")) {
+    unsigned delay = 0;
+    for (unsigned i = 6; i < content.length; i++) delay = delay * 10 + (content.at[i] - '0');
+    if (keep(sender)) host_wake_after(delay);
   } else if (starts(content, "say ")) {
     // 渡された ACL メッセージを、そのまま送ります
     int answer = host_send(content.at + 4, content.length - 4);
