@@ -4,6 +4,7 @@ import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.ams.Origins
 import io.github.kijuky.jade.common.ams.observation.Introspection
+import io.github.kijuky.jade.common.concurrent.Gate
 import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.local.IntraPlatform
 import io.github.kijuky.jade.common.local.LocalAgents
@@ -36,13 +37,6 @@ private[pekko] object PlatformWiring {
   type Connect =
     (LocalAgents, Scope) => Future[(String, Option[IntraPlatform])]
 
-  // できあがった後は呼んだスレッドでそのまま実行するので、届いた順が保たれます
-  private def whenReady(ready: Promise[PekkoPlatform])(
-      use: PekkoPlatform => Unit
-  ): Unit = {
-    ready.future.foreach(use)(using ExecutionContext.parasitic)
-  }
-
   def create(
       scopes: Scopes,
       connect: Connect,
@@ -54,6 +48,8 @@ private[pekko] object PlatformWiring {
     val agents = TrieMap.empty[String, ActorRef[AclMessage]]
     // エージェントが起動するのはできあがった後なので、止まったことの知らせは必ず届きます
     val ready = Promise[PekkoPlatform]()
+    // できあがる前に届いたものは、できあがってから、届いた順に扱います
+    val whenReady = Gate(ready.future)
     given scope: Scope = scopes.open("jade-on-pekko")
     val system = scope.system
     val guardian =
@@ -61,14 +57,10 @@ private[pekko] object PlatformWiring {
         Guardian(
           agents,
           localName => {
-            ready.future.foreach(_.started(LocalName(localName)))(using
-              ExecutionContext.parasitic
-            )
+            whenReady.pass(_.started(LocalName(localName)))
           },
           localName => {
-            ready.future.foreach(_.stopped(LocalName(localName)))(using
-              ExecutionContext.parasitic
-            )
+            whenReady.pass(_.stopped(LocalName(localName)))
           }
         ),
         "agents"
@@ -77,6 +69,7 @@ private[pekko] object PlatformWiring {
     val controlled = Promise[AgentControl]()
     // 出来事は、できあがる前にも起きるので、順番を保って後から渡します
     val watching = Promise[Introspection]()
+    val whenWatching = Gate(watching.future)
     val loader = system.dynamicAccess.classLoader
     val origins =
       Origins(className => PekkoAgentProvider.find(className, loader).nonEmpty)
@@ -85,18 +78,16 @@ private[pekko] object PlatformWiring {
         agents,
         system,
         (message, receiver, reason) => {
-          whenReady(ready)(_.bounce(message, receiver, reason))
+          whenReady.pass(_.bounce(message, receiver, reason))
         },
         controlled.future,
         (message, receiver) => {
-          whenReady(ready)(_.router.forward(message, receiver))
+          whenReady.pass(_.router.forward(message, receiver))
         },
         ready.future.map(_.address),
         event => {
           origins.observe(event)
-          watching.future.foreach(_.publish(event))(using
-            ExecutionContext.parasitic
-          )
+          whenWatching.pass(_.publish(event))
         }
       )
     // 外から届くメッセージも、エージェントが送るものと同じ経路で配ります
@@ -104,7 +95,7 @@ private[pekko] object PlatformWiring {
     // 配ると、その名前の持ち主の権限で AMS が操作します
     val inbound: (AclMessage, Seq[AgentId]) => Unit =
       (message, to) => {
-        whenReady(ready)(platform => {
+        whenReady.pass(platform => {
           message.sender
             .filter(_.claims(platform.name))
             .fold({
@@ -131,7 +122,7 @@ private[pekko] object PlatformWiring {
             PlatformName(name),
             at.host,
             message => {
-              whenReady(ready)(_.router.route(message))
+              whenReady.pass(_.router.route(message))
             }
           )
         introspection.publish(
