@@ -2,6 +2,7 @@ package io.github.kijuky.jade.common.local
 
 import io.github.kijuky.jade.common.model.ClassName
 import io.github.kijuky.jade.common.model.LocalName
+import io.github.kijuky.jade.common.model.TransportAddress
 
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
@@ -21,6 +22,15 @@ private[jade] trait AgentControl {
       className: ClassName,
       arguments: Seq[String]
   ): Future[Unit]
+
+  /** クラス名で指定された MTP を足して、相手に通知するアドレスを返します。 */
+  def installMtp(
+      address: TransportAddress,
+      className: ClassName
+  ): Future[TransportAddress]
+
+  /** `address` の MTP をやめます。 */
+  def uninstallMtp(address: TransportAddress): Future[Boolean]
 
   /** このコンテナーを終了します。 */
   def shutdown(): Unit
