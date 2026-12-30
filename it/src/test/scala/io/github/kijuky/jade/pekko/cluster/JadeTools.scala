@@ -9,6 +9,7 @@ import jade.core.AID
 import jade.core.Profile
 import jade.core.ProfileImpl
 import jade.core.Runtime as JadeRuntime
+import jade.imtp.leap.LocalDispatcher
 import jade.lang.acl.ACLMessage
 import jade.wrapper.AgentContainer
 
@@ -16,6 +17,7 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.util.logging.Level
 import java.util.logging.Logger
+import scala.annotation.tailrec
 import scala.concurrent.Await
 import scala.concurrent.Promise
 import scala.concurrent.duration.*
@@ -51,9 +53,7 @@ private[jade] object JadeTools {
   def echoMain(mainPort: Port): AgentContainer = {
     // JADE は起動と終了をログに出すので、テストの間は止めます
     Logger.getLogger("").setLevel(Level.OFF)
-    val runtime = JadeRuntime.instance()
-    runtime.setCloseVM(false)
-    val main = runtime.createMainContainer(profile(true, mainPort))
+    val main = startMain(profile(true, mainPort))
     main.acceptNewAgent("jade-echo", JadeAgent(jadeEcho)).start()
     main
   }
@@ -67,10 +67,27 @@ private[jade] object JadeTools {
       Profile.MTPS,
       s"jade.mtp.http.MessageTransportProtocol($address)"
     )
+    startMain(settings)
+  }
+
+  private def startMain(settings: ProfileImpl): AgentContainer = {
+    awaitClosed()
     val runtime = JadeRuntime.instance()
     runtime.setCloseVM(false)
     runtime.createMainContainer(settings)
   }
+
+  /** 前のテストの JADE は、止めてから 1 秒ほど通信を閉じません。その間は、別の名前のプラットフォームを起動できないので、閉じるまで待ちます。 */
+  def awaitClosed(): Unit = {
+    awaitClosed(tries = 200)
+  }
+
+  @tailrec
+  private def awaitClosed(tries: Int): Unit =
+    if (tries > 0 && !LocalDispatcher.closed) {
+      Thread.sleep(50)
+      awaitClosed(tries - 1)
+    }
 
   /** JADE は封筒に指定が無いと US-ASCII で送るので、日本語は UTF-8 を指定します。 */
   def utf8(message: ACLMessage): ACLMessage = {

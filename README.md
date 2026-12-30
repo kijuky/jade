@@ -209,6 +209,77 @@ val program: ZIO[Scope, Throwable, AgentId] =
 - `ZioPlatform.standby(leader, containers, http)` で、JADE、`jade-on-pekko`、`jade-on-zio` のメインコンテナーの予備になります。メインコンテナーが応答しなくなると、`standby.takenOver` で引き継いだメインコンテナーが返ります。JADE の複製と同じく、DF の登録は引き継ぎません
 - 監視の道具（RMA、Sniffer、Introspector）に、コンテナーと MTP、エージェントの誕生、中断、再開、終了、メッセージの送信と受信を知らせます
 
+## jade-wasm、jade-on-pekko-wasm、jade-on-zio-wasm
+
+WebAssembly で書いたエージェントを動かし、状態を持ったまま、別のプラットフォームに移します。同じモジュールが、本物の JADE、`jade-on-pekko`、`jade-on-zio` のどれでも動き、間を行き来できます。JADE 本体は変えていません。実験的なモジュールです。
+
+```scala
+// JADE で使う場合
+libraryDependencies += "io.github.kijuky" %% "jade-wasm" % "<version>"
+// jade-on-pekko で使う場合
+libraryDependencies += "io.github.kijuky" %% "jade-on-pekko-wasm" % "<version>"
+// jade-on-zio で使う場合
+libraryDependencies += "io.github.kijuky" %% "jade-on-zio-wasm" % "<version>"
+```
+
+モジュールの作り方と移動の手順は、言語によらない約束として [PROTOCOL.md](jade-wasm-common/PROTOCOL.md) にあります。C で書いた例は [counter.c](jade-wasm-common/src/test/wasm/counter.c) です。
+
+```scala
+import io.github.kijuky.jade.common.model.*
+import io.github.kijuky.jade.wasm.*
+import io.github.kijuky.jade.wasm.common.*
+import io.github.kijuky.jade.wasm.common.runtime.EndiveRuntime
+import java.nio.file.Path
+import java.time.Clock
+
+given Clock = Clock.systemUTC()
+
+val counter =
+  AgentCode.read(
+    "example.Counter",
+    "1",
+    Path.of("counter.wasm"),
+    // 要る権限の申告です。書かない機能は使えません。AMS と DF には、名指しで書いたときだけ送れます
+    Need.required(Permission.sendToAnyone),
+    Need.optional(Permission.moveAnywhere)
+  )
+
+// 既定ではすべて断ります。受け入れる相手、モジュール、使わせる権限を足します
+val admission =
+  Admission.none.allow(
+    PlatformName("pekko"),
+    counter.kind.hash,
+    Permission.sendToAnyone,
+    Permission.moveAnywhere
+  )
+
+val host = WasmHost(EndiveRuntime, admission, Limits.standard)
+
+// container は、JADE の AgentContainer です
+container.acceptNewAgent("wasm-dock", WasmDock(host)).start()
+container.acceptNewAgent("counter", WasmAgent(host, counter)).start()
+```
+
+`jade-on-pekko` では、同じ `WasmHost` を使って、次のように起動します。
+
+```scala
+import io.github.kijuky.jade.pekko.wasm.WasmAgents
+
+platform.spawn(LocalName("wasm-dock"), WasmAgents.dock(platform, host))
+platform.spawn(LocalName("counter"), WasmAgents.agent(host, counter))
+```
+
+`jade-on-zio` でも同じ書き方です。`WasmAgents` は `io.github.kijuky.jade.zio.wasm` にあります。
+
+- **移動:** プラットフォームの間を、普通の ACL メッセージで移ります。通信が途中で切れても、両方で動くことも、両方から消えることもありません。プロセスが落ちたときは対象外です。
+- **名前:** `counter@jade` は、移った先で `counter@pekko` になります。元の名前に届いたメッセージは、しばらく転送されます。戻ってくると、元の名前に戻ります。移る先に同じ名前のエージェントが居ると、移れません。
+- **権限:** 広い権限（`*` と `@pekko`）でも、AMS と DF には送れません。`Permission.send("ams@pekko")` のように、申告と許可の両方に名指しで書きます。相手を絞った権限で別のプラットフォームに送るときは、`host.locate(PlatformName("pekko"), TransportAddress("http://..."))` で場所を教えます。
+- **制限:** 1 回の呼び出しの時間と、線形メモリの大きさに上限があります。超えたエージェントだけが終わります。送信と記録は、1 回の呼び出しで 100 通と 1 MiB、1 分で 1000 通と 10 MiB までです。超えた分は断り、エージェントは続きます。値は `Limits` で変えられます。
+- **create-agent:** `WasmAgents.register(host)`（`jade-wasm`）を呼ぶと、JADE の AMS の create-agent で、クラス名の代わりに `example.Counter[runtime=wasm,version=1,sha256=...]` と書いて起動できます。
+- **実行環境:** Java だけで書かれた [Endive](https://endive.run/) の、インタープリターです。`WasmRuntime` を実装すると、ほかの実行環境に替えられます。
+
+JADE の `doMove()`（同じプラットフォームの中の、コンテナー間の移動）には、まだ対応していません。
+
 ## 由来
 
 - ソースは [dpsframework/jade-platform](https://github.com/dpsframework/jade-platform) の [`3f503ae`](https://github.com/dpsframework/jade-platform/commit/3f503ae) から、`jade/src/main/java/jade`、`jade/src/main/java/FIPA`、`jade/src/main/java/fipa.idl`、`LICENSE` を取り込んだものです。
@@ -243,7 +314,7 @@ sbt it/test   # 通信するテストと、本物の JADE や IIOP との結合�
 
 `v2.0.0` の形式のタグを push すると、GitHub Actions が [sbt-ci-release](https://github.com/sbt/sbt-ci-release) で署名して Central に公開します。**確認の操作はなく、公開した版は取り消せません。**
 
-公開するのは、`jade-4.6.0`、`jade-for-scala`、`jade-common`、`jade-on-pekko`、`jade-on-pekko-iiop`、`jade-on-zio` で、どれも同じ版です。CI は、`publishLocal` が通ることを確かめます。
+公開するのは、`jade-4.6.0`、`jade-for-scala`、`jade-common`、`jade-on-pekko`、`jade-on-pekko-iiop`、`jade-on-zio`、`jade-wasm-common`、`jade-wasm`、`jade-on-pekko-wasm`、`jade-on-zio-wasm` で、どれも同じ版です。CI は、`publishLocal` が通ることを確かめます。
 
 リポジトリの Secrets に次の 4 つが必要です。
 
@@ -258,9 +329,9 @@ sbt it/test   # 通信するテストと、本物の JADE や IIOP との結合�
 
 | 対象 | ライセンス |
 |---|---|
-| `jade`、`jade-common`、`jade-on-pekko`、`jade-on-pekko-iiop`、`jade-on-zio` | [GNU Lesser General Public License 2.1](jade/src/main/resources/META-INF/LICENSE) |
+| `jade`、`jade-common`、`jade-on-pekko`、`jade-on-pekko-iiop`、`jade-on-zio`、`jade-wasm-common`、`jade-wasm`、`jade-on-pekko-wasm`、`jade-on-zio-wasm` | [GNU Lesser General Public License 2.1](jade/src/main/resources/META-INF/LICENSE) |
 | それ以外 | [Apache License 2.0](LICENSE) |
 
-`jade-common` と `jade-on-pekko` は JADE に依存しませんが、JADE のソースを参照して書いた部分があるので LGPL です。`jade-on-zio` は、その `jade-common` の上に作っているので LGPL です。
+`jade-common` と `jade-on-pekko` は JADE に依存しませんが、JADE のソースを参照して書いた部分があるので LGPL です。`jade-on-zio` と、WASM のモジュール（`jade-wasm-common` など）は、その `jade-common` の上に作っているので LGPL です。
 
 `jade-for-scala` は JADE を依存として使います。組み合わせて配るときは、JADE の LGPL の条件も満たしてください。
