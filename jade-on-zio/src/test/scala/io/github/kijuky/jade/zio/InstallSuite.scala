@@ -9,6 +9,7 @@ import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.zio.mtp.Mtp
 import io.github.kijuky.jade.zio.mtp.MtpProvider
 import zio.Exit
+import zio.Promise
 import zio.Queue
 import zio.Ref
 import zio.Scope
@@ -87,11 +88,13 @@ class InstallSuite extends munit.FunSuite {
     val events =
       ZioTesting.run(
         testMtp.flatMap((_, events, mtp) => {
-          val leaving =
-            ZioAgent(_ => {
-              ZIO.addFinalizer(events.update(_ :+ "agent stopped")) *> ZIO.never
-            })
           for {
+            started <- Promise.make[Nothing, Unit]
+            leaving =
+              ZioAgent(_ => {
+                ZIO.addFinalizer(events.update(_ :+ "agent stopped")) *>
+                  started.succeed(()) *> ZIO.never
+              })
             scope <- Scope.make
             platform <-
               ZioPlatform
@@ -99,6 +102,8 @@ class InstallSuite extends munit.FunSuite {
                 .provideEnvironment(ZEnvironment(scope))
             _ <- platform.install(mtp)
             _ <- platform.spawn(LocalName("leaving"), leaving)
+            // 起動してすぐに止めると、終わりの処理を登録する前に止まることがあります
+            _ <- started.await
             _ <- platform.spawn(LocalName("echo"), ZioTesting.echo("zio"))
             _ <-
               ZioTesting.asks(

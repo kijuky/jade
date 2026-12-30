@@ -9,6 +9,7 @@ import io.github.kijuky.jade.common.jicp.frontend.Downstream
 import io.github.kijuky.jade.common.jicp.frontend.FrontEndReplies
 import io.github.kijuky.jade.common.jicp.frontend.FrontEndSession
 import io.github.kijuky.jade.common.model.MediatorId
+import io.github.kijuky.jade.zio.jicp.Listener
 import io.github.kijuky.jade.zio.jicp.PacketReader
 import scodec.bits.ByteVector
 import zio.Scope
@@ -16,7 +17,6 @@ import zio.Task
 import zio.UIO
 import zio.ZIO
 
-import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.ArrayBlockingQueue
 
@@ -24,18 +24,17 @@ import java.util.concurrent.ArrayBlockingQueue
 private[zio] final class FrontEndSockets(replies: FrontEndReplies) {
 
   /** 受け付けを続けます。`Scope` を閉じると、開いている接続も切ります。 */
-  def accept(server: ServerSocket): ZIO[Scope, Throwable, Nothing] =
-    ZIO
-      .attemptBlockingCancelable(server.accept())(ZIO.succeed(server.close()))
-      .flatMap(socket => connection(socket).forkScoped)
+  def accept(listener: Listener): ZIO[Scope, Throwable, Nothing] =
+    listener.accept
+      .flatMap(socket => connection(listener, socket).forkScoped)
       .forever
 
-  private def connection(socket: Socket): UIO[Unit] =
+  private def connection(listener: Listener, socket: Socket): UIO[Unit] =
     ZIO
       .scoped(
-        ZIO
-          .fromAutoCloseable(ZIO.succeed(socket))
-          .flatMap(_ => PacketReader.make(socket))
+        listener
+          .owned(socket)
+          .flatMap(PacketReader.make)
           .flatMap(reader => {
             reader.next.flatMap(_.fold(ZIO.unit)(request => {
               if (request.packetType == PacketType.CreateMediator)

@@ -11,8 +11,8 @@ import io.github.kijuky.jade.common.jicp.frontend.SplitContainer
 import io.github.kijuky.jade.common.security.Login
 import io.github.kijuky.jade.zio.frontend.FrontEndSockets
 import io.github.kijuky.jade.zio.frontend.ZioSplitMember
-import io.github.kijuky.jade.zio.jicp.JicpSockets
 import io.github.kijuky.jade.zio.jicp.Joining
+import io.github.kijuky.jade.zio.jicp.Listener
 import io.github.kijuky.jade.zio.jicp.ZioEngine
 import zio.Exit
 import zio.Scope
@@ -76,20 +76,17 @@ object ZioFrontEnds {
             )
           }
         )(using engine)
-      server <-
-        ZIO.fromAutoCloseable(
-          ZIO.attemptBlocking(JicpSockets.listen(at, security))
-        )
+      listener <- Listener.open(at, security)
       _ <- ZIO.addFinalizer(ZIO.succeed(sessions.endAll()))
       sockets =
         FrontEndSockets(FrontEndReplies(at.host, sessions)(using engine))
       connections <- ZIO.acquireRelease(Scope.make)(_.close(Exit.unit))
       _ <-
         sockets
-          .accept(server)
+          .accept(listener)
           .provideEnvironment(ZEnvironment(connections))
           .forkScoped
-    } yield ZioFrontEnds(Port(server.getLocalPort))
+    } yield ZioFrontEnds(listener.port)
 
   // FrontEnd ごとの Scope で参加して、BackEnd を閉じると、その Scope を閉じます
   private def split(
