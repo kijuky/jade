@@ -12,6 +12,8 @@ import io.github.kijuky.jade.common.security.Transport
 import io.github.kijuky.jade.pekko.PekkoPlatform
 import io.github.kijuky.jade.pekko.TestClock.given
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
+import io.github.kijuky.jade.pekko.interop.JadeEchoAgent
+import io.github.kijuky.jade.pekko.interop.JadeProcesses
 
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -37,6 +39,24 @@ class SecuritySuite extends SecuredPlatform {
           )
         )
       assert(anonymous.isFailure)
+    })
+  }
+
+  test("利用者を名乗らない JADE のコンテナーには、JADE が分かる形で断る") {
+    Using.resource(secured)(main => {
+      val jade =
+        JadeProcesses.startJadeContainer(
+          ContainerTools.joinPort(main),
+          s"echo:${classOf[JadeEchoAgent].getName}"
+        )
+      Using.resource(JadeProcesses.jadeResource(jade))(_ => {
+        assert(jade.waitFor(30, TimeUnit.SECONDS), "JADE is still running")
+      })
+      val output = JadeProcesses.outputs().mkString
+      assert(
+        output.contains("Authentication or authorization failure"),
+        output
+      )
     })
   }
 

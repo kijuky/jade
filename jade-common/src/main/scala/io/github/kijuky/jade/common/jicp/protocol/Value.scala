@@ -115,9 +115,9 @@ private[jade] final case class Command(
     params: Seq[Value]
 ) {
 
-  /** 相手が断ったことは、Java の直列化の例外が返ることで分かります。 */
+  /** 相手が断ったことは、誤りの応答か、Java の直列化の例外が返ることで分かります。 */
   def refused: Boolean =
-    params.headOption.exists({
+    code == Reply.Error.code || params.headOption.exists({
       case Value.Serialized(_) => true
       case _                   => false
     })
@@ -126,4 +126,12 @@ private[jade] final case class Command(
 private[jade] object Command {
   def ok(value: Value): Command =
     Command(Reply.Ok.code, NodeId(-1), Seq(value))
+
+  /** JADE の例外のクラス名と、理由です。 */
+  def error(exception: ClassName, problem: String): Command =
+    Command(
+      Reply.Error.code,
+      NodeId(-1),
+      Seq(Value.Text(exception), Value.Text(problem))
+    )
 }
