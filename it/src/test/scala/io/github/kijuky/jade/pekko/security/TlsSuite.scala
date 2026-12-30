@@ -14,64 +14,99 @@ import io.github.kijuky.jade.pekko.interop.JadeOutput
 import io.github.kijuky.jade.pekko.interop.JadeProcesses
 import io.github.kijuky.jade.pekko.security.TestCertificates
 
+import java.nio.file.Path
 import scala.util.Using
 
 /** オリジナルの JADE の HTTPS の MTP と、HTTPS でメッセージを往復させます。 */
 class TlsSuite extends JadeOutput {
 
-  test("HTTPS で、JADE のエージェントに尋ねて答えを受け取る") {
-    val file = TestCertificates.keyStore
-    val tls = TestCertificates.context(file)
-    Using.resource(
-      ContainerTools.await(
-        PekkoPlatform.start(
-          PlatformName("secure"),
-          Endpoint.loopback(Port.Any),
-          100,
-          Security(Some(tls), None, true)
+  private def start(name: String, security: Security): PekkoPlatform =
+    ContainerTools.await(
+      PekkoPlatform.start(
+        PlatformName(name),
+        Endpoint.loopback(Port.Any),
+        100,
+        security
+      )
+    )
+
+  private def secure(file: Path): PekkoPlatform =
+    start("secure", Security(Some(TestCertificates.context(file)), None, true))
+
+  private def freeAddress(scheme: String): String =
+    s"$scheme://127.0.0.1:${ContainerTools.freePort}/acc"
+
+  /** `addresses` で待ち受けて、証明書 `file` を使う JADE のプラットフォーム `tls` です。 */
+  private def bootJade(file: Path, addresses: String*): AutoCloseable = {
+    val port = ContainerTools.freePort.toString
+    val mtps =
+      addresses.map(address => {
+        s"jade.mtp.http.MessageTransportProtocol($address)"
+      })
+    JadeProcesses.jadeResource(
+      JadeProcesses.boot(
+        Seq(
+          "-host",
+          "127.0.0.1",
+          "-port",
+          port,
+          "-local-host",
+          "127.0.0.1",
+          "-local-port",
+          port,
+          "-platform-id",
+          "tls",
+          "-mtp",
+          mtps.mkString(";"),
+          "-jade_mtp_http_https_keyStoreType",
+          "JKS",
+          "-jade_mtp_http_https_keyStoreFile",
+          file.toString,
+          // 接続してくる相手にも、証明書を求めます
+          "-jade_mtp_http_https_needClientAuth",
+          "yes",
+          "-jade_mtp_http_https_trustManagerClass",
+          "jade.mtp.http.https.FriendListAuthentication",
+          "-jade_mtp_http_https_friendListFile",
+          file.toString,
+          "-jade_mtp_http_https_friendListFilePass",
+          TestCertificates.password,
+          "-jade_mtp_http_https_keyStorePass",
+          TestCertificates.password,
+          "-agents",
+          s"answerer:${classOf[JadeEchoAgent].getName}"
         )
       )
-    )(pekko => {
+    )
+  }
+
+  private def ask(pekko: PekkoPlatform, address: String): String =
+    TlsTools.ask(
+      pekko,
+      AgentId("answerer@tls", Seq(TransportAddress(address))),
+      30
+    )
+
+  test("HTTPS で、JADE のエージェントに尋ねて答えを受け取る") {
+    val file = TestCertificates.keyStore
+    Using.resource(secure(file))(pekko => {
       assert(pekko.address.startsWith("https://"), pekko.address)
-      val jadePort = ContainerTools.freePort.toString
-      val jadeAddress = s"https://127.0.0.1:${ContainerTools.freePort}/acc"
-      val jade =
-        JadeProcesses.boot(
-          Seq(
-            "-host",
-            "127.0.0.1",
-            "-port",
-            jadePort,
-            "-local-host",
-            "127.0.0.1",
-            "-local-port",
-            jadePort,
-            "-platform-id",
-            "tls",
-            "-mtp",
-            s"jade.mtp.http.MessageTransportProtocol($jadeAddress)",
-            "-jade_mtp_http_https_keyStoreType",
-            "JKS",
-            "-jade_mtp_http_https_keyStoreFile",
-            file.toString,
-            // 接続してくる相手にも、証明書を求めます
-            "-jade_mtp_http_https_needClientAuth",
-            "yes",
-            "-jade_mtp_http_https_trustManagerClass",
-            "jade.mtp.http.https.FriendListAuthentication",
-            "-jade_mtp_http_https_friendListFile",
-            file.toString,
-            "-jade_mtp_http_https_friendListFilePass",
-            TestCertificates.password,
-            "-jade_mtp_http_https_keyStorePass",
-            TestCertificates.password,
-            "-agents",
-            s"answerer:${classOf[JadeEchoAgent].getName}"
-          )
-        )
-      Using.resource(JadeProcesses.jadeResource(jade))(_ => {
-        val to = AgentId("answerer@tls", Seq(TransportAddress(jadeAddress)))
-        assertEquals(TlsTools.ask(pekko, to, 30), "jade:hello")
+      val address = freeAddress("https")
+      Using.resource(bootJade(file, address))(_ => {
+        assertEquals(ask(pekko, address), "jade:hello")
+      })
+    })
+  }
+
+  test("HTTPS と HTTP の両方で待ち受ける JADE に、どちらでも尋ねて答えを受け取る") {
+    val file = TestCertificates.keyStore
+    Using.resource(secure(file))(pekko => {
+      Using.resource(start("plain", Security.none))(plain => {
+        val (https, http) = (freeAddress("https"), freeAddress("http"))
+        Using.resource(bootJade(file, https, http))(_ => {
+          assertEquals(ask(pekko, https), "jade:hello")
+          assertEquals(ask(plain, http), "jade:hello")
+        })
       })
     })
   }
