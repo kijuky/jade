@@ -22,6 +22,7 @@ import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.common.runtime.Engine
 
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import scala.concurrent.ExecutionContext
 import scala.concurrent.Future
 import scala.concurrent.Promise
@@ -46,19 +47,34 @@ private[jade] final class Follower private (
   // 引き継いだ後は、このノードはバックアップに戻りません
   private val succeeded = AtomicBoolean()
 
+  // 監視する相手が代わった回数です
+  private val switches = AtomicInteger()
+
   // 応答が続けて無くなると、最後の状態で完了します
-  private def watch(platformName: PlatformName, left: Int): Future[Snapshot] =
+  private def watch(platformName: PlatformName, left: Int): Future[Snapshot] = {
+    val watched = switches.get()
     engine
       .after(Follower.interval)(leader.platform(PlatformCommand.Ping))
       .map(_ => Follower.attempts)
       .recover(_ => left - 1)
-      .flatMap(remaining => {
-        // 監視をやめた後は、完了させません
-        if (node.exited) Future.never
-        else if (remaining > 0) watch(platformName, remaining)
-        else
-          state.first.fold(succeed(platformName))(yieldTo(platformName, _))
-      })
+      .flatMap(decide(platformName, watched, _))
+  }
+
+  // 引き継ぐと決めるのと、相手が代わったという通知が重ならないように、どちらもロックを取ります
+  private def decide(
+      platformName: PlatformName,
+      watched: Int,
+      left: Int
+  ): Future[Snapshot] =
+    synchronized({
+      // 監視をやめた後は、完了させません
+      if (node.exited) Future.never
+      // 相手が代わっていれば、数えた失敗は前の相手のものです
+      else if (switches.get() != watched)
+        watch(platformName, Follower.attempts)
+      else if (left > 0) watch(platformName, left)
+      else state.first.fold(succeed(platformName))(yieldTo(platformName, _))
+    })
 
   private def succeed(platformName: PlatformName): Future[Snapshot] = {
     succeeded.set(true)
@@ -96,6 +112,7 @@ private[jade] final class Follower private (
       dead: TransportAddress,
       address: TransportAddress
   ): Unit = {
+    switches.incrementAndGet()
     leader.moveTo(address)
     // 引き継ぐのは、先頭のバックアップです
     if (dead != address) state.promoteFirst()
@@ -115,8 +132,10 @@ private[jade] final class Follower private (
         .getOrElse(command match {
           case ManagerDead(dead, notifying) =>
             // 残した一覧から呼び戻されて、引き継いだメインのバックアップとして登録し直さないようにします
-            if (!succeeded.get())
-              switchTo(TransportAddress(dead), TransportAddress(notifying))
+            synchronized({
+              if (!succeeded.get())
+                switchTo(TransportAddress(dead), TransportAddress(notifying))
+            })
             Future.successful(Command.ok(Value.Null))
           case _ => Future.successful(Command.ok(update(command)))
         })
