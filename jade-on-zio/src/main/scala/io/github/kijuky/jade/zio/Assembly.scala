@@ -20,7 +20,6 @@ import io.github.kijuky.jade.common.security.crypto.Unsealing
 import io.github.kijuky.jade.zio.delivery.Outboxes
 import io.github.kijuky.jade.zio.delivery.Router
 import io.github.kijuky.jade.zio.jicp.ZioEngine
-import io.github.kijuky.jade.zio.mtp.HttpPost
 import io.github.kijuky.jade.zio.mtp.HttpReceiver
 import io.github.kijuky.jade.zio.mtp.Mtps
 import zio.Clock
@@ -89,7 +88,7 @@ private[zio] object Assembly {
   ): ZIO[Scope, Nothing, ZioPlatform] =
     for {
       scope <- ZIO.scope
-      mtps <- Mtps.make(HttpPost(security.mtp))
+      mtps <- Mtps.make(security)
       _ <- ZIO.addFinalizer(residents.stopAll)
       outboxes <- Outboxes.make(scope)
       routed <- Promise.make[Nothing, Router]

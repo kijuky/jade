@@ -27,6 +27,7 @@ import io.github.kijuky.jade.pekko.local.ActorNames
 import io.github.kijuky.jade.pekko.local.Guardian
 import io.github.kijuky.jade.pekko.local.LocalDirectory
 import io.github.kijuky.jade.pekko.local.ResidentAgents
+import io.github.kijuky.jade.pekko.mtp.MtpInstaller
 import io.github.kijuky.jade.pekko.mtp.MtpProvider
 import io.github.kijuky.jade.pekko.mtp.Mtps
 import org.apache.pekko.Done
@@ -97,13 +98,15 @@ final class PekkoPlatform private[pekko] (
     * @return 足した MTP のアドレス。相手に通知する [[io.github.kijuky.jade.common.model.AgentId]] のアドレスに使います
     */
   def install(provider: MtpProvider): Future[TransportAddress] =
-    mtps
-      .install(provider)
-      .map(address => {
-        intra.foreach(_.mtpInstalled(address))
-        local.publish(PlatformEvent.MtpAdded(address, ContainerName.Main))
-        address
-      })(using system.executionContext)
+    installer.install(provider, None)
+
+  /** [[install]] で足した MTP をやめます。`address` に無ければ `false` です。 */
+  def uninstall(address: TransportAddress): Future[Boolean] =
+    installer.uninstall(address)
+
+  // AMS への install-mtp も使います
+  private[pekko] val installer =
+    MtpInstaller(mtps, local, intra)(using system.executionContext)
 
   /** メインコンテナーの障害からの復旧に備えます。
     *
