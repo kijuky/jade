@@ -6,7 +6,7 @@ import zio.ZIO
 /** JADE の振る舞い（Behaviour）を、ZIO の組み合わせで書くためのものです。
   *
   * どれも ZIO の値を返すので、`<&>` や `zipPar` で並べると、1 つのエージェントで同時に動かせます。
-  * 振る舞いごとに [[MessageTemplate]] で受け取るメッセージを分ければ、取り合いになりません。
+  * 振る舞いごとに [[io.github.kijuky.jade.common.model.MessageTemplate]] で受け取るメッセージを分ければ、取り合いになりません。
   */
 object Behaviour {
 
