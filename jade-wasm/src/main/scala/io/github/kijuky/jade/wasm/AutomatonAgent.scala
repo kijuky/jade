@@ -103,7 +103,7 @@ abstract class AutomatonAgent private[wasm] (
   private def spawn(
       name: LocalName,
       agent: Automaton,
-      refused: () => AclMessage
+      refused: () => Option[AclMessage]
   ): Unit = {
     val started =
       Try(
@@ -113,7 +113,7 @@ abstract class AutomatonAgent private[wasm] (
       )
     started.failed.foreach(problem => {
       log(s"cannot start $name: $problem")
-      post(refused())
+      refused().foreach(post)
     })
   }
 

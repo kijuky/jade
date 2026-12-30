@@ -7,10 +7,7 @@ import io.github.kijuky.jade.common.model.ConversationId
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.wasm.common.AgentCode
-import io.github.kijuky.jade.wasm.common.Guest
-import io.github.kijuky.jade.wasm.common.Permission
 import io.github.kijuky.jade.wasm.common.WasmHost
-import scodec.bits.ByteVector
 
 import java.time.Duration
 import java.time.Instant
@@ -25,7 +22,10 @@ private[wasm] final case class Dock(
     agentId: LocalName => AgentId,
     agreements: Map[ConversationId, Dock.Agreement]
 ) extends Automaton {
-  override def begin: Reaction = Reaction(this, Nil)
+
+  /** 前のプロセスが残したエージェントがいれば、続きから起動します。 */
+  override def begin: Reaction =
+    Reaction(this, Revival.effects(host, agentId))
 
   override def wake: Reaction = Reaction(this, Nil)
 
@@ -40,7 +40,7 @@ private[wasm] final case class Dock(
       Option.when(Handoff.isPartOf(message))(message).flatMap(Handoff.read)
     handoff match {
       case Some(move: Handoff.Move) =>
-        objection(sender, move).fold({
+        Reception(host, sender, move).objection(pending.size).fold({
           val agreement =
             Dock.Agreement(AgentName.key(sender.name), move, host.clock.instant)
           val waiting = pending.updated(conversation, agreement)
@@ -81,41 +81,6 @@ private[wasm] final case class Dock(
     agreements.filter((_, agreement) => agreement.at.plus(limit).isAfter(now))
   }
 
-  /** 受け入れない理由です。 */
-  private def objection(sender: AgentId, move: Handoff.Move): Option[Reason] = {
-    val limits = host.limits
-    val known = host.residents.find(move.identity)
-    val total = host.residents.count + pending.size
-    Seq(
-      Reason.NotAllowed -> offered(sender, move).isEmpty,
-      Reason.NotPermitted -> !move.needs.forall(need => {
-        !need.required || granted(sender, move).contains(need.permission)
-      }),
-      Reason.Unsupported -> (move.abi != Guest.Abi),
-      Reason.TooLarge ->
-        (move.codeSize > limits.codeSize || move.dataSize > limits.dataSize),
-      Reason.AlreadyPresent -> known.exists(!_.away),
-      Reason.Busy -> (total >= limits.residents)
-    ).collectFirst { case (reason, true) => reason }
-  }
-
-  private def offered(
-      sender: AgentId,
-      move: Handoff.Move
-  ): Option[Seq[Permission]] =
-    host.admission.permissions(sender, move.kind.hash)
-
-  /** 宣言されたもののうち、使わせるものです。宣言に無いものは、許していても渡しません。 */
-  private def granted(
-      sender: AgentId,
-      move: Handoff.Move
-  ): Seq[Permission] = {
-    val mine = offered(sender, move).getOrElse(Nil)
-    move.needs
-      .map(_.permission)
-      .filter(wanted => mine.exists(_.covers(wanted)))
-  }
-
   private def build(
       conversation: ConversationId,
       sender: AgentId,
@@ -124,52 +89,17 @@ private[wasm] final case class Dock(
   ): Either[Reason, Effect] = {
     val known = host.residents.find(move.identity)
     val own = agentId(known.fold(move.name)(_.name))
-    for {
-      _ <- Either.cond(!known.exists(!_.away), (), Reason.AlreadyPresent)
-      code <- received(move, create.code)
-      _ <-
-        Either.cond(
-          create.data.length <= host.limits.dataSize,
-          (),
-          Reason.TooLarge
-        )
-      guest <-
-        host
-          .load(code, own, granted(sender, move))
-          .left
-          .map(_ => Reason.BadCode)
-      first <-
-        guest
-          .resume(create.data)
-          .left
-          .map(_ => {
-            guest.close()
-            Reason.BadData
-          })
-    } yield {
-      host.keep(code)
-      val arrival = Arrival(conversation, sender, guest, first)
-      known.fold(spawn(move, code, own, arrival))(_ => {
-        // 元の名前の転送エージェントが残っているので、その名前に戻します
-        host.residents.offer(arrival)
-        Effect.Send(Handoff.Returned.to(own, conversation))
+    Reception(host, sender, move)
+      .prepare(own, create.data, create.code)
+      .map({ case Prepared(code, guest, first) =>
+        val arrival = Arrival(conversation, sender, guest, create.data, first)
+        known.fold(spawn(move, code, own, arrival))(_ => {
+          // 元の名前の転送エージェントが残っているので、その名前に戻します
+          host.residents.offer(arrival)
+          Effect.Send(Handoff.Returned.to(own, conversation))
+        })
       })
-    }
   }
-
-  /** 送られてきたか、前から持っているモジュールです。 */
-  private def received(
-      move: Handoff.Move,
-      sent: Option[ByteVector]
-  ): Either[Reason, AgentCode] =
-    sent
-      .orElse(host.bytesOf(move.kind.hash))
-      .map(AgentCode(move.kind.name, move.kind.version, _, move.needs))
-      .filter(code => {
-        code.kind.hash == move.kind.hash &&
-        code.bytes.length <= host.limits.codeSize
-      })
-      .toRight(Reason.BadCode)
 
   private def spawn(
       move: Handoff.Move,
@@ -185,9 +115,11 @@ private[wasm] final case class Dock(
       resident,
       () => {
         resident.close()
-        Handoff
-          .Failed(Reason.AlreadyPresent)
-          .to(arrival.from, arrival.conversation)
+        Some(
+          Handoff
+            .Failed(Reason.AlreadyPresent)
+            .to(arrival.from, arrival.conversation)
+        )
       }
     )
   }

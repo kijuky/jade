@@ -108,7 +108,7 @@ private final class Performing(
         ZIO.foreachDiscard(platform)(
           _.spawn(name, moved).catchAll(problem => {
             ZIO.logWarning(s"cannot start $name: $problem") *>
-              context.send(refused())
+              ZIO.foreachDiscard(refused())(context.send)
           })
         )
       case Effect.Log(text) => ZIO.logInfo(s"${context.id.name}: $text")

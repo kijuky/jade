@@ -37,17 +37,12 @@ private[jade] object WasmHosts {
 
   /** `platforms` から来る、`code` だけを受け入れます。 */
   def accepting(code: AgentCode, platforms: String*): WasmHost =
-    WasmHost(
-      EndiveRuntime,
-      platforms.foldLeft(Admission.none)((rules, platform) => {
-        rules.allow(
-          PlatformName(platform),
-          code.kind.hash,
-          Counter.permissions*
-        )
-      }),
-      Limits.standard
-    )
+    WasmHost(EndiveRuntime, admitting(code, platforms*), Limits.standard)
+
+  def admitting(code: AgentCode, platforms: String*): Admission =
+    platforms.foldLeft(Admission.none)((rules, platform) => {
+      rules.allow(PlatformName(platform), code.kind.hash, Counter.permissions*)
+    })
 
   def accepting(platforms: String*): WasmHost =
     accepting(Counter.code, platforms*)

@@ -11,24 +11,15 @@ import scala.collection.immutable.Queue
 private[mobility] trait Departing {
   self: Resident =>
 
-  def leave(guest: Guest, dock: AgentId): Reaction =
+  def leave(guest: Guest, dock: AgentId): Turn =
     guest
       .save()
       .fold(
         failed,
         data => {
           val trip = Trip(host.newConversation(), dock, data)
-          val request =
-            Handoff.Move(
-              id.localName,
-              identity,
-              code.kind,
-              code.needs,
-              Guest.Abi,
-              code.bytes.length,
-              data.length
-            )
-          Reaction(
+          val request = proposal(data.length)
+          Turn(
             copy(phase = Phase.Asking(guest, trip)),
             Seq(
               Effect.Send(request.to(dock, trip.conversation)),
@@ -38,9 +29,21 @@ private[mobility] trait Departing {
         }
       )
 
-  def create(guest: Guest, trip: Trip, needed: Boolean): Reaction = {
+  /** 移動の依頼です。 */
+  def proposal(dataSize: Long): Handoff.Move =
+    Handoff.Move(
+      id.localName,
+      identity,
+      code.kind,
+      code.needs,
+      Guest.Abi,
+      code.bytes.length,
+      dataSize
+    )
+
+  def create(guest: Guest, trip: Trip, needed: Boolean): Turn = {
     val create = Handoff.Create(trip.data, Option.when(needed)(code.bytes))
-    Reaction(
+    Turn(
       copy(phase = Phase.Creating(guest, trip)),
       Seq(
         Effect.Send(create.to(trip.dock, trip.conversation)),
@@ -49,16 +52,13 @@ private[mobility] trait Departing {
     )
   }
 
-  // ここを過ぎると、もう動きません
-  def depart(guest: Guest, trip: Trip, to: AgentId): Reaction = {
-    guest.close()
-    host.residents.left(identity, id.localName)
+  /** ここを過ぎると、もう動きません。残せなかったときは、過ぎません。 */
+  def depart(trip: Trip, to: AgentId): Turn =
     copy(phase = Phase.Gone(trip.conversation, to, false), alarm = None)
       .transfer(trip.conversation, to)
-  }
 
-  def transfer(there: ConversationId, to: AgentId): Reaction =
-    Reaction(
+  def transfer(there: ConversationId, to: AgentId): Turn =
+    Turn(
       this,
       Seq(
         Effect.Send(Handoff.Transfer.to(to, there)),
@@ -66,8 +66,8 @@ private[mobility] trait Departing {
       )
     )
 
-  def follow(there: ConversationId, to: AgentId): Reaction =
-    Reaction(
+  def follow(there: ConversationId, to: AgentId): Turn =
+    Turn(
       copy(phase = Phase.Gone(there, to, true), held = Queue.empty),
       held.map(forward(_, there, to)) :+
         Effect.WakeAfter(host.limits.forwarding)
@@ -81,12 +81,11 @@ private[mobility] trait Departing {
     Effect.Send(Handoff.Forwarded(message).to(to, there))
 
   /** 移動をやめて、ここで続けます。モジュールには、最初に理由を通知します。 */
-  def stay(guest: Guest, trip: Trip, reason: Reason): Reaction = {
-    val notice =
-      Handoff.Failed(reason).to(id, trip.conversation).copy(sender = Some(id))
-    val cancel = Handoff.Cancelled.to(trip.dock, trip.conversation)
+  def stay(guest: Guest, trip: Trip, reason: Reason): Turn =
     // 移動している間は、返事を待つのに使っていたので、モジュールのタイマーを掛け直します
-    copy(phase = Phase.Running(guest), held = notice +: held)
-      .drain(Effect.Send(cancel) +: remind)
-  }
+    copy(
+      phase = Phase.Running(guest),
+      held = trip.notice(id, reason) +: held,
+      aborted = aborted + trip.conversation
+    ).drain(trip.cancel +: remind)
 }

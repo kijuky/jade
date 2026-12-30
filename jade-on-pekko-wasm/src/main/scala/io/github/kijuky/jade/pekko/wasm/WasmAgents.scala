@@ -109,14 +109,14 @@ private final class AutomatonBehavior(
   private def spawn(
       name: LocalName,
       agent: Automaton,
-      refused: () => AclMessage
+      refused: () => Option[AclMessage]
   ): Unit = {
     platform.foreach(
       _.spawn(name, PekkoAgent(AutomatonBehavior(agent, _, None)))
         .failed
         .foreach(problem => {
           actor.system.log.warn("cannot start {}: {}", name, problem)
-          context.send(refused())
+          refused().foreach(context.send)
         })(using ExecutionContext.parasitic)
     )
   }

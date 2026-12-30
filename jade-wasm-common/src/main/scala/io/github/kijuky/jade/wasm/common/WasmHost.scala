@@ -9,6 +9,7 @@ import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.wasm.common.mobility.Automaton
 import io.github.kijuky.jade.wasm.common.mobility.Dock
 import io.github.kijuky.jade.wasm.common.mobility.Identity
+import io.github.kijuky.jade.wasm.common.mobility.Journal
 import io.github.kijuky.jade.wasm.common.mobility.Resident
 import io.github.kijuky.jade.wasm.common.mobility.Residents
 import io.github.kijuky.jade.wasm.common.runtime.WasmRuntime
@@ -24,12 +25,41 @@ import scala.collection.concurrent.TrieMap
   * 1 つのプラットフォームの受け入れエージェントとエージェントには、同じ `WasmHost` を渡します。戻ってきたエージェントを、元の名前に戻すためです。
   *
   * @param admission 移動してくるエージェントのうち、受け入れるものです
+  * @param store エージェントを残しておく場所です。プロセスが落ちた後、同じ場所を渡して起動し直すと、受け入れエージェントが、続きから起動します。無ければ残しません
   */
-final class WasmHost(
+final class WasmHost private (
     val runtime: WasmRuntime,
     val admission: Admission,
-    val limits: Limits
-)(using private[wasm] val clock: Clock) {
+    val limits: Limits,
+    store: Option[AgentStore]
+)(using private[wasm] val clock: Clock)
+    extends AutoCloseable {
+
+  /** エージェントを残さないホストです。プロセスが落ちると、そこにいたエージェントは失われます。 */
+  def this(runtime: WasmRuntime, admission: Admission, limits: Limits)(using
+      clock: Clock
+  ) =
+    this(runtime, admission, limits, None)
+
+  /** エージェントを `store` に残すホストです。 */
+  def this(
+      runtime: WasmRuntime,
+      admission: Admission,
+      limits: Limits,
+      store: AgentStore
+  )(using clock: Clock) =
+    this(runtime, admission, limits, Some(store))
+
+  private[wasm] val journal = Journal(store)
+
+  /** エージェントを残したまま、動かすのをやめます。プラットフォームを止めて、後で続けるときに、先に呼びます。
+    *
+    * 呼ばずにプラットフォームを止めると、動いていたエージェントは、ふつうのエージェントと同じく終わります。
+    */
+  override def close(): Unit = {
+    journal.close()
+  }
+
   private[wasm] val residents = Residents()
 
   private val codes = TrieMap.empty[CodeHash, AgentCode]
@@ -54,7 +84,11 @@ final class WasmHost(
     codes.get(kind.hash)
 
   private[wasm] def bytesOf(hash: CodeHash): Option[ByteVector] =
-    codes.get(hash).map(_.bytes).orElse(received.get(hash))
+    codes
+      .get(hash)
+      .map(_.bytes)
+      .orElse(received.get(hash))
+      .orElse(journal.codeOf(hash))
 
   private[wasm] def keep(code: AgentCode): Unit = {
     received.put(code.kind.hash, code.bytes)

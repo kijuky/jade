@@ -35,8 +35,12 @@ private[jade] enum Effect {
   /** `delay` の後に `wake` を呼びます。前に頼んだものは取り消します。 */
   case WakeAfter(delay: FiniteDuration)
 
-  /** 同じプラットフォームに、`name` のエージェントを起動します。できなければ `refused` を呼び、返ったメッセージを送ります。 */
-  case Spawn(name: LocalName, agent: Automaton, refused: () => AclMessage)
+  /** 同じプラットフォームに、`name` のエージェントを起動します。できなければ `refused` を呼び、メッセージが返れば送ります。 */
+  case Spawn(
+      name: LocalName,
+      agent: Automaton,
+      refused: () => Option[AclMessage]
+  )
 
   case Log(text: String)
 

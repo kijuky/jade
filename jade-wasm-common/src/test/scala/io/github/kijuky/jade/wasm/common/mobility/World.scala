@@ -36,31 +36,29 @@ private final class ManualClock extends Clock {
   * @param network メッセージごとに、届くまでの時間を決めます。空なら届かず、2 つなら 2 度届きます
   * @param unreachable 送信者に、届かなかったと通知するかを決めます。届いていても通知することがあります
   * @param permissions プラットフォームごとの、移ってきたエージェントに使わせるものです
+  * @param faults プロセスが落ちるときを決めます
   */
 private[wasm] final class World(
     platforms: Seq[String],
     network: AclMessage => Seq[FiniteDuration],
     unreachable: AclMessage => Boolean,
-    permissions: String => Seq[Permission]
+    permissions: String => Seq[Permission],
+    faults: Faults
 ) {
+  def this(
+      platforms: Seq[String],
+      network: AclMessage => Seq[FiniteDuration],
+      unreachable: AclMessage => Boolean,
+      permissions: String => Seq[Permission]
+  ) =
+    this(platforms, network, unreachable, permissions, Faults.none)
+
   private given clock: ManualClock = ManualClock()
 
   private val limits = Limits.standard.copy(forwarding = 1.hour)
 
-  val hosts: Map[String, WasmHost] =
-    platforms
-      .map(platform => {
-        val admission =
-          platforms.foldLeft(Admission.none)((rules, from) => {
-            rules.allow(
-              PlatformName(from),
-              Counter.code.kind.hash,
-              permissions(platform)*
-            )
-          })
-        platform -> WasmHost(EndiveRuntime, admission, limits)
-      })
-      .toMap
+  /** 動いているプラットフォームのホストです。落ちている間はありません。 */
+  val hosts: mutable.Map[String, WasmHost] = mutable.Map.empty
 
   private val agents = mutable.Map.empty[String, Automaton]
   private val events = mutable.TreeMap.empty[(Long, Long), () => Unit]
@@ -73,18 +71,57 @@ private[wasm] final class World(
   /** 送られたすべてのメッセージです。 */
   val sent: mutable.Buffer[AclMessage] = mutable.Buffer.empty
 
-  platforms.foreach(platform => {
+  /** エージェントがログに出力した文です。 */
+  val logged: mutable.Buffer[String] = mutable.Buffer.empty
+
+  platforms.foreach(boot)
+
+  /** プラットフォームを起動します。前に落ちていれば、残っているエージェントが続きます。 */
+  def boot(platform: String): Unit = {
+    val admission =
+      platforms.foldLeft(Admission.none)((rules, from) => {
+        rules.allow(
+          PlatformName(from),
+          Counter.code.kind.hash,
+          permissions(platform)*
+        )
+      })
+    val host =
+      faults
+        .storeOf(platform)
+        .fold(WasmHost(EndiveRuntime, admission, limits))(
+          WasmHost(EndiveRuntime, admission, limits, _)
+        )
+    hosts.put(platform, host)
     val dock = AgentId(s"dock@$platform")
-    start(
-      dock.name,
-      hosts(platform).dock(dock, name => AgentId(s"$name@$platform"))
-    )
-  })
+    surviving(platform)({
+      start(dock.name, host.dock(dock, name => AgentId(s"$name@$platform")))
+    })
+  }
+
+  /** プロセスを落とします。後片付けは何もしません。`faults` が決めた時間の後に、また起動します。 */
+  def crash(platform: String): Unit = {
+    hosts.remove(platform)
+    val lost = agents.keySet.filter(platformOf(_) == platform).toSeq
+    lost.foreach(name => {
+      agents.remove(name)
+      alarms.remove(name).foreach(events.remove)
+    })
+    after(faults.downtime())(boot(platform))
+  }
+
+  private def surviving(platform: String)(body: => Unit): Unit =
+    try body
+    catch { case _: Crash => crash(platform) }
 
   def spawn(name: String, platform: String): Unit = {
     val id = AgentId(s"$name@$platform")
-    val made = hosts(platform).agent(id, Counter.code, Nil)
-    start(id.name, made.fold(sys.error, identity))
+    hosts
+      .get(platform)
+      .foreach(host => {
+        val made = host.agent(id, Counter.code, Nil).fold(sys.error, identity)
+        surviving(platform)(start(id.name, made))
+      })
   }
 
   def request(to: String, content: String): Unit =
@@ -130,7 +167,14 @@ private[wasm] final class World(
 
   private def perform(name: String, reaction: Reaction): Unit = {
     agents.put(name, reaction.next)
-    reaction.effects.foreach {
+    reaction.effects.foreach(effect => {
+      faults.passing(platformOf(name))
+      perform(name, effect)
+    })
+  }
+
+  private def perform(name: String, effect: Effect): Unit =
+    effect match {
       case Effect.Send(message) =>
         val written = message.copy(sender = Some(AgentId(name)))
         sent += written
@@ -141,17 +185,22 @@ private[wasm] final class World(
       case Effect.Spawn(local, agent, refused) =>
         val made = s"$local@${platformOf(name)}"
         if (agents.contains(made))
-          post(refused().copy(sender = Some(AgentId(name))))
+          refused().foreach(answer => {
+            post(answer.copy(sender = Some(AgentId(name))))
+          })
         else start(made, agent)
       case Effect.Stop =>
         agents.remove(name).foreach(_.close())
         alarms.remove(name).foreach(events.remove)
-      case Effect.Log(_) => ()
+      case Effect.Log(text) => logged += text
     }
-  }
 
   private def tell(name: String)(event: Automaton => Reaction): Unit = {
-    agents.get(name).foreach(agent => perform(name, event(agent)))
+    agents
+      .get(name)
+      .foreach(agent => {
+        surviving(platformOf(name))(perform(name, event(agent)))
+      })
   }
 
   private def platformOf(name: String): String =

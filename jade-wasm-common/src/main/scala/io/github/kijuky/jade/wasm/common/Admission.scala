@@ -2,6 +2,7 @@ package io.github.kijuky.jade.wasm.common
 
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.wasm.common.mobility.Reason
 
 import java.util.Locale
 
@@ -20,8 +21,28 @@ final class Admission private (
       allowed.updated(Admission.key(platform) -> code, permissions)
     )
 
-  /** 使わせるものです。受け入れなければ `None` です。 */
-  private[wasm] def permissions(
+  /** 宣言された `needs` のうち、使わせるものです。宣言に無いものは、許していても渡しません。
+    *
+    * @param sender 移動元です。このホストで起動したものなら `None` で、宣言されたものをすべて渡します
+    */
+  private[wasm] def granted(
+      sender: Option[AgentId],
+      code: CodeHash,
+      needs: Seq[Need]
+  ): Either[Reason, Seq[Permission]] =
+    sender.fold[Either[Reason, Seq[Permission]]](
+      Right(needs.map(_.permission))
+    )(from => {
+      for {
+        mine <- permissions(from, code).toRight(Reason.NotAllowed)
+        (covered, others) =
+          needs.partition(need => mine.exists(_.covers(need.permission)))
+        _ <- Either.cond(!others.exists(_.required), (), Reason.NotPermitted)
+      } yield covered.map(_.permission)
+    })
+
+  /** 受け入れなければ `None` です。 */
+  private def permissions(
       sender: AgentId,
       code: CodeHash
   ): Option[Seq[Permission]] =
