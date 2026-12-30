@@ -5,6 +5,7 @@ import io.github.kijuky.jade.common.Security
 import io.github.kijuky.jade.common.jicp.codec.JicpLink
 import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.local.IntraPlatform
+import io.github.kijuky.jade.common.local.Topics
 import io.github.kijuky.jade.common.model.PlatformName
 import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.common.security.crypto.Keyring
@@ -30,6 +31,7 @@ private[zio] final case class Wiring(
     engine: ZioEngine,
     security: Security,
     residents: Residents,
+    topics: Topics,
     keyring: AtomicReference[Option[Keyring]],
     routed: Promise[Nothing, Router],
     ready: Promise[Nothing, ZioPlatform],
@@ -40,7 +42,15 @@ private[zio] final case class Wiring(
 
   /** ほかのコンテナーから、このコンテナーのエージェントに配り、操作するインターフェースです。 */
   def agents(adjust: AgentControl => AgentControl): ContainerAgents =
-    ContainerAgents(residents, keyring, ready, address, engine, adjust)
+    ContainerAgents(
+      residents,
+      topics,
+      keyring,
+      ready,
+      address,
+      engine,
+      adjust
+    )
 
   /** `intra` を通してプラットフォームに加わったコンテナーを組み立てます。 */
   def assemble(
@@ -54,6 +64,7 @@ private[zio] final case class Wiring(
         security,
         residents,
         Some(intra),
+        topics,
         keyring,
         engine,
         link.address.host
@@ -82,6 +93,7 @@ private[zio] object Wiring {
       engine,
       security,
       residents,
+      Topics(),
       AtomicReference(Option.empty[Keyring]),
       routed,
       ready,

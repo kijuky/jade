@@ -4,6 +4,7 @@ import io.github.kijuky.jade.common.delivery.DeliveryFailure
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.PlatformName
+import io.github.kijuky.jade.common.model.Topic
 import io.github.kijuky.jade.common.model.TransportAddress
 import zio.Task
 import zio.UIO
@@ -11,8 +12,11 @@ import zio.ZIO
 
 /** メッセージを宛先に配ります。このプラットフォームの宛先はメールボックスに入れ、ほかは MTP で送ります。
   *
+  * トピック宛てのものは、登録したエージェントに配ります。
+  *
   * @param local このコンテナーのエージェントに渡します。居なければ `false` です
   * @param elsewhere このコンテナーに居ない、同じプラットフォームのエージェントに送ります。1 つのコンテナーだけなら無いです
+  * @param interested トピックの名前から、登録したエージェントを引きます
   * @param post 相手のアドレスに、使える MTP で送ります。届かなければ失敗します
   */
 private[zio] final class Router(
@@ -20,6 +24,7 @@ private[zio] final class Router(
     ams: AgentId,
     local: (AgentId, AclMessage) => UIO[Boolean],
     elsewhere: Option[(AclMessage, AgentId) => UIO[Unit]],
+    interested: String => Seq[AgentId],
     post: (TransportAddress, AgentId, AclMessage) => Task[Unit],
     outboxes: Outboxes
 ) {
@@ -49,7 +54,15 @@ private[zio] final class Router(
     ZIO.foreachDiscard(receivers)(deliver(message, _))
 
   private def deliver(message: AclMessage, to: AgentId): UIO[Unit] =
-    if (to.claims(name)) {
+    if (Topic.isTopic(to)) {
+      // 登録したエージェントが居なければ、そのまま捨てます。JADE と同じく、届かなくても失敗は通知しません
+      val quiet =
+        message.userParameters.updated(DeliveryFailure.IgnoreFailure, "true")
+      deliver(
+        message.copy(userParameters = quiet),
+        interested(to.localName)
+      )
+    } else if (to.claims(name)) {
       local(to, message).flatMap(found => {
         if (found) ZIO.unit
         else {

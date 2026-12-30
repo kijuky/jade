@@ -10,6 +10,7 @@ import zio.Promise
 import zio.Queue
 import zio.Runtime
 import zio.Scope
+import zio.UIO
 import zio.Unsafe
 import zio.ZIO
 
@@ -37,6 +38,26 @@ private[jade] object ZioTesting {
   /** 届いたメッセージを、すべて `got` に入れます。 */
   def recorder(got: Queue[AclMessage]): ZioAgent =
     ZioAgent(context => Behaviour.cyclic(context.receive.flatMap(got.offer)))
+
+  /** `topic` に登録し、受け取った内容を、`名前:内容` の形で `got` に入れます。`leave` を受け取ると、登録を外します。
+    *
+    * 登録すると `ready`、外すと `left` を入れます。
+    */
+  def subscriber(topic: AgentId, got: Queue[String]): ZioAgent =
+    ZioAgent(context => {
+      def tell(what: String): UIO[Unit] =
+        got.offer(s"${context.id.localName}:$what").unit
+      context.register(topic) *> tell("ready") *>
+        Behaviour.cyclic(
+          context
+            .receive
+            .flatMap(message => {
+              if (message.content == "leave")
+                context.deregister(topic) *> tell("left")
+              else tell(message.content)
+            })
+        )
+    })
 
   /** 起動したら `messages` を `protection` を付けて送り、届いた返事を `got` に入れます。 */
   def sender(

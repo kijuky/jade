@@ -2,6 +2,7 @@ package io.github.kijuky.jade.zio
 
 import io.github.kijuky.jade.common.Endpoint
 import io.github.kijuky.jade.common.Port
+import io.github.kijuky.jade.common.local.Topics
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.ConversationId
@@ -45,6 +46,7 @@ class ContainerOrderSuite extends munit.FunSuite {
       agents =
         ContainerAgents(
           residents,
+          Topics(),
           AtomicReference(Option.empty[Keyring]),
           ready,
           "",
