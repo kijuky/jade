@@ -3,6 +3,7 @@
 
 package io.github.kijuky.jade.common.jicp.frontend
 
+import io.github.kijuky.jade.common.concurrent.Gate
 import io.github.kijuky.jade.common.jicp.protocol.NodeService
 import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.model.AclMessage
@@ -147,18 +148,19 @@ private[jade] object SplitContainer {
 
   /** AMS からの、エージェントの作成と、中断と再開を、できあがる `made` から FrontEnd に回します。
     *
-    * 参加し終える前には、このコンテナーへの依頼は来ません。
+    * 参加してからできあがるまでに来た中断と再開は、できあがってから、来た順に回します。
     */
   def forwardTo(
       made: Future[SplitContainer]
   )(control: AgentControl): AgentControl = {
     given ExecutionContext = ExecutionContext.parasitic
+    val whenMade = Gate(made)
     control.forwarding(
       (name, className, arguments) => {
         made.flatMap(_.create(LocalName(name), ClassName(className), arguments))
       },
       (name, suspended) => {
-        made.foreach(_.changed(LocalName(name), suspended))
+        whenMade.pass(_.changed(LocalName(name), suspended))
       }
     )
   }
