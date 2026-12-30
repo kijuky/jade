@@ -1,5 +1,6 @@
 package io.github.kijuky.jade.zio
 
+import io.github.kijuky.jade.common.dialogue.Dialogue
 import io.github.kijuky.jade.common.local.PlatformEvent
 import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
@@ -70,6 +71,15 @@ final class AgentContext private[zio] (
       send(message.copy(replyWith = replyWith)) *>
         receive(MessageTemplate.inReplyTo(replyWith), within)
     })
+
+  /** [[Dialogue]] を、終わるまで動かします。
+    *
+    * `<&>` で並べると、別々の対話を並行に進めます。`Dialogue.fork` で始めたものは、エージェントが終わると止まり、失敗はログに残すだけです。
+    */
+  def run[R, E <: Throwable, A](
+      dialogue: Dialogue[[B] =>> ZIO[R, E, B], A]
+  ): ZIO[R, Throwable, A] =
+    Conversing(this).run(dialogue)
 
   /** 自分のメールボックスに入れます。時間切れの通知など、自分あての通知に使います。 */
   private[zio] def remind(message: AclMessage): UIO[Unit] =
