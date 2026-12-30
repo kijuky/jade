@@ -11,6 +11,7 @@ import io.github.kijuky.jade.wasm.common.WasmHost
 import io.github.kijuky.jade.wasm.common.mobility.Automaton
 import io.github.kijuky.jade.wasm.common.mobility.Effect
 import io.github.kijuky.jade.wasm.common.mobility.Reaction
+import io.github.kijuky.jade.wasm.common.mobility.Reason
 import org.apache.pekko.actor.typed.Behavior
 import org.apache.pekko.actor.typed.PostStop
 import org.apache.pekko.actor.typed.scaladsl.ActorContext
@@ -99,24 +100,27 @@ private final class AutomatonBehavior(
       case Effect.Spawn(name, agent, refused) => spawn(name, agent, refused)
       case Effect.Log(text)                   =>
         actor.log.info("{}: {}", context.id.name, text)
-      case Effect.Stop => ()
+      case _: Effect.Carry | Effect.Stop => ()
     }
     if (reaction.effects.contains(Effect.Stop))
       Behaviors.stopped(() => reaction.next.close())
+    // 受け入れエージェントは、プラットフォームに 1 つです
+    else if (reaction.effects.exists(_.isInstanceOf[Effect.Carry]))
+      perform(reaction.next.stranded(Reason.AlreadyPresent))
     else running(reaction.next)
   }
 
   private def spawn(
       name: LocalName,
       agent: Automaton,
-      refused: () => AclMessage
+      refused: Boolean => Option[AclMessage]
   ): Unit = {
     platform.foreach(
       _.spawn(name, PekkoAgent(AutomatonBehavior(agent, _, None)))
         .failed
         .foreach(problem => {
           actor.system.log.warn("cannot start {}: {}", name, problem)
-          context.send(refused())
+          refused(false).foreach(context.send)
         })(using ExecutionContext.parasitic)
     )
   }

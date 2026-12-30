@@ -6,8 +6,6 @@ import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.LocalName
 import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.wasm.common.AgentKind
-import io.github.kijuky.jade.wasm.common.Need
-import io.github.kijuky.jade.wasm.common.Permission
 import scodec.bits.ByteVector
 
 import java.nio.charset.StandardCharsets
@@ -17,17 +15,6 @@ private[mobility] object HandoffContent {
   def write(handoff: Handoff): String =
     handoff match {
       case Handoff.Move(name, identity, kind, needs, abi, codeSize, dataSize) =>
-        val described =
-          needs.map(need => {
-            Expression.list(
-              "need",
-              texts(
-                ":capability" -> need.permission.capability,
-                ":target" -> need.permission.target,
-                ":required" -> need.required.toString
-              )
-            )
-          })
         list(
           "move",
           ":name" -> name,
@@ -36,7 +23,7 @@ private[mobility] object HandoffContent {
           ":abi" -> abi,
           ":code-size" -> codeSize.toString,
           ":data-size" -> dataSize.toString
-        )(Expression.slots(Seq(":needs" -> Expression.list("set", described))))
+        )(Expression.slots(Seq(":needs" -> NeedsText.write(needs))))
       case Handoff.Agreed(needed) =>
         expression("move", ":code" -> (if (needed) "needed" else "held"))
       case Handoff.Create(data, code) =>
@@ -61,12 +48,7 @@ private[mobility] object HandoffContent {
   private def list(head: String, values: (String, String)*)(
       more: Seq[Expression]
   ): String =
-    Expression.list(head, texts(values*) ++ more).render
-
-  private def texts(values: (String, String)*): Seq[Expression] =
-    Expression.slots(
-      values.map((name, value) => name -> Expression.Quoted(value))
-    )
+    Expression.list(head, Slots.write(values*) ++ more).render
 
   private def written(reason: Reason): String =
     Expression.list("reason", Seq(Expression.Atom(reason))).render
@@ -103,7 +85,7 @@ private[mobility] object HandoffContent {
       name <- values.text(":name").filter(_.nonEmpty)
       identity <- values.text(":identity").filter(_.nonEmpty)
       kind <- values.text(":kind").flatMap(AgentKind.parse)
-      needs <- needs(values.get(":needs"))
+      needs <- NeedsText.read(values.get(":needs"))
       abi <- values.text(":abi")
       codeSize <- values.text(":code-size").flatMap(_.toLongOption)
       dataSize <- values.text(":data-size").flatMap(_.toLongOption)
@@ -117,33 +99,10 @@ private[mobility] object HandoffContent {
       dataSize
     )
 
-  /** 1 つでも読めなければ、全体を読めないことにします。必須のものを見落とさないためです。 */
-  private def needs(written: Option[Expression]): Option[Seq[Need]] =
-    written match {
-      case None                               => Some(Nil)
-      case Some(Expression.Group(_ +: items)) =>
-        val read = items.flatMap(need)
-        Option.when(read.size == items.size)(read)
-      case _ => None
-    }
-
-  private def need(written: Expression): Option[Need] =
-    written match {
-      case Expression.Group(Expression.Atom("need") +: slots) =>
-        val values = Slots.of(slots)
-        for {
-          capability <- values.text(":capability")
-          target = values.text(":target").getOrElse("*")
-          required <- values.text(":required").flatMap(_.toBooleanOption)
-        } yield Need(Permission(capability, target), required)
-      case _ => None
-    }
-
   private def create(values: Slots): Option[Handoff] = {
-    val code = values.text(":code").map(bytes)
+    val code = values.text(":code").map(Slots.decode)
     values
-      .text(":data")
-      .flatMap(bytes)
+      .bytes(":data")
       // 書かれているのに読めないモジュールは、書かれていないことにしません
       .filter(_ => code.forall(_.nonEmpty))
       .map(Handoff.Create(_, code.flatten))
@@ -151,26 +110,8 @@ private[mobility] object HandoffContent {
 
   private def forwarded(values: Slots): Option[Handoff] =
     values
-      .text(":acl")
-      .flatMap(bytes)
+      .bytes(":acl")
       .flatMap(_.decodeUtf8.toOption)
       .flatMap(AclCodec.decode(_).toOption)
       .map(Handoff.Forwarded.apply)
-
-  private def bytes(base64: String): Option[ByteVector] =
-    ByteVector.fromBase64(base64)
-}
-
-/** `:項目 値` の並びです。項目の名前は、大文字と小文字を区別しません。 */
-private final case class Slots(values: Map[String, Expression]) {
-  def get(name: String): Option[Expression] =
-    values.get(name)
-
-  def text(name: String): Option[String] =
-    get(name).map(_.text)
-}
-
-private object Slots {
-  def of(items: Seq[Expression]): Slots =
-    Slots(Expression.pairs(items).map(_.toLowerCase -> _).toMap)
 }

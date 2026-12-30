@@ -4,11 +4,14 @@ import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.model.Performative
 import io.github.kijuky.jade.common.model.TransportAddress
+import io.github.kijuky.jade.wasm.common.runtime.Bounded
 import io.github.kijuky.jade.wasm.common.runtime.EndiveRuntime
 import scodec.bits.ByteVector
 
 import java.time.Clock
-import scala.concurrent.duration.*
+import java.time.Duration
+import scala.concurrent.duration.{Duration as _, *}
+import scala.jdk.CollectionConverters.*
 import scala.util.Using
 
 /** モジュールとホストの間のプロトコルと、制限です。 */
@@ -18,7 +21,7 @@ class GuestSuite extends munit.FunSuite {
   private val id =
     AgentId("counter@jade", Seq(TransportAddress("http://127.0.0.1/acc")))
   private val limits =
-    Limits.standard.copy(step = 500.millis, memoryPages = 8)
+    Limits.standard.copy(memoryPages = 8)
 
   private val reach = Reach(id, Counter.permissions, _ => Nil)
 
@@ -98,16 +101,42 @@ class GuestSuite extends munit.FunSuite {
     assert(started("").receive(request("trap")).isLeft)
   }
 
-  test("終わらない呼び出しは、時間の上限で止まる") {
-    val before = Thread.getAllStackTraces.size
-    val stopped = started("").receive(request("spin"))
+  test("終わらない呼び出しは、命令の数の上限で止まり、遅い環境でも時間の上限で止まる") {
+    val counted =
+      Limits.standard.copy(instructions = 1_000_000, step = 1.minute)
+    val exhausted =
+      load(counted).flatMap(guest => {
+        guest.start(ByteVector.empty)
+        guest.receive(request("spin"))
+      })
+    assertEquals(exhausted, Left("ran more than 1000000 instructions"))
+
+    val unlimited =
+      limits.copy(instructions = Long.MaxValue, step = 500.millis)
+    val stopped =
+      load(unlimited).flatMap(guest => {
+        guest.start(ByteVector.empty)
+        guest.receive(request("spin"))
+      })
     assertEquals(stopped, Left("did not finish within 500 milliseconds"))
-    // 割り込みで、本当に止まっています
+    // 割り込みで、本当に止まっています。答えが返ってから、スレッドが片づくまでには少し間があります
     val running =
-      Thread.getAllStackTraces.keySet.stream
+      Thread.getAllStackTraces.keySet.asScala.toSeq
         .filter(_.getName == "wasm-agent")
-        .count
-    assertEquals(running, 0L, s"of $before threads")
+        .filterNot(_.join(Duration.ofSeconds(10)))
+    assertEquals(running, Nil)
+  }
+
+  test("待っている側に割り込んでも、呼び出しは最後まで動き、割り込みは残る") {
+    val waiting = Thread.currentThread
+    val answer =
+      Bounded.run(1.minute)({
+        waiting.interrupt()
+        Thread.sleep(100)
+        "done"
+      })
+    assertEquals(answer, Right("done"))
+    assert(Thread.interrupted())
   }
 
   test("メモリは、上限までしか増えない") {

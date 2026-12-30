@@ -5,7 +5,7 @@ import scodec.bits.ByteVector
 
 /** WASM のランタイムです。モジュールのロードと実行の方法だけを、ここで切り替えます。
   *
-  * どの呼び出しも、問題があれば例外を投げてかまいません。時間の上限は呼ぶ側が監視し、過ぎると、動かしているスレッドに割り込みます。
+  * どの呼び出しも、問題があれば例外を投げてかまいません。命令、呼び出し、テーブル、メモリの上限は、ランタイムが守ります。時間の上限は呼ぶ側が監視し、過ぎると、動かしているスレッドに割り込みます。
   */
 trait WasmRuntime {
   def load(code: ByteVector): WasmModule
@@ -28,7 +28,7 @@ trait WasmModule {
 trait WasmInstance extends AutoCloseable {
   def memory: WasmMemory
 
-  /** 公開された関数を、`i32` の引数で呼びます。値を返さない関数なら 0 です。 */
+  /** 公開された関数を、`i32` の引数で呼びます。値を返さない関数なら 0 です。命令の数は、呼ぶたびに 0 から数えます。 */
   def call(name: String, arguments: Seq[Int]): Int
 }
 

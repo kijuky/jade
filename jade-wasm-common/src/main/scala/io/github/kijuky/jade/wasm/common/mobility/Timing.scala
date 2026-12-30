@@ -14,10 +14,10 @@ private[mobility] trait Timing {
   self: Resident =>
 
   /** 起こされました。モジュールの時刻なら `wake` を呼びます。 */
-  def ring(guest: Guest): Reaction =
+  def ring(guest: Guest): Turn =
     if (alarm.exists(!_.isAfter(host.clock.instant)))
       copy(alarm = None).stepped(guest.wake())
-    else Reaction(this, remind)
+    else Turn(this, remind)
 
   /** 覚えている時刻に、起こしてもらいます。 */
   def remind: Seq[Effect] =

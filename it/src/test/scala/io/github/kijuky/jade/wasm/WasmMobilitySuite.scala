@@ -7,7 +7,8 @@ import io.github.kijuky.jade.common.model.TransportAddress
 import io.github.kijuky.jade.pekko.cluster.ContainerTools
 import io.github.kijuky.jade.pekko.wasm.WasmAgents as PekkoWasm
 import io.github.kijuky.jade.wasm.common.Counter
-import io.github.kijuky.jade.wasm.common.Limits
+
+import scala.concurrent.duration.*
 
 /** 同じ WASM のエージェントが、オリジナルの JADE と Pekko の間を、状態を持って HTTP で行き来します。 */
 class WasmMobilitySuite extends munit.FunSuite {
@@ -146,8 +147,13 @@ class WasmMobilitySuite extends munit.FunSuite {
         val well = start("well")
         judge.send(stuck, "spin")
         assertEquals(judge.ask(well, "add"), "count 1")
-        Thread.sleep(Limits.standard.step.toMillis + 1000)
-        // 終わったエージェントへのメッセージには、AMS が FAILURE を返します
+        // 命令の数の上限まで動くと終わります。終わったエージェントへのメッセージには、AMS が FAILURE を返します
+        Iterator
+          .continually({
+            judge.send(stuck, "add")
+            judge.during(1.second)
+          })
+          .find(_.nonEmpty)
         judge.send(stuck, "add")
         val (from, _) = judge.next()
         assertEquals(from.name, "ams@pekko")

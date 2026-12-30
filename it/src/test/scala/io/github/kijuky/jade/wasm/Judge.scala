@@ -14,6 +14,7 @@ import org.apache.pekko.actor.typed.scaladsl.Behaviors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import scala.concurrent.Promise
+import scala.concurrent.duration.FiniteDuration
 
 /** WASM のエージェントに頼み、答えを確かめる相手です。 */
 private[jade] final class Judge(platform: PekkoPlatform) {
@@ -54,9 +55,25 @@ private[jade] final class Judge(platform: PekkoPlatform) {
     }
   }
 
+  /** `duration` の間に届いた答えの内容です。 */
+  def during(duration: FiniteDuration): Seq[String] = {
+    Thread.sleep(duration.toMillis)
+    Iterator
+      .continually(Option(received.poll()))
+      .takeWhile(_.nonEmpty)
+      .flatten
+      .map(_.content)
+      .toSeq
+  }
+
+  /** `agent` に、`dock` の居るプラットフォームへ移るように頼みます。 */
+  def go(agent: AgentId, dock: AgentId): Unit = {
+    send(agent, s"go ${AgentIdentifier.write(dock).render}")
+  }
+
   /** `agent` を `dock` の居るプラットフォームに移し、移った後の ID と、そのときの答えを返します。 */
   def move(agent: AgentId, dock: AgentId): (AgentId, String) = {
-    send(agent, s"go ${AgentIdentifier.write(dock).render}")
+    go(agent, dock)
     next()
   }
 }

@@ -75,9 +75,9 @@ private[wasm] object Handoff {
 }
 
 /** 移動できない理由の語です。 */
-private[wasm] opaque type Reason <: String = String
+private[jade] opaque type Reason <: String = String
 
-private[wasm] object Reason {
+private[jade] object Reason {
   def apply(word: String): Reason =
     word
 
@@ -92,6 +92,9 @@ private[wasm] object Reason {
   val UnknownConversation: Reason = "unknown-conversation"
   val Timeout: Reason = "timeout"
   val Unreachable: Reason = "unreachable"
+
+  /** 移動を終える前に、移動元のプロセスが落ちました。 */
+  val Interrupted: Reason = "interrupted"
 }
 
 /** 移動しても変わらない、エージェントの ID です。 */
