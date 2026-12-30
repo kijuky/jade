@@ -7,6 +7,7 @@ import io.github.kijuky.jade.common.acl.AclCodec
 import io.github.kijuky.jade.common.jicp.codec.Wire
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.model.AclMessage
+import io.github.kijuky.jade.common.model.AgentId
 import io.github.kijuky.jade.common.security.crypto.Sealed
 import scodec.Attempt
 import scodec.Codec
@@ -41,6 +42,13 @@ private[jade] object MessageCodecs {
             )(found => Attempt.successful(secured(message, found)))
         }
       )
+
+  /** まとめて送るメッセージの 1 通です。前に付く送り主は、メッセージにもあるので使いません。 */
+  lazy val sent: Codec[AclMessage] =
+    (LeapAgent.codec :: codec).xmap(
+      (_, message) => message,
+      message => (message.sender.getOrElse(AgentId("")), message)
+    )
 
   private def secured(message: AclMessage, found: Sealed) = {
     val certificate =

@@ -174,6 +174,9 @@ private[jade] object ValueCodecs {
       .caseP(35) { case Value.Message(message) => message }(
         Value.Message.apply
       )(MessageCodecs.codec)
+      .caseP(37)(PartialFunction.empty[Value, List[AclMessage]])(
+        Value.Messages.apply
+      )(codecs.listOfN(codecs.int32, MessageCodecs.sent))
       // 36 と 33 は同じ形です。書くときは 36 を使います
       .caseP(36) { case Value.Slice(proxy, ref) => (proxy, Option(ref)) }(
         toSlice(_, _)
