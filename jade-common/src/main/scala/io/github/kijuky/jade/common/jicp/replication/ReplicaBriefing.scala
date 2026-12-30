@@ -68,19 +68,19 @@ private[jade] final class ReplicaBriefing(
     Value.NodeDescription(node, ContainerId(node.name, host), None)
 
   def joined(address: Endpoint, node: NodeRef): Future[Unit] = {
-    val services =
-      if (
-        node.name.startsWith(ContainerName.Main) ||
+    val main =
+      node.name.startsWith(ContainerName.Main) ||
         nodes().exists(_.name == node.name)
-      )
-        Services.mainDescriptions
-      else Services.descriptions
-    link.call(
-      address,
-      PlatformCommand.AddNode,
-      description(node),
-      services,
-      Value.Flag(true)
-    )
+    registry
+      .read(_.topical.contains(node.name))
+      .flatMap(topical => {
+        link.call(
+          address,
+          PlatformCommand.AddNode,
+          description(node),
+          Services.replicated(main, topical),
+          Value.Flag(true)
+        )
+      })
   }
 }

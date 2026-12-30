@@ -13,6 +13,7 @@ import io.github.kijuky.jade.common.jicp.protocol.PlatformCommand
 import io.github.kijuky.jade.common.jicp.protocol.ReplicationRequest
 import io.github.kijuky.jade.common.jicp.protocol.Value
 import io.github.kijuky.jade.common.jicp.registry.Registry
+import io.github.kijuky.jade.common.jicp.registry.Services
 import io.github.kijuky.jade.common.local.Registration
 import io.github.kijuky.jade.common.local.Topics
 import io.github.kijuky.jade.common.model.AgentId
@@ -154,17 +155,17 @@ private[jade] final class StandbyState(own: Endpoint) {
   ): Unit = {
     // 相手は、自分のノードも通知してくることがあります
     val other = !added.addresses.contains(own)
-    if (other && isReplica(name, rest)) {
+    if (other && isReplica(name, rest.headOption)) {
       val node = added.copy(name = name)
       if (joined.get()) behind.updateAndGet(_.map(attach(_, node)))
       else ahead.updateAndGet(_ :+ node)
     }
+    val topical = Services.provides(rest.headOption, NodeService.Topics)
     registry.updateAndGet(found => {
-      found.copy(containers =
-        found.containers.updated(
-          name,
-          added.copy(name = name)
-        )
+      found.copy(
+        containers = found.containers.updated(name, added.copy(name = name)),
+        // 引き継いだ後の登録も、このコンテナーに通知します
+        topical = if (topical) found.topical + name else found.topical
       )
     })
     ()
@@ -180,16 +181,12 @@ private[jade] final class StandbyState(own: Endpoint) {
     ) replica.copy(node = Some(node))
     else replica
 
-  private def isReplica(name: ContainerName, rest: Seq[Value]): Boolean =
-    name != ContainerName.Main && rest.headOption.exists({
-      case Value.Many(services) =>
-        services.exists({
-          case Value.Service(service, _) =>
-            service == NodeService.MainReplication.wire
-          case _ => false
-        })
-      case _ => false
-    })
+  private def isReplica(
+      name: ContainerName,
+      services: Option[Value]
+  ): Boolean =
+    name != ContainerName.Main &&
+      Services.provides(services, NodeService.MainReplication)
 
   private def place(id: AgentId, container: ContainerId): Unit = {
     registry.updateAndGet(found => {

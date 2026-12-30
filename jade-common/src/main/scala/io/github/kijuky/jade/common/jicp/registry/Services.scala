@@ -52,20 +52,35 @@ private[jade] object Services {
       )
     )
 
-  /** JADE のバックアップのメインコンテナーに通知する、こちらのメインコンテナーのサービスです。 */
-  val mainDescriptions: Value =
+  /** バックアップのメインコンテナーに通知する、ノードのサービスです。
+    *
+    * @param main メインコンテナーか、そのバックアップかどうかです
+    * @param topical トピックの登録を受けるかどうかです
+    */
+  def replicated(main: Boolean, topical: Boolean): Value = {
+    val replication =
+      Seq(NodeService.MainReplication, NodeService.AddressNotification)
     describe(
-      Seq(
-        NodeService.AgentManagement,
-        NodeService.Messaging,
-        NodeService.MainReplication,
-        NodeService.AddressNotification
-      )
+      Seq(NodeService.AgentManagement, NodeService.Messaging) ++
+        replication.filter(_ => main) ++
+        Seq(NodeService.Topics).filter(_ => topical)
     )
+  }
 
   /** バックアップのメインコンテナーのサービスです。 */
   val standbyDescriptions: Value =
     describe(Seq(NodeService.Topics, NodeService.MainReplication))
+
+  /** 名乗った `services` に `service` があれば `true` です。 */
+  def provides(services: Option[Value], service: NodeService): Boolean =
+    services.exists({
+      case Value.Many(found) =>
+        found.exists({
+          case Value.Service(name, _) => name == service.wire
+          case _                      => false
+        })
+      case _ => false
+    })
 
   private def describe(services: Seq[NodeService]): Value =
     Value.Many(
