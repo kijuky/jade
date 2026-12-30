@@ -1,7 +1,6 @@
 package io.github.kijuky.jade.zio
 
 import io.github.kijuky.jade.common.model.AclMessage
-import zio.Chunk
 import zio.Duration
 import zio.UIO
 import zio.ZIO
@@ -15,7 +14,7 @@ import zio.stm.USTM
   * 合うメッセージが無ければ、STM の `retry` で、メッセージが増えるまで待ちます。中断しているあいだは、何も取り出せません。
   */
 private[zio] final class Mailbox private (
-    messages: TRef[Chunk[AclMessage]],
+    messages: TRef[Vector[AclMessage]],
     paused: TRef[Boolean]
 ) {
 
@@ -59,7 +58,10 @@ private[zio] final class Mailbox private (
     paused.modify(on => (on, on)).flatMap(on => STM.check(!on)) *> messages
       .modify(all => {
         val at = all.indexWhere(template.matches)
-        if (at < 0) (None, all) else (Some(all(at)), all.patch(at, Nil, 1))
+        if (at < 0) (None, all)
+        // 先頭なら全体を写さないので、溜まっていても遅くなりません
+        else if (at == 0) (all.headOption, all.drop(1))
+        else (Some(all(at)), all.patch(at, Nil, 1))
       })
       .someOrElseSTM(STM.retry)
 }
@@ -68,7 +70,7 @@ private[zio] object Mailbox {
 
   def make: UIO[Mailbox] =
     TRef
-      .make(Chunk.empty[AclMessage])
+      .make(Vector.empty[AclMessage])
       .zip(TRef.make(false))
       .commit
       .map((messages, paused) => Mailbox(messages, paused))

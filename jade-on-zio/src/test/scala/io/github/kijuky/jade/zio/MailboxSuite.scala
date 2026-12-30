@@ -4,6 +4,7 @@ import io.github.kijuky.jade.common.model.AclMessage
 import io.github.kijuky.jade.common.model.ConversationId
 import io.github.kijuky.jade.common.model.Performative
 import zio.Duration
+import zio.ZIO
 
 class MailboxSuite extends munit.FunSuite {
 
@@ -59,5 +60,21 @@ class MailboxSuite extends munit.FunSuite {
           mailbox.poll(!MessageTemplate.performative(Performative.Request))
       } yield (timedOut, polled.map(_.content)))
     assertEquals(got, (None, Some("a")))
+  }
+
+  test("多く溜まっていても、届いた順に取り出せる") {
+    // 1 件ごとに残りを写すと、時間内に終わりません
+    val count = 200_000
+    val got =
+      ZioTesting.run(for {
+        mailbox <- Mailbox.make
+        numbers = 1 to count
+        _ <-
+          ZIO.foreachDiscard(numbers)(number => {
+            mailbox.offer(message(Performative.Inform, number.toString))
+          })
+        taken <- ZIO.foreach(numbers)(_ => mailbox.take(MessageTemplate.any))
+      } yield taken.map(_.content))
+    assertEquals(got, (1 to count).map(_.toString))
   }
 }
