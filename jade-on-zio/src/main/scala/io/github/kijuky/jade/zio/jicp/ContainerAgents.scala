@@ -1,5 +1,6 @@
 package io.github.kijuky.jade.zio.jicp
 
+import io.github.kijuky.jade.common.delivery.Outboxes
 import io.github.kijuky.jade.common.local.AgentControl
 import io.github.kijuky.jade.common.local.LocalAgents
 import io.github.kijuky.jade.common.local.PlatformEvent
@@ -36,6 +37,9 @@ private[zio] final class ContainerAgents(
 ) extends LocalAgents {
   val topics: Topics = Topics()
 
+  // できあがるまで待つことがあるので、呼び出し元の接続は止めずに、宛先ごとに届いた順で送ります
+  private val outboxes = Outboxes(engine)
+
   def deliver(message: AclMessage, receiver: AgentId): Boolean =
     engine.now(
       Assembly.deliverLocally(present, keyring, bounce, posted)(
@@ -71,8 +75,10 @@ private[zio] final class ContainerAgents(
       receiver: AgentId,
       reason: String
   ): Unit = {
-    engine.future(bounce(message, receiver, reason))
-    ()
+    // 知らせる相手は送り主です。溜まりすぎたら、記録だけして捨てます
+    outboxes.execute(message.sender.fold("")(_.name), _ => ())(() => {
+      engine.future(bounce(message, receiver, reason))
+    })
   }
 
   def warn(problem: String): Unit = {
@@ -87,10 +93,11 @@ private[zio] final class ContainerAgents(
   }
 
   def routeOut(message: AclMessage, receiver: AgentId): Unit = {
-    engine.future(
-      platform.await.flatMap(_.router.deliver(message, Seq(receiver)))
-    )
-    ()
+    outboxes.execute(receiver.name, undeliverable(message, receiver, _))(() => {
+      engine.future(
+        platform.await.flatMap(_.router.deliver(message, Seq(receiver)))
+      )
+    })
   }
 
   def httpAddress: Future[String] =
