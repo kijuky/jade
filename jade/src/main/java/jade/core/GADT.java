@@ -21,6 +21,9 @@ Free Software Foundation, Inc., 59 Temple Place - Suite 330,
 Boston, MA  02111-1307, USA.
  *****************************************************************/
 
+// Modified on 2027-01-02 from the original JADE 4.6.0 source: every read and write of the table holds its lock, so that agents
+// born at the same time are not lost.
+
 package jade.core;
 
 //#MIDP_EXCLUDE_FILE
@@ -43,20 +46,22 @@ class GADT {
 		Row r;
 		synchronized(agents) {
 			r = (Row)agents.get(aid);
+			if(r == null) {
+				agents.put(aid, new Row(a));
+				return null;
+			}
 		}
-		if(r == null) {
-			agents.put(aid, new Row(a));
-			return null;
-		}
-		else {
-			r.lock();
 
-			agents.put(aid, new Row(a));
-			AgentDescriptor old = r.get();
+		// Lock the row outside the table lock: the owner of the row needs the table lock to release it
+		r.lock();
 
-			r.unlock();
-			return old;
+		synchronized(agents) {
+			agents.put(aid, new Row(a));
 		}
+		AgentDescriptor old = r.get();
+
+		r.unlock();
+		return old;
 	}
 
 	public AgentDescriptor remove(AID key) {
@@ -70,7 +75,9 @@ class GADT {
 		else {
 			r.lock();
 
-			agents.remove(key);
+			synchronized(agents) {
+				agents.remove(key);
+			}
 			AgentDescriptor a = r.get();
 			// Clear the row value, to avoid pending acquire() using the
 			// removed agent descriptor...

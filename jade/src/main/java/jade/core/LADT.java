@@ -21,6 +21,9 @@ Free Software Foundation, Inc., 59 Temple Place - Suite 330,
 Boston, MA  02111-1307, USA.
 *****************************************************************/
 
+// Modified on 2027-01-02 from the original JADE 4.6.0 source: every read and write of the table holds its lock, so that agents
+// born at the same time are not lost.
+
 package jade.core;
 
 import jade.util.leap.Map;
@@ -136,23 +139,25 @@ class LADT {
         Row r;
         synchronized(agents) {
             r = (Row)agents.get(aid);
-        }       
-        if(r == null) {
-            agents.put(aid, new Row(a));
-            return null;
-        }
-        else {
-            r.lock();
-            
-            Agent old = r.get();
-          	// Re-putting an existing agent must have no effect
-            if (a != old) {
-	            agents.put(aid, new Row(a));
+            if(r == null) {
+                agents.put(aid, new Row(a));
+                return null;
             }
-            
-            r.unlock();
-            return old;
         }
+
+        // Lock the row outside the table lock: the owner of the row needs the table lock to release it
+        r.lock();
+
+        Agent old = r.get();
+        // Re-putting an existing agent must have no effect
+        if (a != old) {
+            synchronized(agents) {
+                agents.put(aid, new Row(a));
+            }
+        }
+
+        r.unlock();
+        return old;
     }
 
     public Agent remove(AID key) {
@@ -165,7 +170,9 @@ class LADT {
         else {
             r.lock();
 
-            agents.remove(key);
+            synchronized(agents) {
+                agents.remove(key);
+            }
             Agent a = r.get();
             // Clear the row value, to avoid pending acquire() using the
             // removed agent...
@@ -226,8 +233,10 @@ class LADT {
 
     }
 
-    synchronized boolean contains(AID key) {
-    	return agents.containsKey(key);
+    boolean contains(AID key) {
+        synchronized(agents) {
+            return agents.containsKey(key);
+        }
     }
     
     // For debugging purpose
